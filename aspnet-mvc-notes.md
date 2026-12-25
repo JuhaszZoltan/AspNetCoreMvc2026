@@ -3782,7 +3782,7 @@ Két fogalmat érdemes elejétől külön kezelni:
            List<AppUser> users = await userManager.Users
                .OrderBy(u => u.FullName)
                .ToListAsync();
-           var model = users.Select(u => new UserListItem
+           List<UserListItem> model = users.Select(u => new UserListItem
            {
                Id = u.Id,
                FullName = u.FullName,

@@ -42,7 +42,7 @@ Licenc: [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 | 13 | Repository és unit of work | junior | lektorálásra vár |
 | 14 | API-ra épülő nézetek, TypeScripttel | junior | lektorálásra vár |
 | 15 | A kérés útja belülről: middleware, szűrők, beállítások | junior | lektorálásra vár |
-| 16 | Csapatban dolgozni: pull request, code review, GitHub Actions | junior | készül |
+| 16 | Csapatban dolgozni: pull request, code review, GitHub Actions | junior | lektorálásra vár |
 | 17 | SQL és EF Core mélyebben | junior–medior | készül |
 | 18 | Fájlok: feltöltés, tárolás, export | junior | készül |
 | 19 | Biztonság | medior | készül |
@@ -1601,6 +1601,9 @@ Az 1. fejezetben annyi elég volt, hogy a kérés eljut a controllerig. Közben 
 |---|---|
 | Futás közben `"PageSize": 3`, mentés, frissítés | három sor egy lapon, újraindítás nélkül |
 | `"PageSize": 0`, majd indítás | `OptionsValidationException: … The field PageSize must be between 1 and 50.` |
+| Futás közben `"PageSize": 0`, mentés, frissítés | minden kérés `500`, a css is. Írd vissza |
+
+> **Figyeld meg: a `ValidateOnStart` csak az indulást védi.** A futás közben elrontott érték a következő olvasáskor dob kivételt. Nálunk a legelső middleware is olvassa a beállításokat, mégpedig a hibakezelő **előtt**, ezért hibaoldal sem készül. Az élő átírás kényelmes, de az éles szerveren ugyanolyan óvatosságot kíván, mint egy új verzió.
 
 > **Elmélet: honnan jön egy beállítás?** Több forrásból, és a későbbi felülírja a korábbit: `appsettings.json`, `appsettings.{környezet}.json`, felhasználói titkok (fejlesztéskor), környezeti változók, parancssor. Környezeti változóban a szintek között két aláhúzás áll: `Site__PageSize=10`. Ezért működik ugyanaz a kiadott csomag a teszt- és az éles szerveren: nem a fájlt írják át, hanem a környezetet állítják be.
 
@@ -1653,7 +1656,7 @@ Az 1. fejezetben annyi elég volt, hogy a kérés eljut a controllerig. Közben 
    }
    ```
 
-   A `503` azt jelenti: átmenetileg nem elérhető. A `Retry-After` fejléc másodpercben mondja meg, mikor érdemes visszajönni. A keresőrobotok ezt értik, és nem törlik az oldalt a találatok közül.
+   A `503` azt jelenti: átmenetileg nem elérhető. A `Retry-After` fejléc másodpercben mondja meg, mikor érdemes visszajönni. A keresőrobotok ezt értik, és nem törlik az oldalt a találatok közül. Az API ugyanezt üres törzzsel küldi, mert a 14.2 `[SkipStatusCodePages]` jelölése ott kikapcsolja a hibaoldalt.
 3. A helye a láncban:
 
    ```csharp
@@ -1741,6 +1744,7 @@ Az 1. fejezetben annyi elég volt, hogy a kérés eljut a controllerig. Közben 
 
 | Mit csinálsz? | Mi az elvárt eredmény? |
 |---|---|
+| Belépés munkatársként | `… AccountController.Login (WorkshopWeb), azonosító: –, rendben`: a szűrő a végén néz rá a felhasználóra, és addigra beléptél |
 | Új kategória az Admin területen | `… CategoriesController.Create (WorkshopWeb), azonosító: –, rendben` |
 | Egy foglalkozás módosítása a 14. fejezet oldalán | `… WorkshopsApiController.Update (WorkshopWeb), azonosító: 1, rendben` |
 | Ugyanott új foglalkozás, üres űrlappal | **nincs** naplósor |
@@ -1774,8 +1778,8 @@ A 14. fejezet API-ja élesben, kezeletlen kivételnél, a 8.2 HTML-hibaoldalát 
            Exception exception, CancellationToken cancellationToken)
        {
            // A Request.Path itt már a hibaoldal címe, az eredetit ez őrzi.
-           string path = context.Features.Get<IExceptionHandlerPathFeature>()?.Path ?? "";
-           if (!path.StartsWith("/api/"))
+           PathString path = context.Features.Get<IExceptionHandlerPathFeature>()?.Path;
+           if (!path.StartsWithSegments("/api"))
            {
                // Nem az enyém: marad a 8.2 hibaoldala.
                return false;
@@ -1797,6 +1801,7 @@ A 14. fejezet API-ja élesben, kezeletlen kivételnél, a 8.2 HTML-hibaoldalát 
    }
    ```
 
+   A `PathString.StartsWithSegments` teljes szakaszokat hasonlít össze, a kis- és nagybetűt nem különbözteti meg, ahogy az útválasztás sem. A sima `StartsWith("/api/")` az `/API/workshops` címnél tévedne.
 2. Bejegyzés:
 
    ```csharp
@@ -1820,13 +1825,14 @@ A 14. fejezet API-ja élesben, kezeletlen kivételnél, a 8.2 HTML-hibaoldalát 
        }
    ```
 
-   A kivételek actionje `Index` néven, `[Route("error")]` útvonallal kerül ide, a `Status.cshtml` pedig a `Views/Error` mappába. A `Program.cs` két címe is változik: `"/error"` és `"/error/status/{0}"`.
+   A kivételek actionje `Index` néven, `[Route("error")]` útvonallal kerül ide. A nézetét névvel kell kérni, mert a fájl továbbra is a `Views/Shared/Error.cshtml`: `return View("Error", new ErrorViewModel { … });`. A `Status.cshtml` a `Views/Error` mappába költözik. A `Program.cs` két címe is változik: `"/error"` és `"/error/status/{0}"`.
 4. Teszt. Az interfész itt is segít: a repository helyére olyat adunk, amelyet létre sem lehet hozni.
 
    ```csharp
    // Éles környezet, szándékosan hibázó repository: a válasz alakja a címtől függ.
    [Theory]
    [InlineData("/api/workshops", "application/problem+json")]
+   [InlineData("/API/Workshops", "application/problem+json")]
    [InlineData("/workshops", "text/html")]
    public async Task UnhandledException_FitsTheCaller(string url, string mediaType)
    {
@@ -1852,7 +1858,7 @@ A 14. fejezet API-ja élesben, kezeletlen kivételnél, a 8.2 HTML-hibaoldalát 
 
 | Mit csinálsz? | Mi az elvárt eredmény? |
 |---|---|
-| *Run All Tests* | 64 zöld teszt |
+| *Run All Tests* | 65 zöld teszt |
 | A két actiont visszateszed a `HomeController`-be | a `/workshops` sor piros: a hibaoldal helyett kivétel jön |
 
 > **Figyeld meg: két néma csapda.** Mindkettőt a teszt és a napló mutatta meg, nem a fordító. (1) A kezelőben a `context.Request.Path` már `/error`, mert a hibaoldal beállításakor a keretrendszer átírja. Aki ezt vizsgálja, annak a kezelője soha nem lép működésbe. (2) A .NET 10-ben az elintézettnek jelzett kivételt a keretrendszer nem naplózza. Ha a kezelőd sem teszi, a hiba nyomtalanul eltűnik.
@@ -1935,7 +1941,7 @@ app.UseAuthorization();
 app.UseAuthentication();
 ```
 
-**B)** Az indulás `Cannot consume scoped service 'WorkshopWeb.Repositories.IWorkshopRepository' from singleton` hibával áll le. Miért jó, hogy leáll, és mi történne, ha nem tenné?
+**B)** Az indulás `Cannot consume scoped service 'WorkshopWeb.Repositories.IWorkshopRepository' from singleton` hibával áll le. Miért jó, hogy leáll? Ezt az ellenőrzést csak a fejlesztői környezet végzi el: mi történne élesben, ha egyszerre többen nyitnák meg a listát?
 
 ```csharp
 builder.Services.AddSingleton<WorkshopService>();
@@ -1974,6 +1980,460 @@ public class MaintenanceMiddleware(RequestDelegate next, IOptions<SiteOptions> o
 5. **Kérésazonosító.** Ha a kérésnek van `X-Request-Id` fejléce, kerüljön bele minden naplósorba (`logger.BeginScope`), ha nincs, kapjon egyet, és a válaszban is legyen ott. Mire jó ez, ha a `WorkshopPartner` hívja a Korongot?
 
 > **Interjún.** A „mi történik, amikor megérkezik egy kérés?” az egyik legtöbbet eláruló kérdés, mert bármilyen mélyen lehet rá válaszolni. Kezdd a lánccal és a sorrenddel, utána jöhet a végpont, a modellkötés, a szűrők, az action és a nézet. Az élettartamokból a tipikus továbbkérdezés: mi történik, ha egy singleton scoped szolgáltatást kap?
+
+---
+
+# 16 – Csapatban dolgozni: pull request, code review, GitHub Actions
+
+| | |
+|---|---|
+| **Témakör** | közös kódstílus (`.editorconfig`), figyelmeztetésből hiba, rögzített SDK; build-szerver (GitHub Actions), teszt valódi SQL Serverrel; egy változtatás útja; code review; ütköző migrációk |
+| **Előfeltétel** | 11., 13. és 15. fejezet |
+| **Emlékeztető** | ágak, pull request, Visual Studio és GitHub: [GitHub-útmutató](https://github.com/JuhaszZoltan/GitHubGuide2026) |
+| **Becsült idő** | 1 hét (kb. 5 óra) |
+
+Eddig egyedül dolgoztál: ami nálad lefordult, az kész volt. Egy munkahelyen ugyanazt a kódot tízen írják, és a te változtatásodat más olvassa el, mielőtt bekerül. Ebben a fejezetben a Korong repóját tesszük alkalmassá erre: a gép elvégzi, amit gép is ellenőrizhet, az embernek pedig az marad, amihez gondolkodni kell.
+
+**Olvasnivaló a fejezethez:** [Google: How to do a code review](https://google.github.io/eng-practices/review/reviewer/) (angolul) és a [GitHub Actions dokumentációja](https://docs.github.com/actions/get-started/understand-github-actions).
+
+> **Elmélet: folyamatos integráció**
+>
+> Ha két ember három hétig külön dolgozik, az összefésülés is napokig tart. A **folyamatos integráció** (continuous integration, CI) ezt fordítja meg: mindenki kis lépésekben, naponta illeszti be a munkáját a közös ágba, és minden beillesztést automatikus fordítás és teszt véd. A szó tehát elsősorban munkamódszert jelent, a build-szerver csak az eszköze.
+>
+> A **folyamatos szállítás** (continuous delivery, CD) egy lépéssel tovább megy: ami átment az ellenőrzésen, az bármikor kiadható. Ennek a gépi része a 23. fejezetben jön.
+>
+> Ágakból is ennyi elég: egy `main`, amely mindig működik, és rövid életű ágak, egy-egy feladathoz egy. Régebbi projektekben találkozhatsz a több állandó ággal dolgozó *Git flow* modellel (`develop`, `release/…`, `hotfix/…`), dobozos, ritkán kiadott szoftvernél ennek is van értelme.
+
+---
+
+## 16.1 Szabályok, amelyeket a fordító tartat be
+
+**Cél:** ha valaki a megbeszélt stílustól eltérő kódot ír, azt a fordító szóvá teszi, nem a kollégája.
+
+**Új elem:** `.editorconfig`, `Directory.Build.props`, `global.json`. Mindhárom a megoldás gyökerébe kerül, a `.slnx` mellé, és a repó része.
+
+**Működés:**
+
+1. Az `.editorconfig` a formázás és a kódstílus szabálya. A Visual Studio is ebből dolgozik, amikor behúz vagy kódot generál. (*Add → New Item… → editorconfig File*, vagy kézzel.) A lényege:
+
+   ```ini
+   root = true
+
+   [*]
+   charset = utf-8
+   indent_style = space
+   indent_size = 4
+   insert_final_newline = true
+   trim_trailing_whitespace = true
+
+   [*.cs]
+   # Fájl szintű névtér, using sorok felül
+   csharp_style_namespace_declarations = file_scoped:warning
+   csharp_using_directive_placement = outside_namespace:warning
+   dotnet_sort_system_directives_first = true
+
+   # Kiírt típus; var csak ott, ahol a típusnak nincs neve
+   csharp_style_var_for_built_in_types = false:warning
+   csharp_style_var_when_type_is_apparent = false:warning
+
+   # Kapcsos zárójel egysoros if után is
+   csharp_prefer_braces = true:warning
+
+   # Fel nem használt using
+   dotnet_diagnostic.IDE0005.severity = warning
+
+   [**/Migrations/*.cs]
+   generated_code = true
+   ```
+
+   Az utolsó szakasz a generált kódot kiveszi az ellenőrzés alól.
+2. A `Directory.Build.props` minden projektbe bekerül, amely alatta van. Ami itt áll, azt nem kell három `.csproj`-ban ismételni:
+
+   ```xml
+   <Project>
+
+     <!-- A megoldás minden projektjére érvényes. -->
+     <PropertyGroup>
+       <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+       <WarningsNotAsErrors>NU1901;NU1902;NU1903;NU1904</WarningsNotAsErrors>
+       <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+       <GenerateDocumentationFile>true</GenerateDocumentationFile>
+       <NoWarn>$(NoWarn);CS1591</NoWarn>
+     </PropertyGroup>
+
+   </Project>
+   ```
+
+   | Sor | Miért kell? |
+   |---|---|
+   | `TreatWarningsAsErrors` | a figyelmeztetés hiba: nem lehet „majd egyszer” kijavítani |
+   | `WarningsNotAsErrors` | a sebezhető csomag figyelmeztetése ne állítsa meg a fordítást (lásd lent) |
+   | `EnforceCodeStyleInBuild` | az `IDE…` szabályok fordításkor is fussanak, ne csak a szerkesztőben |
+   | `GenerateDocumentationFile` | e nélkül az `IDE0005` fordításkor nem működik; a `CS1591` (hiányzó dokumentáció) közben hallgasson |
+
+3. A `global.json` rögzíti, melyik SDK fordítson. Aki régebbivel próbálja, érthető hibát kap:
+
+   ```json
+   {
+     "sdk": {
+       "version": "10.0.100",
+       "rollForward": "latestFeature"
+     }
+   }
+   ```
+
+   A `latestFeature` jelentése: bármelyik 10.0-s SDK jó, amelyik ennél nem régebbi.
+4. Fordítás, és a talált hibák javítása.
+
+**Ellenőrizd:** írj egy osztályt, amely mindent elront, majd fordíts, végül töröld.
+
+| Mi van benne? | Mi az elvárt eredmény? |
+|---|---|
+| `var y = x + 1;` | `IDE0008: Use explicit type instead of 'var'` |
+| `if (y > 3)` és alatta `return 0;`, kapcsos zárójel nélkül | `IDE0011: Add braces to 'if' statement.` |
+| `namespace … { }` blokkal | `IDE0161: Convert to file-scoped namespace` |
+| fölösleges `using System.Text;` | `IDE0005: Using directive is unnecessary.` |
+| `string s = null;` | `CS8600`, és a fordítás megáll |
+
+> **Figyeld meg: a jegyzet kódján is talált egyet.** A 9.4 `UsersController`-ében egyetlen helyen `var` állt, ahol a típusnak van neve (`List<UserListItem>`). Hónapokig senkinek sem tűnt volna fel, a gépnek pár másodperc volt. Ez a jó munkamegosztás: stílusról emberek között ne kelljen vitatkozni.
+
+> **Jó tudni: a figyelmeztetés, amely magától jelenik meg.** A NuGet minden visszaállításkor megnézi, van-e a csomagjaidban ismert biztonsági hiba (`NU1901`–`NU1904`), a .NET 10-ben már a közvetett függőségekben is. Ha ez is hibának számítana, egy tegnap még zöld, változatlan kód ma nem fordulna le, és egy sürgős javítást sem tudnál kiadni. A figyelmeztetést viszont ne hagyd ott: a csomag frissítése legyen külön feladat. A listát a `dotnet list package --vulnerable --include-transitive` is kiírja.
+
+---
+
+## 16.2 Build-szerver
+
+**Cél:** minden pull requesthez a GitHub lefordítja a kódot, és lefuttatja a 70 tesztet, egy tiszta gépen.
+
+> **Új elem: GitHub Actions**
+>
+> A `.github/workflows` mappa minden `.yml` fájlja egy **workflow**. Megmondja, mikor induljon (`on`), milyen gépen (`runs-on`), és milyen lépésekből álljon (`steps`). A lépés vagy parancs (`run`), vagy más által írt, újrahasznosítható darab (`uses`). A gép minden futásnál új, semmi sem marad rajta az előzőből. Épp ez az értéke: ami nálad csak azért működik, mert fél éve telepítettél valamit, az itt elbukik.
+
+**Működés:**
+
+1. A teszteknek adatbázis kell. LocalDB Linuxon nincs, ezért a cím környezeti változóból is jöhet. A `TestDatabase` állandója helyett:
+
+   ```csharp
+   // A build-szerver környezeti változóban adja meg a sajátját.
+   public static string Connection { get; } =
+       Environment.GetEnvironmentVariable("TEST_DATABASE")
+       ?? @"Server=(localdb)\MSSQLLocalDB;Database=WorkshopWebTests;"
+       + "Trusted_Connection=True";
+   ```
+
+2. `.github/workflows/build.yml`, elsőként a keret:
+
+   ```yaml
+   name: Build és teszt
+
+   on:
+     push:
+       branches: [main]
+     pull_request:
+
+   permissions:
+     contents: read
+   ```
+
+   A `permissions` a legkisebb szükséges jogot adja: a workflow olvashatja a repót, de nem írhatja.
+3. A feladat és az adatbázisa. A `services` alatt egy SQL Server indul el konténerben, csak erre a futásra. (A Dockerről a 23. fejezet szól, itt elég annyi, hogy ez egy eldobható gép egyetlen programmal.)
+
+   ```yaml
+   jobs:
+     build:
+       runs-on: ubuntu-latest
+       timeout-minutes: 15
+
+       services:
+         sqlserver:
+           image: mcr.microsoft.com/mssql/server:2022-latest
+           env:
+             ACCEPT_EULA: "Y"
+             MSSQL_SA_PASSWORD: Csak-teszthez-2026
+           ports:
+             - 1433:1433
+           options: >-
+             --health-cmd "/opt/mssql-tools18/bin/sqlcmd -C -U sa
+             -P Csak-teszthez-2026 -Q 'SELECT 1'"
+             --health-interval 10s
+             --health-retries 10
+
+       env:
+         TEST_DATABASE: >-
+           Server=localhost,1433;Database=WorkshopWebTests;User Id=sa;
+           Password=Csak-teszthez-2026;TrustServerCertificate=True
+   ```
+
+   A `health-cmd` miatt a lépések csak akkor kezdődnek, amikor az adatbázis már válaszol.
+4. A lépések:
+
+   ```yaml
+       steps:
+         - uses: actions/checkout@v7
+
+         - uses: actions/setup-dotnet@v6
+           with:
+             global-json-file: global.json
+
+         - name: Csomagok
+           run: dotnet restore
+
+         - name: Formázás
+           run: dotnet format whitespace --verify-no-changes --no-restore
+
+         - name: Fordítás
+           run: dotnet build --no-restore --configuration Release
+
+         - name: Tesztek
+           run: dotnet test --no-build --configuration Release
+   ```
+
+   Az SDK verzióját a `global.json` adja, így egy helyen kell átírni. Ha a formázás megbukik, a gépeden a `dotnet format whitespace` javítja.
+5. A `main` védelme, hogy a szabályt ne lehessen megkerülni. A repóban *Settings → Rulesets → New ruleset → New branch ruleset*, cél a `main`, benne a pull request és a *Require status checks before merging* (az ellenőrzés neve: `build`). Ingyenes fiókkal ez nyilvános repóban érhető el, privátban a Pro vagy a Team csomag kell hozzá. Védelem nélkül is működik a workflow, csak a piros eredményt is be lehet olvasztani.
+
+**Ellenőrizd:**
+
+| Mit csinálsz? | Mi az elvárt eredmény? |
+|---|---|
+| Push egy ágra, pull request nyitása | a kérés alján `Build és teszt / build`, néhány perc múlva zöld |
+| Egy `var` becsempészése | piros, a *Fordítás* lépésnél, `IDE0008` |
+| Egy szándékosan rontott szabály (`<` helyett `<=`) | piros, a *Tesztek* lépésnél, a teszt nevével |
+
+> **Figyeld meg: jelszó a fájlban?** Ez a jelszó egy néhány percig élő, kívülről el nem érhető adatbázisé, ezért maradhat. Valódi titok (éles kapcsolati szöveg, API-kulcs) soha nem kerülhet a workflow-ba: annak a repó *Settings → Secrets and variables → Actions* oldalán a helye, és a fájlban csak a neve szerepel: `${{ secrets.DEPLOY_KEY }}`.
+
+> **Jó tudni: másik szolgáltató, ugyanez a gondolat.** Cégeknél gyakran Azure DevOps vagy GitLab fut. A fájl neve és a kulcsszavak mások (`azure-pipelines.yml`, `.gitlab-ci.yml`), a felépítés azonos: esemény, gép, lépések. Aki egyet megértett, a másikat egy délután alatt átírja.
+
+---
+
+## 16.3 Egy változtatás útja
+
+**Cél:** új funkció készül: a munkatárs egy gombbal egy héttel későbbre is felveheti ugyanazt a foglalkozást.
+
+Az út mindig ugyanaz:
+
+| Lépés | Mi történik? |
+|---|---|
+| Feladat (issue) | egy mondat arról, kinek mi kell és miért, plusz az elfogadás feltételei |
+| Ág | a friss `main`-ből, beszédes névvel: `feature/repeat-workshop` |
+| Commitok | kis lépések, mindegyik lefordul; az üzenet a **miértet** írja le |
+| Pull request | mit csinál, hogyan próbálható ki, mire figyeljen az olvasó |
+| Ellenőrzés | a gép fordít és tesztel, egy kolléga elolvassa |
+| Beolvasztás | *Squash and merge*: az ág egyetlen commitként kerül a `main`-be, utána törölhető |
+
+A pull request szövege akkor jó, ha az olvasónak nem kell kérdeznie:
+
+```markdown
+Foglalkozás ismétlése egy héttel később (#42)
+
+A munkatársak hetente ismétlődő foglalkozásoknál eddig nyolc mezőt
+másoltak át kézzel. Az adatlapon most van egy gomb hozzá.
+
+- Múltbeli foglalkozásnál az első jövőbeli alkalmat veszi fel.
+- Ha akkorra már van ilyen, nem készül második, üzenetet kap.
+
+Kipróbálás: adatlap munkatársként, „Ismétlés egy hét múlva”.
+Kérdés: a jelentkezőket is vigye át? Szerintem ne, külön döntés.
+```
+
+> **Elmélet: mekkora legyen?** Kétszáz megváltozott sort figyelmesen végigolvas az ember, kétezret átgörget, és ráírja, hogy „jónak tűnik”. Ha egy feladat nagy, darabold: külön pull request az átnevezés, külön az átszervezés, külön az új működés. Egy átszervezés akkor ellenőrizhető, ha **csak** átszervezés: a viselkedés nem változik, a tesztek változtatás nélkül zöldek.
+
+---
+
+## 16.4 Code review: mit talál a gép, és mit az ember?
+
+Itt a pull request első változata. A nézetbe egy `<a asp-action="Repeat" …>Ismétlés</a>` link került a munkatársaknak szóló blokkba. A szerző kipróbálta, működik. A build zöld, a régi tesztek mind átmennek. **Olvasd el, és írd fel, mit kifogásolnál, mielőtt továbbmész.**
+
+```csharp
+// GET: /workshops/repeat/3
+[Authorize]
+public async Task<IActionResult> Repeat(int id)
+{
+    Workshop workshop = (await workshopService.FindAsync(id))!;
+    WorkshopFormViewModel form = new()
+    {
+        Title = workshop.Title,
+        Description = workshop.Description,
+        CategoryId = workshop.CategoryId,
+        StartsAt = workshop.StartsAt.AddDays(7),
+        DurationHours = workshop.DurationHours,
+        Capacity = workshop.Capacity,
+        Price = workshop.Price
+    };
+    Workshop copy = await workshopService.CreateAsync(form);
+    TempData["Message"] = "Kész.";
+    return RedirectToAction(nameof(Details), new { id = copy.Id });
+}
+```
+
+Amit egy figyelmes kolléga találna, a súlyosabbal kezdve:
+
+| # | Észrevétel | Mi történik, ha így marad? |
+|---|---|---|
+| 1 | `[Authorize]`: csak belépés kell, szerepkör nem | bármelyik **látogató** foglalkozást hozhat létre, ha beírja a címet. A link elrejtése nem védelem |
+| 2 | `GET` módosít | elég egy frissítés, egy könyvjelző vagy egy idegen oldalon elhelyezett kép a címmel, és újabb sor születik. Token sem védi |
+| 3 | Nincs `CheckAsync` | kétszer kattintva két egyforma foglalkozás; múlt heti foglalkozásból múltbeli másolat |
+| 4 | `!` a `null` ellen | nem létező azonosítóra `500` a `404` helyett. A felkiáltójel elhallgattatta a fordítót, a hibát nem oldotta meg |
+| 5 | Az `IsForBeginners` kimaradt | a kezdőknek szóló foglalkozás másolata eltűnik a főoldal ajánlójából |
+| 6 | A nyolc mező másolása már az `Edit`-ben is ott van | a következő új mezőnél az egyiket elfelejtik. (Ebben a pull requestben ez már meg is történt, lásd 5.) |
+| 7 | Nincs teszt | az 1–5. bármelyike visszajöhet |
+
+Ezek mindegyike zöld build mellett igaz. A gép azt ellenőrzi, amit előre megmondtunk neki, a hiányzó gondolatot nem veszi észre.
+
+A javított változat:
+
+1. A másolás egy helyen, a `WorkshopFormViewModel` statikus metódusában. Az `Edit` is ezt használja:
+
+   ```csharp
+   // Egy meglévő foglalkozás adataival kitöltött űrlap.
+   public static WorkshopFormViewModel From(Workshop workshop)
+   ```
+
+2. A szabály a szolgáltatásban, a meglévő ellenőrzésre építve:
+
+   ```csharp
+   // Ugyanez hetekkel később, az első jövőbeli alkalommal.
+   // null, ha akkor már van ilyen.
+   public async Task<Workshop?> RepeatAsync(Workshop workshop)
+   {
+       WorkshopFormViewModel form = WorkshopFormViewModel.From(workshop);
+       do
+       {
+           form.StartsAt = form.StartsAt!.Value.AddDays(7);
+       } while (form.StartsAt < DateTime.Now);
+
+       List<FormError> errors = await CheckAsync(form);
+       return errors.Count == 0 ? await CreateAsync(form) : null;
+   }
+   ```
+
+3. A controllerben `[HttpPost]`, szerepkör és `404`:
+
+   ```csharp
+   // POST: /workshops/repeat/3
+   [HttpPost]
+   [Authorize(Roles = RoleNames.Staff)]
+   public async Task<IActionResult> Repeat(int id)
+   {
+       Workshop? workshop = await workshopService.FindAsync(id);
+       if (workshop is null)
+       {
+           return NotFound();
+       }
+       Workshop? copy = await workshopService.RepeatAsync(workshop);
+       if (copy is null)
+       {
+           TempData["Error"] = "Egy héttel későbbre már fel van véve.";
+           return RedirectToAction(nameof(Details), new { id });
+       }
+       TempData["Message"] = $"Felvettük ekkorra is: {copy.StartsAt:MMMM d. HH:mm}.";
+       return RedirectToAction(nameof(Details), new { id = copy.Id });
+   }
+   ```
+
+   A nézetben a link helyére űrlap és gomb kerül.
+4. Tesztek, `RepeatTests.cs`. Minden észrevételből lett egy:
+
+   ```csharp
+   [Theory]
+   [InlineData(10, 17)]
+   [InlineData(-10, 4)]
+   public async Task Repeat_CreatesNextFutureOccasion(int daysFromNow, int expectedDays)
+
+   [Fact]
+   public async Task Repeat_Twice_CreatesOnlyOne()
+
+   [Fact]
+   public async Task Repeat_Visitor_IsDenied()
+
+   [Fact]
+   public async Task Repeat_WithGet_IsNotFound()
+   ```
+
+   Az első teszt `-10`-es sora a tíz nappal ezelőtti foglalkozás: a következő hét is múlt idő, ezért a két héttel későbbi, vagyis mához négy napra eső alkalom kell.
+
+**Ellenőrizd:**
+
+| Mit csinálsz? | Mi az elvárt eredmény? |
+|---|---|
+| *Run All Tests* | 70 zöld teszt |
+| Az adatlapon *Ismétlés egy hét múlva* | az új foglalkozás adatlapja, egy héttel későbbi dátummal |
+| Vissza az eredetihez, még egyszer | „Egy héttel későbbre már fel van véve.” |
+| Kiveszed a `do … while` feltételét (`while (false)`) | egy piros teszt, a `-10`-es sor |
+
+> **Elmélet: hogyan írj észrevételt?** A kódról írj, ne az emberről: „itt a látogató is be tud jutni”, nem pedig „elrontottad a jogosultságot”. Írd le a következményt, mert abból derül ki, mennyire fontos. Jelöld, ha csak ízlés kérdése (szokásos előtagja a `nit:`, apróság), és kérdezz, ha nem értesz valamit: gyakran a kérdésre írt válasznak a kódban a helye. A jó megoldást is írd oda. Szerzőként pedig ne védekezz: minden kérdés azt jelzi, hogy a következő olvasó is meg fog akadni ott.
+
+---
+
+## 16.5 Két ág, két migráció
+
+**Cél:** két fejlesztő egyszerre adott új oszlopot ugyanahhoz a táblához, és az összefésülés után is helyes a migrációk sora.
+
+A `main`-be már bekerült a kolléga `Room` (terem) oszlopa, a te ágadon a `RequiredAge` (korhatár) készült. A `main` beolvasztásakor:
+
+```text
+CONFLICT (content): Merge conflict in Migrations/ApplicationDbContextModelSnapshot.cs
+```
+
+A `ModelSnapshot` a modell legutóbbi állapotát őrzi, a következő `Add-Migration` ehhez hasonlít. Mindketten átírtátok. Kézzel is össze lehetne fésülni, a te migrációd viszont akkor is úgy készült, mintha a kollégáé nem létezne.
+
+**A biztos út:** a pillanatkép legyen a `main`-é, a te migrációd pedig szülessen újra.
+
+1. Ha a migrációd a saját gépeden már lefutott, az összefésülés **előtt** lépj vissza az előzőre: `Update-Database AddBooking`. Különben az új migráció létező oszlopot próbálna hozzáadni.
+2. Összefésülés, és a `ModelSnapshot` ütközésénél a **teljes** fájl a `main` változata (Visual Studióban a *Merge Editor* bejövő oldala, parancssorból `git checkout --theirs …ModelSnapshot.cs`).
+3. A saját migrációd két fájlját törlöd. A modellosztály új tulajdonsága marad.
+4. Fordítás, commit, majd `Add-Migration AddWorkshopRequiredAge`, `Update-Database`.
+
+**Ellenőrizd:**
+
+| Mit csinálsz? | Mi az elvárt eredmény? |
+|---|---|
+| Megnyitod az új migrációt | egyetlen `AddColumn`: `RequiredAge`. A `Room` nincs benne |
+| A migrációk sorrendje a mappában | a kollégáé előbb, a tiéd utána |
+| Üres adatbázison `Update-Database` | végigfut, mindkét oszlop megvan |
+
+> **Figyeld meg: az ütközés jó jel.** Ha a két tulajdonság neve az ábécében távol esik egymástól, a Git szó nélkül összefésüli a pillanatképet, a baj pedig rejtve marad. Az EF Core 11 ezért a legutóbbi migráció azonosítóját is beleírja a fájlba, hogy ilyenkor mindig legyen ütközés. Addig a szabály: ha a `main`-ből migráció érkezett, és neked is van, a tiédet készítsd el újra.
+
+> **Jó tudni:** a `main`-be került, másnál vagy élesben már lefutott migrációt ne töröld és ne írd át. A javítás mindig egy **új** migráció.
+
+---
+
+## Mi a hiba?
+
+**A)** Az összes teszt zöld a fejlesztőnél, a build-szerveren mind elbukik: `A network-related or instance-specific error…`. Mi hiányzik?
+
+```yaml
+- name: Tesztek
+  run: dotnet test --no-build --configuration Release
+```
+
+**B)** A workflow minden pull requestnél zöld, pedig a tesztprojekt le sem fordul. Miért?
+
+```yaml
+- name: Tesztek
+  run: dotnet test
+  continue-on-error: true
+```
+
+**C)** A pull request 38 fájlt módosít, 2100 sor. A leírása: „kisebb javítások”. Mi a teendőd olvasóként, és mi lett volna a szerzőé?
+
+**D)** Az összefésülés után az `Update-Database` hibája: `Column names in each table must be unique. Column name 'RequiredAge' … is specified more than once.` Melyik lépés maradt ki a 16.5-ből?
+
+**E)** A csapat egy ideje ilyen sorokat ír a kódba. Mi a baj vele, ha a build zöld?
+
+```csharp
+#pragma warning disable CS8602
+string name = user.FullName.Trim();
+```
+
+## Gyakorló feladatok
+
+1. **Pull request sablon.** A `.github/pull_request_template.md` tartalma minden új pull request szövegébe bekerül. Írj egyet négy kérdéssel: mit, miért, hogyan próbálható ki, mi maradt ki.
+2. **Szerepcsere.** A 13. fejezet gyakorló feladatainak egyikét oldd meg külön ágon, nyiss pull requestet, majd egy nap múlva olvasd el úgy, mintha másé lenne. Írj legalább három észrevételt.
+3. **Lefedettség.** A `dotnet test --collect:"XPlat Code Coverage"` jelentést készít arról, melyik sor futott le. (A tesztprojektbe a `coverlet.collector` csomag kell.) Keress vele egy olyan ágat a `BookingService`-ben, amelyre nincs teszt. Miért rossz célkitűzés a „legyen 100%”?
+4. **Naponta egyszer.** Egy új workflow minden reggel fusson (`on: schedule`), és írja ki a sebezhető csomagokat. Hibázzon, ha talál ilyet. Miben jobb ez, mint a fordítás megállítása?
+5. **Ismétlés négy hétig.** A gomb mellé kerüljön egy szám: hány héten át ismételjük? Mi legyen, ha a harmadik hét már foglalt: álljon meg, hagyja ki, vagy egyik se készüljön el? Írd le a döntésedet a pull request szövegébe.
+
+> **Interjún.** Szinte biztosan megkérdezik, hogyan dolgoztál csapatban, és pályakezdőtől senki sem vár éles tapasztalatot. Egy saját repó, ahol látszanak az ágak, a leírt pull requestek és a zöld workflow, többet mond bármelyik önéletrajzi sornál. Másik kedvelt feladat: kapsz egy rövid kódot, és el kell mondanod, mit javítanál. A súlyosság szerinti sorrend itt többet ér, mint a mennyiség.
 
 ---
 
