@@ -6454,7 +6454,7 @@ A kézművesház boltot nyit: agyag, fonal, szerszám. A vizsgaremekek közt is 
    public int UnitPrice { get; set; }
    ```
 
-   Ez nem hibás ismétlés, mert a kettő **mást jelent**: a termék ára az, amennyiért ma adjuk, a tételé az, amennyiért akkor eladtuk. `Add-Migration AddShop`, `Update-Database`.
+   Ez nem hibás ismétlés, mert a kettő **mást jelent**: a termék ára az, amennyiért ma adjuk, a tételé az, amennyiért akkor eladtuk. A vevő és a termék felé is `Restrict` a törlés szabálya (10.2): amire rendelés hivatkozik, azt az adatbázis nem engedi törölni. `Add-Migration AddShop`, `Update-Database`.
 
 2. Az `OrdersController` osztálya `[Authorize]`. A *Megrendelem* gomb a `/orders/create` címre visz, a látogató onnan a belépéshez kerül, és a `returnUrl` hozza vissza (9.2). Mire visszaér, a kosara már az adatbázisban van.
 3. Az űrlap rejtett mezőben visszaküldi, **mennyit látott** a vevő (`ExpectedTotal`). Nem ebből számolunk, csak összehasonlítjuk azzal, amit mi számoltunk.
@@ -6681,7 +6681,7 @@ A rendelésünk megvan, csak épp senki nem fizetett érte. Valódi fizetéshez 
 <!-- kép: web_test_pay -->
 ![A próbaszolgáltató fizetőoldala az összeggel és a négy gombbal](img/web_test_pay.png)
 
-> **Jó tudni:** ez a program nem a bolt része, közzétenni nem kell. A memóriában tartja a fizetéseket. Ha újraindítod, a nyitott fizetéseidet nem ismeri többé, és a bolt azt látja, hogy a szolgáltató hibát ad. Ez is egy kipróbálható helyzet.
+> **Jó tudni:** ez a program nem a bolt része, közzétenni nem kell. A memóriában tartja a fizetéseket. Ha újraindítod, a nyitott fizetéseidet nem ismeri többé, és `404`-et válaszol rájuk. Ezt a boltnak ki kell bírnia (26.4).
 
 ---
 
@@ -6726,10 +6726,10 @@ A rendelésünk megvan, csak épp senki nem fizetett érte. Valódi fizetéshez 
    ```
 
    ```csharp
-   Task<PaymentResult> GetResultAsync(string providerId);
+   Task<PaymentResult> GetResultAsync(string providerId, bool canCharge);
    ```
 
-   A `TestPayProvider` mindkettőt egy-egy `HttpClient`-hívással oldja meg.
+   A `TestPayProvider` mindkettőt egy-egy `HttpClient`-hívással oldja meg. A `canCharge` olyan szolgáltatónál számít, ahol a vevő jóváhagyása és a terhelés két külön lépés (26.6).
 6. Az API-kulcs a *User Secrets*-be kerül: `"Payments": { "ApiKey": "proba-kulcs" }`.
 
 ---
@@ -6740,7 +6740,17 @@ A rendelésünk megvan, csak épp senki nem fizetett érte. Valódi fizetéshez 
 
 **Működés:**
 
-1. A `PaymentService.StartAsync` először megnézi, van-e már nyitott fizetés. Ha van, **rákérdez**: lehet, hogy a vevő már fizetett, csak mi nem tudunk róla.
+1. A `PaymentService.StartAsync` a rendeléssel kezd, a tulajdonosával együtt keresve:
+
+   ```csharp
+   Order? order = await orderService.FindAsync(orderId, userId);
+   if (order is null || !order.IsOpen)
+   {
+       return null;
+   }
+   ```
+
+   Utána megnézi, van-e már nyitott fizetés. Ha van, **rákérdez**: lehet, hogy a vevő már fizetett, csak mi nem tudunk róla.
 2. Ha nincs, a sorrend a lényeg:
 
    | Sorrend | Mi történik, ha félúton elakad? |
@@ -6783,6 +6793,8 @@ A rendelésünk megvan, csak épp senki nem fizetett érte. Valódi fizetéshez 
 <!-- kép: web_order_pay -->
 ![A rendelés oldala: Fizetésre vár, Fizetés és Lemondom gomb](img/web_order_pay.png)
 
+> **Figyeld meg: a tulajdonost az elején nézd.** Az első változatunk csak új fizetés nyitásakor ellenőrizte a vevőt. Ha a rendelésnek már volt nyitott fizetése, egy másik belépett vevő `POST /payments/start/5` kérését is az idegen fizetőoldalra vitte, ahol ott a rendelés száma és az összeg. A tesztünk zöld volt, mert előtte nem nyitott fizetést. A `Start_SomeoneElsesOrder_ReturnsNull` már nyit. A 10.4 lemondásának szabálya itt is áll (a 19. fejezet ezt nevezi IDOR-nak): mindig a tulajdonossal együtt kérdezz, és már az **első** lépésben.
+
 > **Jó tudni: a visszatérő vevő be van-e lépve?** A szolgáltató egy sima átirányítással (`GET`) küldi vissza, ezzel a `SameSite=Lax` süti is jön, tehát igen. Van olyan szolgáltató, amely űrlappal, `POST`-tal küldi vissza. Azzal a süti **nem** jön, és a vevő a belépőoldalon találja magát, közvetlenül fizetés után. Ilyenkor a visszatérő oldal legyen névtelen, és irányítson tovább egy saját `GET` oldalra.
 
 ---
@@ -6796,7 +6808,7 @@ A rendelésünk megvan, csak épp senki nem fizetett érte. Valódi fizetéshez 
 1. Egyetlen metódus könyvel, a `CheckAsync`. Ezt hívja az értesítés, a visszatérő vevő, a *Fizetés* gomb, a lemondás és a háttérmunkás is.
 
    ```csharp
-   PaymentResult result = await provider.GetResultAsync(providerId);
+   PaymentResult result = await provider.GetResultAsync(providerId, canCharge);
    if (result.State != PaymentState.Pending)
    {
        await context.InTransactionAsync(() => TryBookAsync(payment, result));
@@ -6822,14 +6834,18 @@ A rendelésünk megvan, csak épp senki nem fizetett érte. Valódi fizetéshez 
    ```
 
    Ha ez nulla sor, a pénz megjött, de nincs mire könyvelni. Ez `LogError`, mert embernek kell megnéznie. Siker esetén levél megy, ugyanabban a tranzakcióban (`outbox.Add`).
-4. Az értesítés fogadása három sor:
+4. Az értesítés fogadása:
 
    ```csharp
    [HttpPost]
    [AllowAnonymous]
    [IgnoreAntiforgeryToken]
-   public async Task<IActionResult> Callback(string paymentId)
+   public async Task<IActionResult> Callback(string? paymentId)
    {
+       if (paymentId is null)
+       {
+           return BadRequest();
+       }
        await paymentService.CheckAsync(paymentId);
        return Ok();
    }
@@ -6848,6 +6864,8 @@ A rendelésünk megvan, csak épp senki nem fizetett érte. Valódi fizetéshez 
 | *Vissza a boltba fizetés nélkül*, aztán újra *Fizetés* | ugyanaz a fizetőoldal |
 | Beírod: `/payments/return/1`, más vevőként | 404 |
 | A próbaszolgáltató nem fut, *Fizetés* | „A fizetés most nem indítható. A rendelésed megvan…” |
+| A fizetőoldalnál tartasz, újraindítod a próbaszolgáltatót, aztán a rendelésnél újra *Fizetés* | új fizetőoldal |
+| Más vevőként a nyitott fizetésű rendelésre: `POST /payments/start/5` | „Ezt a rendelést most nem lehet kifizetni.” |
 
 > **Elmélet: aláírás vagy visszakérdezés?**
 >
@@ -6863,6 +6881,19 @@ A rendelésünk megvan, csak épp senki nem fizetett érte. Valódi fizetéshez 
 > A visszakérdezést akkor is megírod, ha a szolgáltatód aláír. A visszatérő vevőnél és a háttérmunkásnál nincs aláírt üzenet, amelyre várhatnál.
 
 > **Figyeld meg: a rossz eredmény is eredmény, a hiba nem az.** A `Failed` azt jelenti, hogy a szolgáltató **megmondta**: nem sikerült. Az időtúllépés azt, hogy **nem tudjuk**. Ha a kettőt összemosod, és hálózati hibánál `Failed`-et írsz be, a vevő újra fizet, pedig az első is sikerült. Ezért marad ilyenkor a sor `Pending`.
+>
+> A `404` viszont **válasz**: a szolgáltató elérhető, és nem ismeri a fizetést. Az első változatunk ezt is hálózati hibának vette. A próbaszolgáltató újraindítása után a rendelés beragadt: se fizetni, se lemondani nem lehetett, és a készlete sem jött vissza.
+>
+> ```csharp
+> if (response.StatusCode == HttpStatusCode.NotFound)
+> {
+>     // Válaszolt, és nem ismeri: ez eredmény, nem hálózati hiba.
+>     logger.LogWarning("Ismeretlen fizetés: {ProviderId}", providerId);
+>     return new PaymentResult(PaymentState.Failed, 0);
+> }
+> ```
+>
+> A napló azért kell mellé, mert egy elírt `ApiUrl` is adhat `404`-et, és akkor minden fizetés ismeretlen.
 
 ---
 
@@ -6886,7 +6917,15 @@ A rendelésünk megvan, csak épp senki nem fizetett érte. Valódi fizetéshez 
 
    A második kattintás itt megáll, a készlet csak egyszer nő.
 2. A `PaymentService.CancelOrderAsync` előtte rákérdez a nyitott fizetésre. Ha épp most jött meg a pénz, a rendelés kifizetett lesz, és a lemondás elutasítva.
-3. Az `UnpaidOrderWorker` a 20.3 mintájára percenként lefut, és a fél óránál régebbi, kifizetetlen rendeléseket lemondja. A türelmi idő legyen **hosszabb**, mint ameddig a szolgáltató fizetőoldala él.
+3. Az `UnpaidOrderWorker` a 20.3 mintájára percenként lefut, és lemondja azt a kifizetetlen rendelést, amellyel fél órája nem történt semmi:
+
+   ```csharp
+   && o.CreatedAt < idleSince
+   && !context.Payments.Any(p => p.OrderId == o.Id
+       && p.StartedAt >= idleSince))
+   ```
+
+   A második feltétel nélkül annak, aki a 29. percben kattint a *Fizetés*-re, a 30.-ban lemondanánk a rendelését, miközben a kártyáját írja be. A türelmi idő beállítás (`Payments:PatienceMinutes`), mert **hosszabbnak** kell lennie, mint ameddig a szolgáltató fizetőoldala él.
 4. Ha a szolgáltató nem elérhető, a munkás nem mond le semmit:
 
    ```csharp
@@ -6915,11 +6954,12 @@ A PayPalnak van **sandbox** nevű próbavilága: külön cím, külön fiókok, 
 | hová küldjük a vevőt? | `pageUrl` | a `links` közt a `payer-action` nevű |
 | mi lett vele? | `GET /api/payments/{id}` | `GET /v2/checkout/orders/{id}` |
 | terhelés | nincs külön | `POST /v2/checkout/orders/{id}/capture` |
+| meddig él? | amíg a program fut | [három óráig](https://developer.paypal.com/whats-an-order) |
 
-Az utolsó sor az igazi különbség. A PayPalnál a vevő **jóváhagy**, a pénz pedig csak akkor mozdul, amikor a bolt kéri. A `PayPalProvider` ezt az állapotkérdezésbe teszi:
+Az igazi különbség a terhelés. A PayPalnál a vevő **jóváhagy**, a pénz pedig csak akkor mozdul, amikor a bolt kéri. A `PayPalProvider` ezt az állapotkérdezésbe teszi:
 
 ```csharp
-if (GetStatus(order) != "APPROVED")
+if (GetStatus(order) != "APPROVED" || !canCharge)
 {
     return ToResult(order);
 }
@@ -6929,16 +6969,30 @@ using JsonDocument captured = await SendAsync(
 return ToResult(captured);
 ```
 
+A kérdezés itt tehát pénzt is mozgathat, ezért a hívó mondja meg, szabad-e. Lemondott rendelésnél soha:
+
+```csharp
+// Lemondott rendelésre már nem kérünk pénzt.
+canCharge = canCharge && payment.Order.CancelledAt is null;
+```
+
+| Ki kérdez? | Terhelhet? | Miért? |
+|---|---|---|
+| a visszatérő vevő, az értesítés | igen | jóváhagyta, és vár a csomagra |
+| a *Lemondom* gomb | nem | épp most mondja, hogy nem kéri |
+| a háttérmunkás | igen | jóváhagyta, csak becsukta az ablakot |
+
 A `PaymentService`, a controller és a háttérmunkás egyetlen sora sem változik. A cserét a `Payments/PaymentSetup.cs`-ben egy típusnév végzi, a beállításokban pedig az új címek és a kulcs, `azonosító:titok` alakban.
 
 | Beállítás | Sandbox értéke |
 |---|---|
 | `Payments:ApiUrl` | `https://api-m.sandbox.paypal.com/` |
 | `Payments:PageOrigin` | `https://www.sandbox.paypal.com` |
+| `Payments:PatienceMinutes` | `200`, mert három óránál több kell |
 
 A forint a PayPalnál [tizedesjegy nélküli](https://developer.paypal.com/reference/currency-codes.md), ezért megy el `"6490"`, és nem `"6490.00"`. A dollárnál és az eurónál két tizedes kell.
 
-> **Ezt még próbáld ki a sandboxban.** Az osztály a PayPal [leírása](https://developer.paypal.com/api/rest/integration/orders-api/api-use-cases/standard/) alapján készült, és a tesztek kitalált válaszokkal ellenőrzik. Valódi sandbox-fiókkal ez a kód nem futott. A hibás ágakat (elutasított kártya, lejárt jóváhagyás) ott nézd végig, mielőtt rábízol valamit.
+> **Ezt még próbáld ki a sandboxban.** Az osztály a PayPal [leírása](https://developer.paypal.com/api/rest/integration/orders-api/api-use-cases/standard/) alapján készült, és a tesztek kitalált válaszokkal ellenőrzik. Valódi sandbox-fiókkal ez a kód nem futott. A hibás ágakat (elutasított kártya, lejárt jóváhagyás) ott nézd végig, mielőtt rábízol valamit. A leírás például nem mondja meg, mit válaszol a PayPal egy három óránál régebbi megrendelésre.
 
 > **Jó tudni: hazai szolgáltatók.** Itthon a SimplePay és a Barion a legelterjedtebb. Mindkettőnek van próbakörnyezete, és mindkettő átirányít, tehát a fenti hat lépés rájuk is illik. A Barion értesítésére [tizenöt másodpercen belül](https://docs.barion.com/Callback_mechanism) kell válaszolni, különben néhányszor újra megpróbálja.
 
@@ -6981,9 +7035,10 @@ A `TEST` környezet regisztráció nélkül is ad csomagot, de azt senki nem tud
 
 | Fájl | Mit bizonyít? |
 |---|---|
-| `PaymentServiceTests` | négy egyidejű értesítés, egy könyvelés; rossz összeg; négy kattintás, egy fizetés; sikertelen után új; elfelejtett rendelés készlete; elérhetetlen szolgáltató |
-| `PaymentPageTests` | értesítés süti nélkül; a „sikerült” állítás nem elég; a `form-action` engedi az átirányítást |
-| `PayPalProviderTests` | egész forint, kulcs a fejlécben, terhelés csak jóváhagyás után |
+| `PaymentServiceTests` | négy egyidejű értesítés, egy könyvelés; rossz összeg; négy kattintás, egy fizetés; sikertelen után új; más rendelése; elfelejtett rendelés készlete; épp most fizető vevő; lemondás után nincs terhelés; elérhetetlen szolgáltató |
+| `TestPayProviderTests` | ismeretlen fizetés: sikertelen; hibás szerver: nem tudjuk |
+| `PaymentPageTests` | értesítés süti nélkül; azonosító nélkül `400`; a „sikerült” állítás nem elég; a `form-action` engedi az átirányítást |
+| `PayPalProviderTests` | egész forint, kulcs a fejlécben, terhelés csak jóváhagyás után, és csak ha szabad |
 
 A tesztekben a szolgáltató helyén a `FakePaymentProvider` áll, és a teszt dönti el, mi lesz a fizetéssel:
 
@@ -7311,7 +7366,7 @@ Order? order = await context.Orders
 </head>
 ```
 
-**D)** A jelölők az Indiai-óceánban vannak. Mit cserélt fel?
+**D)** A jelölők Szaúd-Arábiában, a sivatagban vannak. Mit cserélt fel?
 
 ```ts
 const point: L.Point = [Number(radio.dataset.lng), Number(radio.dataset.lat)];
@@ -7465,7 +7520,7 @@ const point: L.Point = [Number(radio.dataset.lng), Number(radio.dataset.lat)];
    await SaveEntryAsync(product, id, product.Name);
    ```
 
-   A 17.4-ben az `ExecuteDeleteAsync` kijátszotta a megjelölést, és ez hiba volt. Most épp erre van szükség.
+   A 17.4-ben az `ExecuteDeleteAsync` kijátszotta a megjelölést, és ez hiba volt. Most épp erre van szükség. Ha egy sor nem vihető át, a `MoveAsync` naplózza, és folytatja a következővel. Enélkül a legelső hibás sor minden körben megállítaná a többit is.
 4. A rendelés a tételeivel és a fizetéseivel **együtt** megy, egyetlen JSON-ban. A tétel visszamutat a rendelésére, ezért a sorosítónak szólni kell, hogy a körnél álljon meg:
 
    ```csharp
@@ -7473,7 +7528,7 @@ const point: L.Point = [Number(radio.dataset.lng), Number(radio.dataset.lat)];
    ReferenceHandler = ReferenceHandler.IgnoreCycles,
    ```
 
-5. Az `ArchiveWorker` a 20.3 mintájára óránként lefut. A sorrend számít: előbb a rendelések, aztán a termékek, mert amíg a rendelés megvan, a terméke nem mehet.
+5. Az `ArchiveWorker` a 20.3 mintájára óránként lefut. A sorrend számít: előbb a rendelések, aztán a termékek, mert amíg a rendelés megvan, a terméke nem mehet. A vevő *Rendeléseim* listájáról az archivált rendelés eltűnik, a PDF-je is `404` (2. feladat).
 6. `Add-Migration AddArchive`, `Update-Database`. A napok száma az `appsettings.json` `Archive` szakaszában írható át.
 
 ---
@@ -7647,10 +7702,13 @@ Két jogszabály húz két irányba.
 
 Ha tehát egy vevő a törlését kéri:
 
-- a fiókját, a kosarát és a jelentkezéseit töröljük, a leveleit is a kimenő postaládából;
+- a kosarát és a jelentkezéseit töröljük, a leveleit is a kimenő postaládából;
+- a fiókját töröljük, ha nincs rendelése. Ha van, az idegen kulcs (`Restrict`, 25.5) nem engedi, ezért a sor marad, de **kiürítve**: a név és az e-mail-cím helyére semmitmondó érték kerül, a jelszó, a telefonszám és a külső belépések törlődnek, belépni többé nem lehet vele;
 - a bizonylattal igazolt rendelése marad, de csak addig, amíg a megőrzési idő tart;
 - az **archívumban** is meg kell keresni, mert a JSON-ban ott a neve és a címe;
 - ha a személyes adat temporal table-ben lenne, onnan is törölni kellene, ami körülményes. Ezért lett a termék temporal, és nem a felhasználó vagy a rendelés.
+
+A mintaalkalmazásban ez a funkció nincs kész, a 4. feladat építi meg.
 
 > **Figyeld meg:** a megjelölt sor a jog szerint **nem** törölt adat. „Nálunk semmi nem törlődik” ezért lehet jó válasz egy termékre, és rossz válasz egy emberre.
 
@@ -7660,7 +7718,7 @@ Ha tehát egy vevő a törlését kéri:
 
 | Fájl | Mit bizonyít? |
 |---|---|
-| `ArchiveTests` | oda-vissza ugyanaz az adat; friss és megrendelt termék marad; rendelés tételekkel és fizetéssel; nyitott rendelés marad; rossz sorrendnél megnevezi a terméket; négy egyidejű visszaállításból egy sikerül |
+| `ArchiveTests` | oda-vissza ugyanaz az adat; friss és megrendelt termék marad; egy hibás sor nem tartja vissza a többit; rendelés tételekkel és fizetéssel; nyitott rendelés marad; rossz sorrendnél megnevezi a terméket; négy egyidejű visszaállításból egy sikerül |
 | `ProductPageTests` | törölt termék a kosárban nem akasztja meg a rendelést; lemondáskor a törölt termék készlete is visszajön; régi ár vissza, készlet nem |
 
 A legfontosabb a legrövidebb kérdés: **ugyanaz-e**, ami visszajött?
@@ -7703,9 +7761,9 @@ modelBuilder.Entity<Product>().HasIndex(p => p.Name).IsUnique();
 ## Gyakorló feladatok
 
 1. **Rendelések a munkatársnak.** Lapozható lista az összes rendelésről, állapot szerinti szűréssel.
-2. **Mit tartalmaz?** Az archívum sora legyen lenyitható, és mutassa az adatot olvashatóan, visszaállítás nélkül.
+2. **Mit tartalmaz?** Az archívum sora legyen lenyitható, és mutassa az adatot olvashatóan, visszaállítás nélkül. A vevő is lássa így a saját archivált rendeléseit.
 3. **Kategória is.** Az archívum kezelje a kategóriát is. Mi legyen, ha a foglalkozásai is archívumban vannak?
-4. **Törlési kérelem.** Írj `EraseUserAsync` metódust a 28.6 szerint. Mit írsz a megőrzött rendelésen a név helyére, ha lejárt a nyolc év?
+4. **Törlési kérelem.** Írj `EraseUserAsync` metódust a 28.6 szerint: rendelés nélkül törli a fiókot, rendeléssel kiüríti. Mit írsz a megőrzött rendelésen a név helyére, ha lejárt a nyolc év?
 5. **Összehasonlítás.** Az előzményeknél csak az a cella legyen kiemelve, amely az előző állapothoz képest változott.
 6. **Tűzriadó.** Mérd le, mennyi idő alatt hozol vissza egy törölt terméket mind a négy módon. Írd le úgy, hogy más is meg tudja csinálni.
 7. **Készlet külön.** Költöztesd a készletet egy `ProductStock` táblába úgy, hogy a meglévő darabszámok megmaradjanak (`migrationBuilder.Sql`). Mitől lesz ettől rövidebb az előzménytábla?
