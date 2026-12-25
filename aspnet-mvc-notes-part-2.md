@@ -43,7 +43,7 @@ Licenc: [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 | 14 | API-ra épülő nézetek, TypeScripttel | junior | lektorálásra vár |
 | 15 | A kérés útja belülről: middleware, szűrők, beállítások | junior | lektorálásra vár |
 | 16 | Csapatban dolgozni: pull request, code review, GitHub Actions | junior | lektorálásra vár |
-| 17 | SQL és EF Core mélyebben | junior–medior | készül |
+| 17 | SQL és EF Core mélyebben | junior–medior | lektorálásra vár |
 | 18 | Fájlok: feltöltés, tárolás, export | junior | készül |
 | 19 | Biztonság | medior | készül |
 | 20 | Háttérmunka és e-mail | medior | készül |
@@ -2046,7 +2046,7 @@ Eddig egyedül dolgoztál: ami nálad lefordult, az kész volt. Egy munkahelyen 
    generated_code = true
    ```
 
-   Az utolsó szakasz a generált kódot kiveszi az ellenőrzés alól.
+   Az utolsó szakasz a generált kódot kiveszi az ellenőrzés alól. A `var a = GetThings();` alakot ez a beállítás átengedi, pedig ott látszik legkevésbé a típus. A szigorúbb kapcsoló (`csharp_style_var_elsewhere`) a `Program.cs` sablonsorait is hibának venné, ezért ezt az egyet az olvasóra hagyjuk.
 2. A `Directory.Build.props` minden projektbe bekerül, amely alatta van. Ami itt áll, azt nem kell három `.csproj`-ban ismételni:
 
    ```xml
@@ -2103,7 +2103,7 @@ Eddig egyedül dolgoztál: ami nálad lefordult, az kész volt. Egy munkahelyen 
 
 ## 16.2 Build-szerver
 
-**Cél:** minden pull requesthez a GitHub lefordítja a kódot, és lefuttatja a 70 tesztet, egy tiszta gépen.
+**Cél:** minden pull requesthez a GitHub lefordítja a kódot, és lefuttatja a teszteket, egy tiszta gépen.
 
 > **Új elem: GitHub Actions**
 >
@@ -2188,8 +2188,8 @@ Eddig egyedül dolgoztál: ami nálad lefordult, az kész volt. Egy munkahelyen 
            run: dotnet test --no-build --configuration Release
    ```
 
-   Az SDK verzióját a `global.json` adja, így egy helyen kell átírni. Ha a formázás megbukik, a gépeden a `dotnet format whitespace` javítja.
-5. A `main` védelme, hogy a szabályt ne lehessen megkerülni. A repóban *Settings → Rulesets → New ruleset → New branch ruleset*, cél a `main`, benne a pull request és a *Require status checks before merging* (az ellenőrzés neve: `build`). Ingyenes fiókkal ez nyilvános repóban érhető el, privátban a Pro vagy a Team csomag kell hozzá. Védelem nélkül is működik a workflow, csak a piros eredményt is be lehet olvasztani.
+   Az SDK verzióját a `global.json` adja, így egy helyen kell átírni. Ha a formázás megbukik, a gépeden a `dotnet format whitespace` javítja. Az első push előtt mindenképp futtasd le, és külön commitba tedd: a Visual Studio több fájlt BOM-mal ment, a szabályunk szerint viszont az is eltérés (`CHARSET`).
+5. A `main` védelme, hogy a szabályt ne lehessen megkerülni. A repóban *Settings → Rulesets → New ruleset → New branch ruleset*, az *Enforcement status* legyen *Active*, a cél a `main`, benne a pull request és a *Require status checks before merging* (az ellenőrzés neve: `build`). Ingyenes fiókkal ez nyilvános repóban érhető el, privátban a Pro vagy a Team csomag kell hozzá. Védelem nélkül is működik a workflow, csak a piros eredményt is be lehet olvasztani.
 
 **Ellenőrizd:**
 
@@ -2270,7 +2270,7 @@ Amit egy figyelmes kolléga találna, a súlyosabbal kezdve:
 | # | Észrevétel | Mi történik, ha így marad? |
 |---|---|---|
 | 1 | `[Authorize]`: csak belépés kell, szerepkör nem | bármelyik **látogató** foglalkozást hozhat létre, ha beírja a címet. A link elrejtése nem védelem |
-| 2 | `GET` módosít | elég egy frissítés, egy könyvjelző vagy egy idegen oldalon elhelyezett kép a címmel, és újabb sor születik. Token sem védi |
+| 2 | `GET` módosít | elég egy frissítés, egy könyvjelző vagy egy idegen oldalon elhelyezett link, és újabb sor születik. A belépési süti a linkre kattintásnál is elmegy, token pedig nincs, ami megvédene |
 | 3 | Nincs `CheckAsync` | kétszer kattintva két egyforma foglalkozás; múlt heti foglalkozásból múltbeli másolat |
 | 4 | `!` a `null` ellen | nem létező azonosítóra `500` a `404` helyett. A felkiáltójel elhallgattatta a fordítót, a hibát nem oldotta meg |
 | 5 | Az `IsForBeginners` kimaradt | a kezdőknek szóló foglalkozás másolata eltűnik a főoldal ajánlójából |
@@ -2331,7 +2331,7 @@ A javított változat:
    ```
 
    A nézetben a link helyére űrlap és gomb kerül.
-4. Tesztek, `RepeatTests.cs`. Minden észrevételből lett egy:
+4. Tesztek, `RepeatTests.cs`. Az 1–5. észrevétel mindegyikéhez van, amelyik elbukik, ha a hiba visszakerül:
 
    ```csharp
    [Theory]
@@ -2343,22 +2343,27 @@ A javított változat:
    public async Task Repeat_Twice_CreatesOnlyOne()
 
    [Fact]
+   public async Task Repeat_UnknownWorkshop_IsNotFound()
+
+   [Fact]
    public async Task Repeat_Visitor_IsDenied()
 
    [Fact]
    public async Task Repeat_WithGet_IsNotFound()
    ```
 
-   Az első teszt `-10`-es sora a tíz nappal ezelőtti foglalkozás: a következő hét is múlt idő, ezért a két héttel későbbi, vagyis mához négy napra eső alkalom kell.
+   Az első teszt `-10`-es sora a tíz nappal ezelőtti foglalkozás: a következő hét is múlt idő, ezért a két héttel későbbi, vagyis mához négy napra eső alkalom kell. Azt is nézi, hogy a „kezdőknek” jelölés átkerült-e: ehhez a teszt-adatbázis `AddWorkshopAsync` metódusa `IsForBeginners = true` értékkel készít foglalkozást, különben a kimaradt mező nem tűnne fel.
 
 **Ellenőrizd:**
 
 | Mit csinálsz? | Mi az elvárt eredmény? |
 |---|---|
-| *Run All Tests* | 70 zöld teszt |
+| *Run All Tests* | 71 zöld teszt |
 | Az adatlapon *Ismétlés egy hét múlva* | az új foglalkozás adatlapja, egy héttel későbbi dátummal |
 | Vissza az eredetihez, még egyszer | „Egy héttel későbbre már fel van véve.” |
 | Kiveszed a `do … while` feltételét (`while (false)`) | egy piros teszt, a `-10`-es sor |
+
+> **Figyeld meg: ami még maradt.** A `CheckAsync` és a mentés között eltelik egy pillanat. Két egyszerre érkező kérés mindkettője üres helyet talál, és mindkettő ment. Kattintással szinte soha nem jön elő, két gépről igen. A biztos védelem itt is az, amit a 13. fejezet a kategóriák nevénél említ: egyedi index az adatbázisban. A foglalkozásokéhoz a 17. fejezet gyakorló feladata tér vissza.
 
 > **Elmélet: hogyan írj észrevételt?** A kódról írj, ne az emberről: „itt a látogató is be tud jutni”, nem pedig „elrontottad a jogosultságot”. Írd le a következményt, mert abból derül ki, mennyire fontos. Jelöld, ha csak ízlés kérdése (szokásos előtagja a `nit:`, apróság), és kérdezz, ha nem értesz valamit: gyakran a kérdésre írt válasznak a kódban a helye. A jó megoldást is írd oda. Szerzőként pedig ne védekezz: minden kérdés azt jelzi, hogy a következő olvasó is meg fog akadni ott.
 
@@ -2379,7 +2384,7 @@ A `ModelSnapshot` a modell legutóbbi állapotát őrzi, a következő `Add-Migr
 **A biztos út:** a pillanatkép legyen a `main`-é, a te migrációd pedig szülessen újra.
 
 1. Ha a migrációd a saját gépeden már lefutott, az összefésülés **előtt** lépj vissza az előzőre: `Update-Database AddBooking`. Különben az új migráció létező oszlopot próbálna hozzáadni.
-2. Összefésülés, és a `ModelSnapshot` ütközésénél a **teljes** fájl a `main` változata (Visual Studióban a *Merge Editor* bejövő oldala, parancssorból `git checkout --theirs …ModelSnapshot.cs`).
+2. Összefésülés, és a `ModelSnapshot` **teljes** tartalma a `main` változata legyen. Ütközésnél a Visual Studio *Merge Editor*ában a bejövő oldal, parancssorból `git checkout --theirs …ModelSnapshot.cs`. Ha nem volt ütközés, akkor is kell: `git checkout main -- …ModelSnapshot.cs`.
 3. A saját migrációd két fájlját törlöd. A modellosztály új tulajdonsága marad.
 4. Fordítás, commit, majd `Add-Migration AddWorkshopRequiredAge`, `Update-Database`.
 
@@ -2391,7 +2396,7 @@ A `ModelSnapshot` a modell legutóbbi állapotát őrzi, a következő `Add-Migr
 | A migrációk sorrendje a mappában | a kollégáé előbb, a tiéd utána |
 | Üres adatbázison `Update-Database` | végigfut, mindkét oszlop megvan |
 
-> **Figyeld meg: az ütközés jó jel.** Ha a két tulajdonság neve az ábécében távol esik egymástól, a Git szó nélkül összefésüli a pillanatképet, a baj pedig rejtve marad. Az EF Core 11 ezért a legutóbbi migráció azonosítóját is beleírja a fájlba, hogy ilyenkor mindig legyen ütközés. Addig a szabály: ha a `main`-ből migráció érkezett, és neked is van, a tiédet készítsd el újra.
+> **Figyeld meg: az ütközés jó jel.** Ha a két tulajdonság neve az ábécében távol esik egymástól, a Git szó nélkül összefésüli a pillanatképet. Abban ekkor már a te oszlopod is benne van, ezért ha csak a migrációdat készíted el újra, **üres** `Up` metódust kapsz. A 2. lépés második fele erre való. Az EF Core 11 ezért a legutóbbi migráció azonosítóját is beleírja a fájlba, hogy ilyenkor mindig legyen ütközés. Addig a szabály: ha a `main`-ből migráció érkezett, és neked is van, a tiédet készítsd el újra.
 
 > **Jó tudni:** a `main`-be került, másnál vagy élesben már lefutott migrációt ne töröld és ne írd át. A javítás mindig egy **új** migráció.
 
@@ -2399,7 +2404,7 @@ A `ModelSnapshot` a modell legutóbbi állapotát őrzi, a következő `Add-Migr
 
 ## Mi a hiba?
 
-**A)** Az összes teszt zöld a fejlesztőnél, a build-szerveren mind elbukik: `A network-related or instance-specific error…`. Mi hiányzik?
+**A)** Az összes teszt zöld a fejlesztőnél, a build-szerveren mind elbukik: `LocalDB is not supported on this platform.` Mi hiányzik? És mit látnál, ha ez megvan, de az adatbázis nem indult el?
 
 ```yaml
 - name: Tesztek
@@ -2434,6 +2439,438 @@ string name = user.FullName.Trim();
 5. **Ismétlés négy hétig.** A gomb mellé kerüljön egy szám: hány héten át ismételjük? Mi legyen, ha a harmadik hét már foglalt: álljon meg, hagyja ki, vagy egyik se készüljön el? Írd le a döntésedet a pull request szövegébe.
 
 > **Interjún.** Szinte biztosan megkérdezik, hogyan dolgoztál csapatban, és pályakezdőtől senki sem vár éles tapasztalatot. Egy saját repó, ahol látszanak az ágak, a leírt pull requestek és a zöld workflow, többet mond bármelyik önéletrajzi sornál. Másik kedvelt feladat: kapsz egy rövid kódot, és el kell mondanod, mit javítanál. A súlyosság szerinti sorrend itt többet ér, mint a mennyiség.
+
+---
+
+# 17 – SQL és EF Core mélyebben
+
+| | |
+|---|---|
+| **Témakör** | mérés nagy adatmennyiségen; index és végrehajtási terv; kulcs szerinti lapozás; N+1, követés, tömeges módosítás; visszaállítható törlés, szűrő a modellben; módosítási napló; nyers SQL és Dapper; elkülönítési szintek |
+| **Előfeltétel** | 12. és 13. fejezet |
+| **Emlékeztető** | lekérdezés-tanácsok: 12.1; zárolás és tranzakció: 10.5; egyidejű szerkesztés: 8.4 |
+| **Becsült idő** | 1,5 hét (kb. 8 óra) |
+
+Tizennégy foglalkozással minden lekérdezés gyors. A hibák egy része ezért fejlesztés közben láthatatlan, és csak évekkel később, az éles adatokon jelentkezik. Ebben a fejezetben előre megcsináljuk azt az öt évet.
+
+**Olvasnivaló a fejezethez:** [Use The Index, Luke](https://use-the-index-luke.com/) (angolul, ingyenes könyv az indexekről) és az [Efficient Querying](https://learn.microsoft.com/ef/core/performance/efficient-querying) (Microsoft Learn).
+
+---
+
+## 17.1 Kétszázezer sor és egy index
+
+**Cél:** a munkatársak új oldala a legfrissebb jelentkezéseket mutatja, és kétszázezer sornál is azonnal megjelenik.
+
+**Oldalak:** `/admin/bookings`
+
+**Előkészület: a nagy adatbázis.** Külön adatbázis kell, hogy a megszokott mintaadatok megmaradjanak.
+
+1. A Package Manager Console-ban, a saját kapcsolati szövegeddel, csak a név más:
+
+   ```powershell
+   Update-Database -Connection "Server=(localdb)\MSSQLLocalDB;Database=WorkshopLarge;Trusted_Connection=True"
+   ```
+
+2. A `data/large-data.sql` fájlt nyisd meg az SSMS-ben vagy a Visual Studióban (*SQL Server Object Explorer → WorkshopLarge → New Query*), és futtasd. Néhány másodperc alatt 20 000 felhasználót, 5000 foglalkozást és 200 000 jelentkezést készít.
+
+> **Elmélet: mi az index?**
+>
+> Index nélkül az adatbázis egyetlen dolgot tehet: végigolvassa a táblát. Az index egy külön, rendezett másolat néhány oszlopról, faszerkezetben. Kétszázezer sorban három-négy lépéssel megvan bármelyik érték, és onnan a szomszédai is sorban következnek. Ugyanaz, mint a tárgymutató a könyv végén.
+>
+> Ára is van: helyet foglal (nálunk egy index 9 MB, maga a tábla 12), és minden beszúrásnál, módosításnál az összes indexet is frissíteni kell. Ezért nem teszünk minden oszlopra.
+>
+> Az elsődleges kulcshoz és az EF idegen kulcsaihoz már van. Neked arra kell, ami szerint **szűrsz vagy rendezel**, és nem kulcs.
+
+**Működés:**
+
+1. Új mappa: `Queries`. A munkatársi listák és kimutatások csak olvasnak, nem kell hozzájuk se entitás, se repository. Egy osztály, amely közvetlenül a contextből vetít egy kis rekordba:
+
+   ```csharp
+   public record BookingRow(int Id, DateTime CreatedAt, int Seats,
+       int WorkshopId, string WorkshopTitle, string UserName);
+   ```
+
+   ```csharp
+   List<BookingRow> rows = await query
+       .OrderByDescending(b => b.CreatedAt)
+       .ThenByDescending(b => b.Id)
+       .Take(PageSize + 1)
+       .Select(b => new BookingRow(b.Id, b.CreatedAt, b.Seats,
+           b.WorkshopId, b.Workshop.Title, b.User.FullName))
+       .ToListAsync();
+   ```
+
+   (A `+ 1` oka a 17.2-ben.) Bejegyzés: `AddScoped<BookingQueries>()`. Az Admin `BookingsController` és a nézet a 9.4 mintájára készül.
+2. Mérés az SSMS-ben. Az EF naplójából másold ki a lekérdezést, és elé írd:
+
+   ```sql
+   SET STATISTICS IO, TIME ON;
+   ```
+
+   A *Messages* fülön a **logical reads** az olvasott 8 kB-os lapok száma. Ez a legjobb mérőszám: nem függ attól, mennyire terhelt épp a gép. Az *Include Actual Execution Plan* (Ctrl+M) az utat is megmutatja: **Scan**, ha az egészet végigolvasta, **Seek**, ha célba talált.
+3. Az index az `OnModelCreating`-ben:
+
+   ```csharp
+   // A legújabb jelentkezések listájához. Az Include oszlopai miatt
+   // az index önmagában elég, a táblát nem kell megnyitni.
+   modelBuilder.Entity<Booking>()
+       .HasIndex(b => b.CreatedAt)
+       .IncludeProperties(b => new { b.WorkshopId, b.UserId, b.Seats });
+   ```
+
+   `Add-Migration AddBookingDateIndex`, `Update-Database`, a nagy adatbázisra is.
+
+**Ellenőrizd** (a `Bookings` táblából olvasott lapok, nálad kicsit más lehet):
+
+| Lekérdezés | Index nélkül | Indexszel |
+|---|---|---|
+| A legújabb 50 jelentkezés | 1726 lap | 12 lap |
+| Egy hónap jelentkezéseinek száma, dátumhatárokkal | 1645 lap | 27 lap |
+| Ugyanaz `b.CreatedAt.Year == 2025 && b.CreatedAt.Month == 6` feltétellel | 1645 lap | **1570 lap** |
+
+> **Figyeld meg: az utolsó sor.** Hiába az index, ha az oszlopot függvénybe csomagolod. Az EF ebből `DATEPART(year, CreatedAt) = 2025` feltételt készít, és az index `CreatedAt` szerint rendezett, nem évszám szerint: minden sorra ki kell számolni. Írd fel inkább a határokat: `b.CreatedAt >= from && b.CreatedAt < to`. Ugyanez a baja a `Contains`-nek is: a `LIKE '%kor%'` nem tudja, hol kezdje, a `StartsWith` (`LIKE 'kor%'`) viszont igen.
+
+> **Jó tudni:** az `IncludeProperties` nélkül is működik az index, csak minden találatnál vissza kell lépni a táblához a hiányzó oszlopokért. Ötven sornál ez nem gond. Ha viszont sok a találat, az adatbázis úgy dönt, hogy inkább végigolvassa az egészet, és az indexed kihasználatlanul marad. A döntés mindig az övé, te csak a lehetőséget adod.
+
+---
+
+## 17.2 Lapozás kulcs szerint
+
+**Cél:** a jelentkezések között tetszőlegesen messzire vissza lehet lapozni, és a háromezredik oldal is olyan gyors, mint az első.
+
+A 6.3 `Skip`–`Take` lapozásánál az adatbázisnak a kihagyott sorokat is meg kell számolnia. Az új lista másképp lapoz: nem azt mondja, hogy „hagyj ki 150 000-et”, hanem azt, hogy „**ettől** a sortól folytasd”.
+
+**Működés:**
+
+1. A lap a sorok mellett azt is tudja, honnan folytatódik a következő:
+
+   ```csharp
+   // Next: innen folytatódik a következő lap. null, ha nincs több.
+   public record BookingPage(List<BookingRow> Items, BookingRow? Next);
+   ```
+
+2. A feltétel. A jelentkezések ideje egyezhet, ezért a sorrendet az azonosító teszi egyértelművé, és a feltételben is szerepelnie kell:
+
+   ```csharp
+   if (before is not null && beforeId is not null)
+   {
+       query = query.Where(b => b.CreatedAt <= before
+           && (b.CreatedAt < before || b.Id < beforeId));
+   }
+   ```
+
+3. Eggyel több sort kérünk, mint amennyi a lapra fér. Ha megérkezik, van következő lap, és nem kellett hozzá `CountAsync`:
+
+   ```csharp
+   bool hasNext = rows.Count > PageSize;
+   List<BookingRow> items = rows.Take(PageSize).ToList();
+   return new BookingPage(items, hasNext ? items[^1] : null);
+   ```
+
+4. A nézetben a gomb a két értéket viszi tovább. Az `"O"` formátum a másodperc törtrészét is megőrzi, enélkül sorok maradnának ki:
+
+   ```html
+   <a asp-action="Index" asp-route-before="@Model.Next.CreatedAt.ToString("O")"
+      asp-route-beforeId="@Model.Next.Id" class="btn btn-outline-primary">Régebbiek</a>
+   ```
+
+**Ellenőrizd:**
+
+| A 150 000. sor utáni 50 | Olvasott lapok | Idő az EF-fel együtt |
+|---|---|---|
+| `Skip(150000).Take(50)` | 1181 | 36 ms |
+| Kulcs szerint | 6 | 4 ms |
+
+A teszt 120, **ugyanabban a pillanatban** született jelentkezésen lapoz végig, és azt várja, hogy mindegyik pontosan egyszer jöjjön elő. Ha a feltételből kiveszed az azonosítót, elbukik.
+
+> **Figyeld meg: másra való, mint a 6.3.** Kulcs szerint nem lehet a 17. oldalra ugrani, és nem tudod kiírni, hány oldal van. Cserébe nem csúszik el: ha lapozás közben új jelentkezés érkezik, a `Skip` egy sort kétszer mutat, a kulcs nem. Folyamnak (napló, üzenetek, végtelen görgetés, API) ez való, a foglalkozások néhány oldalas listájának a régi.
+
+> **Elmélet: a négy leggyakoribb lassúság.** Az új szerkezetek nélkül is ezeket keresd először. A számok a nagy adatbázison, bemelegítés után:
+>
+> | Mi a baj? | Így | Helyette |
+> |---|---|---|
+> | **N+1**: a listán végigmenve soronként újabb lekérdezés | 59 lekérdezés, 116 ms | egy `Select` a kapcsolt mezőkkel: 1 lekérdezés, 4 ms |
+> | A memóriában összesít | minden sor átjön, 326 ms, 66 MB | `GroupBy` az adatbázisban: 58 ms |
+> | Feleslegesen követ | 200 000 entitás: 1004 ms, 197 MB | `AsNoTracking()`: 184 ms, 72 MB |
+> | Soronként ment | 5000 ár: 598 ms, 121 utasítás | `ExecuteUpdateAsync`: 21 ms, 1 utasítás |
+>
+> Az `AsNoTracking` csak akkor számít, ha entitást kérsz le. A `Select`-tel készített rekordot az EF eleve nem követi, ezért nálunk alig kell.
+
+---
+
+## 17.3 Törlés, amelyet vissza lehet vonni
+
+**Cél:** a törölt foglalkozás eltűnik mindenhonnan, de a munkatárs egy listából visszaállíthatja.
+
+**Oldalak:** `/admin/workshops/deleted`
+
+> **Új elem: szűrő a modellben (query filter)**
+>
+> A `HasQueryFilter` feltétele az entitás **minden** lekérdezésébe bekerül, a kapcsolatokon át is. Ahol épp a kiszűrt sorok kellenek, ott az `IgnoreQueryFilters` kapcsolja ki. A .NET 10 óta a szűrőnek neve is lehet, így több is megfér egymás mellett (törölt sorok, másik cég adatai), és név szerint kapcsolható ki.
+
+**Működés:**
+
+1. Jelölés az entitáson, és egy új, `null`-ozható oszlop:
+
+   ```csharp
+   // Törléskor a sor megmarad, csak a törlés ideje kerül bele.
+   public interface ISoftDelete
+   {
+       DateTime? DeletedAt { get; set; }
+   }
+   ```
+
+   ```csharp
+   // Minden lekérdezésbe bekerül, amíg valaki név szerint ki nem kapcsolja.
+   modelBuilder.Entity<Workshop>()
+       .HasQueryFilter(QueryFilters.SoftDelete, w => w.DeletedAt == null);
+   ```
+
+2. A törlő kódot nem írjuk át. A `Remove` marad, és egy **interceptor** (elfogó) a mentés pillanatában fordítja át. Így az is működik, amelyik törlést valaki csak jövőre írja meg:
+
+   ```csharp
+   private static void MarkDeleted(DbContext context)
+   {
+       foreach (EntityEntry<ISoftDelete> entry
+           in context.ChangeTracker.Entries<ISoftDelete>())
+       {
+           if (entry.State == EntityState.Deleted)
+           {
+               entry.State = EntityState.Unchanged;
+               entry.Entity.DeletedAt = DateTime.Now;
+           }
+       }
+   }
+   ```
+
+   Az osztály neve `AuditInterceptor`, a `SaveChangesInterceptor` leszármazottja, és a `SavingChangesAsync` metódusa hívja ezt. A bekötése:
+
+   ```csharp
+   builder.Services.AddDbContext<ApplicationDbContext>((services, options) => options
+       .UseSqlServer(
+           builder.Configuration.GetConnectionString("DefaultConnection"))
+       .AddInterceptors(services.GetRequiredService<AuditInterceptor>())
+   ```
+
+3. A visszaállításhoz a repository kikapcsolja a szűrőt:
+
+   ```csharp
+   private IQueryable<Workshop> Deleted => Context.Workshops
+       .IgnoreQueryFilters([QueryFilters.SoftDelete])
+       .Where(w => w.DeletedAt != null);
+   ```
+
+   A `WorkshopService.RestoreAsync` a `DeletedAt`-et `null`-ra állítja. Előtte megnézi, nem vettek-e fel közben egy ugyanilyet: a törölt sor a 8.1 ismétlődés-ellenőrzésében nem látszott.
+
+**Ellenőrizd:**
+
+| Mit csinálsz? | Mi az elvárt eredmény? |
+|---|---|
+| Foglalkozás törlése, majd a régi címe | „Nincs ilyen oldal” (`404`) |
+| *Karbantartás → Foglalkozások → Töröltek → Visszaállítás* | újra a listán van |
+| Az adatbázisban a törlés után | a sor megvan, a `DeletedAt` kitöltve |
+
+> **Figyeld meg: a kiszűrt sor nem tűnt el.** Törölj egy foglalkozást, amely egyedül van a kategóriájában, majd töröld a kategóriát is. Az első változatunk `500`-as hibát adott: a `CategoryService` nem látott foglalkozást, az adatbázis idegen kulcsa viszont igen. Ezért kapott a `GetWhereAsync` egy `includeDeleted` paramétert. Ha bevezeted a törlés jelölését, minden helyet át kell nézni, ahol idegen kulcs, egyediség vagy darabszám van.
+
+> **Jó tudni:** induláskor az EF figyelmeztet, hogy a szűrt `Workshop` egy kötelező kapcsolat vége. Ha egy jelentkezés foglalkozása kiszűrődik, a jelentkezés is eltűnik a kapcsolt lekérdezésből. Nálunk ez nem fordulhat elő, mert jelentkezéssel rendelkező foglalkozást nem engedünk törölni.
+
+> **Jó tudni: a személyes adat más.** Akinek az adatait kérésére törölni kell (GDPR), annál a megjelölés nem elég. Ott valódi törlés vagy a név és az e-mail-cím felülírása kell.
+
+---
+
+## 17.4 Ki írta át az árat?
+
+**Cél:** a foglalkozás adatlapján a munkatárs látja, ki, mikor és mit módosított rajta.
+
+A 15.4 szűrője azt jegyzi fel, hogy volt módosítás. Azt, hogy **mi** változott, csak az EF tudja: a követett entitásnál megvan a régi és az új érték is. Ugyanaz az interceptor ezt is feljegyzi, egy új táblába.
+
+**Működés:**
+
+1. Az `AuditEntry` egy tulajdonság egy átírása: entitás neve, azonosítója, tulajdonság, régi érték, új érték, felhasználó, idő. Az `IAudited` jelölést a `Workshop` és a `Category` kapja meg.
+2. Az interceptor második fele:
+
+   ```csharp
+   foreach (PropertyEntry property in entry.Properties)
+   {
+       if (!property.IsModified)
+       {
+           continue;
+       }
+       log.Add(new AuditEntry
+       {
+           EntityName = entry.Metadata.ClrType.Name,
+           EntityId = entry.Entity.Id,
+           PropertyName = property.Metadata.Name,
+           OldValue = property.OriginalValue?.ToString(),
+           NewValue = property.CurrentValue?.ToString(),
+           UserId = currentUser.Id,
+           ChangedAt = DateTime.Now
+       });
+   }
+   ```
+
+   A sorok ugyanabban a `SaveChanges`-ben, tehát ugyanabban a tranzakcióban mentődnek. Nincs módosítás napló nélkül, és nincs napló meghiúsult módosításról.
+3. A felhasználót az `ICurrentUser` adja, amely az `IHttpContextAccessor`-ból olvassa ki. Az adatréteg így nem tud a webről, és egy háttérmunka (20. fejezet) mást adhat a helyére.
+4. A megjelenítés egy külső illesztés: a napló akkor is kell, ha a felhasználó már nincs meg. A .NET 10-ben erre saját LINQ-művelet van:
+
+   ```csharp
+   .LeftJoin(context.Users, a => a.UserId, u => u.Id,
+       (a, u) => new HistoryRow(a.ChangedAt, u!.FullName ?? "ismeretlen",
+           a.PropertyName, a.OldValue, a.NewValue))
+   ```
+
+   `Add-Migration AddWorkshopHistory`, `Update-Database`.
+
+**Képernyőkép:**
+
+<!-- kép: web_history -->
+![Egy foglalkozás adatlapja munkatársként, alul az előzményekkel: Price, 9500 → 9900](img/web_history.png)
+
+**Ellenőrizd:**
+
+| Mit csinálsz? | Mi az elvárt eredmény? |
+|---|---|
+| Az ár átírása 9500-ról 9900-ra | `Price, 9500 → 9900`, a neveddel |
+| Mentés változtatás nélkül | nincs új sor |
+| Törlés, visszaállítás | két `DeletedAt` sor |
+| *Run All Tests* | 76 zöld teszt |
+
+> **Figyeld meg: ami megkerüli.** Az `ExecuteUpdateAsync` és az `ExecuteDeleteAsync` közvetlenül az adatbázisnak szól, a `ChangeTracker` nem tud róla. Nincs napló, nincs `DeletedAt`, és az `ExecuteDeleteAsync` **valóban töröl**. A 17.2 táblázatának huszonötször gyorsabb átárazása tehát nyom nélkül történik. Mindkettő jó eszköz, csak tudni kell, melyiknek mi az ára.
+
+---
+
+## 17.5 Amikor az SQL a rövidebb
+
+**Cél:** havi bevétel-kimutatás: az év elejétől számított összeg és az előző hónaphoz mért változás.
+
+**Oldalak:** `/admin/bookings/income?year=2025`
+
+A havi összeg LINQ-kel is megy. A „futó összeg” és az „előző sor” viszont az SQL ablakfüggvényeinek való, LINQ-megfelelőjük nincs.
+
+**Működés:**
+
+1. Az eredmény egy rekord, az oszlopnevek egyeznek a tulajdonságokkal. Entitásnak nem kell lennie:
+
+   ```csharp
+   // Total: az év elejétől. Change: az előző hónaphoz képest.
+   public record MonthlyIncome(int Month, int Bookings, int Seats,
+       int Income, int Total, int? Change);
+   ```
+
+2. A lekérdezés:
+
+   ```csharp
+   return await context.Database.SqlQuery<MonthlyIncome>($"""
+       WITH Months AS (
+           SELECT MONTH(w.StartsAt) AS Month,
+               COUNT(*) AS Bookings,
+               SUM(b.Seats) AS Seats,
+               SUM(b.Seats * w.Price) AS Income
+           FROM Bookings AS b
+           JOIN Workshops AS w ON w.Id = b.WorkshopId
+           WHERE w.StartsAt >= {from} AND w.StartsAt < {to}
+           GROUP BY MONTH(w.StartsAt)
+       )
+       SELECT Month, Bookings, Seats, Income,
+           SUM(Income) OVER (ORDER BY Month) AS Total,
+           Income - LAG(Income) OVER (ORDER BY Month) AS Change
+       FROM Months
+       ORDER BY Month
+       """).ToListAsync();
+   ```
+
+   A `{from}` nem szövegként kerül bele, hanem paraméter lesz belőle, ahogy a 10.5-ben.
+
+**Képernyőkép:**
+
+<!-- kép: web_income -->
+![Havi bevétel-kimutatás 2025-ről: jelentkezések, fő, bevétel, összesen az év elejétől, változás](img/web_income.png)
+
+**Ellenőrizd:**
+
+| Mit csinálsz? | Mi az elvárt eredmény? |
+|---|---|
+| A kimutatás a nagy adatbázison | tizenkét sor, az első hónap változása üres |
+| A `SqlQuery` után `.Where(m => m.Income > 0)` | `InvalidOperationException: … non-composable SQL …`: a `WITH`-tel kezdődő lekérdezést nem lehet továbbépíteni. A szűrés az SQL-be való |
+
+> **Figyeld meg: `FromSql` és `FromSqlRaw`.** Írd be a keresőbe ezt: `' OR 1=1 --`, és nézd meg a két változatot.
+>
+> ```csharp
+> context.Workshops.FromSqlRaw("SELECT * FROM Workshops WHERE Title = '" + term + "'")
+> context.Workshops.FromSql($"SELECT * FROM Workshops WHERE Title = {term}")
+> ```
+>
+> Az első a teljes táblát visszaadja (SQL-befecskendezés), a második nulla sort. Az elsőre már a fordító is figyelmeztet (`EF1003`), és a 16.1 óta ez hiba. A `Raw` változat kizárólag akkor kell, ha a tábla vagy az oszlop neve változik, és azt soha nem a felhasználó írja be.
+
+> **Jó tudni: Dapper.** Sok cégnél az EF mellett vagy helyett ezt a kis könyvtárat használják. Te írod az SQL-t, a Dapper paraméterez, és objektumot készít az eredményből:
+>
+> ```csharp
+> DbConnection connection = context.Database.GetDbConnection();
+> IEnumerable<MonthlyIncome> income =
+>     await connection.QueryAsync<MonthlyIncome>(sql, new { from, to });
+> ```
+>
+> Követés, migráció és LINQ nincs benne, cserébe nincs mögötte semmi rejtett. Bevált munkamegosztás: írásra és egyszerű olvasásra EF, a nehéz kimutatásokra SQL. Az EF `SqlQuery`-je ugyanezt tudja, ezért nálunk nem kellett új csomag.
+
+> **Elmélet: elkülönítési szintek.** Ha két tranzakció egyszerre fut, mennyit lát az egyik a másikból?
+>
+> | Szint | Amit még megenged |
+> |---|---|
+> | `READ UNCOMMITTED` | a be sem fejezett módosítás is látszik (*dirty read*) |
+> | `READ COMMITTED` (alapértelmezés) | két olvasás között megváltozhat a sor |
+> | `REPEATABLE READ` | az olvasott sor nem változik, de új sor megjelenhet |
+> | `SERIALIZABLE` | semmit: mintha egymás után futnának |
+> | `SNAPSHOT` | mindenki a saját kezdő pillanatképét látja, íráskor derül ki az ütközés |
+>
+> A szigorúbb szint több várakozást és holtpontot (*deadlock*) hoz. A 10.5-ben ezért nem az egész tranzakciót szigorítottuk, hanem egyetlen sort zároltunk (`UPDLOCK`). Holtpont akkor alakul ki, ha ketten fordított sorrendben zárolnak: a megelőzése az, hogy mindenhol ugyanabban a sorrendben nyúlsz a táblákhoz.
+
+---
+
+## Mi a hiba?
+
+**A)** A lista ötven sort mutat, és ötvenegy lekérdezés fut le hozzá. Melyik sor a hibás, és mi a javítás?
+
+```csharp
+List<Booking> bookings = await context.Bookings.Take(50).ToListAsync();
+foreach (Booking booking in bookings)
+{
+    AppUser? user = await context.Users.FindAsync(booking.UserId);
+    names.Add(user!.FullName);
+}
+```
+
+**B)** Van index a `StartsAt` oszlopon, ez a lekérdezés mégis az egész táblát olvassa. Írd át.
+
+```csharp
+context.Workshops.Where(w => w.StartsAt.AddHours(2) > DateTime.Now)
+```
+
+**C)** Az egy hónapnál régebben törölt foglalkozásokat egy éjszakai feladat takarítja. Reggelre azok a régi foglalkozások is eltűntek, amelyeket senki sem törölt. Két hiba is van benne, melyik kettő?
+
+```csharp
+await context.Workshops.IgnoreQueryFilters()
+    .Where(w => w.StartsAt < DateTime.Now.AddMonths(-1))
+    .ExecuteDeleteAsync();
+```
+
+**D)** A kulcs szerinti lapozásnál időnként kimarad egy-egy jelentkezés. Miért?
+
+```csharp
+query.Where(b => b.CreatedAt < before).OrderByDescending(b => b.CreatedAt)
+```
+
+**E)** A 21. fejezetben bekapcsoljuk az `EnableRetryOnFailure` beállítást, és a jelentkezés azonnal `InvalidOperationException`-nel leáll: *does not support user-initiated transactions*. Miért nem tudja a keretrendszer magától megismételni a 10.5 tranzakcióját?
+
+## Gyakorló feladatok
+
+1. **Mérd meg a főoldalt.** A nagy adatbázison nyisd meg a `/workshops` oldalt keresőszóval, és nézd meg a lekérdezés olvasott lapjait. Milyen index segít a szűrés nélküli listának, és miért nem segít a keresőszónak?
+2. **Magyar előzmények.** A `Price` és a `DeletedAt` helyett „Ár” és „Törlés” jelenjen meg. Hol legyen a szótár: az interceptorban, a lekérdezésben vagy a nézetben? Indokold.
+3. **Törölt kategória.** A `Category` is legyen visszaállítható. Mi történjen azzal, ha közben ugyanolyan nevű új készült? Írj rá tesztet.
+4. **Legjobb vendégek.** Kimutatás az év tíz legtöbbet költő vendégéről, a helyezéssel (`RANK() OVER …`). Egyenlőségnél mindketten ugyanazt a helyezést kapják. Készítsd el `SqlQuery`-vel, és próbáld meg LINQ-kel is.
+5. **Két egyforma egyszerre.** A 16.4-ben maradt egy rés: két egyidejű kérés két egyforma foglalkozást hoz létre. Zárd be egyedi indexszel a címre és a kezdésre. Miért kell hozzá a `.HasFilter("[DeletedAt] IS NULL")`, és hol fogod elkapni a mentés hibáját?
+6. **Napló takarítása.** Az `AuditEntries` örökké nő. Írj metódust, amely a két évnél régebbi sorokat törli. Melyik törlést használod, és miért nem baj itt, hogy megkerüli az interceptort?
+
+> **Interjún.** Az adatbázis a backend-interjúk fele. Biztosan jön az index (mikor segít, mikor nem, mi az ára), az N+1, a tranzakció és a holtpont, gyakran egy kézzel írt `JOIN` vagy `GROUP BY` is. Ha azt kérdezik, mit tennél egy lassú oldallal, ne javítással kezdd, hanem méréssel: napló, a lekérdezés, a terv, és csak utána az index.
 
 ---
 
