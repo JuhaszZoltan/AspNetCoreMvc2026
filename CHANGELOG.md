@@ -2,6 +2,25 @@
 
 A formátum a [Keep a Changelog](https://keepachangelog.com/) ajánlását követi, a verziószámok a [Semantic Versioning](https://semver.org/lang/hu/) szerint változnak.
 
+## [Kiadatlan]
+
+### Hozzáadva
+
+- **II. rész** külön fájlban, az I. rész alkalmazásának folytatása, 14 fejezet, lektorálásra vár.
+  - 13–15. fejezet: repository és unit of work; API-ra épülő nézetek TypeScripttel; middleware, szűrők, beállítások.
+  - 16–18. fejezet: pull request, code review, GitHub Actions; indexek, lekérdezési tervek, nagy adatmennyiség; feltöltés, tárolás, export.
+  - 19–22. fejezet: biztonság; háttérmunka és e-mail; külső szolgáltatások hibatűréssel; élő oldal SignalR-rel.
+  - 23–26. fejezet: Docker és kiadás; üzemeltetés; architektúra; egy régi MVC 5-ös alkalmazás átvétele.
+  - E–G függelék: TypeScript C#-osoknak, interjúra készülve, merre tovább.
+- I. rész: **Elmélet** dobozok az MVC mintáról és rokonairól, a modell fajtáiról, az állapotmentes HTTP-ről, az ellenőrzés szintjeiről, a függőségbefecskendezésről, a jogosultságról, a tranzakcióról és a tesztekről.
+- `data`: nagy adathalmaz a 17., és egy régi alkalmazás kódrészlete adatbázissal a 26. fejezethez.
+
+### Javítva
+
+- 7.3: a javaslatok lekérése hibás válasznál nem dob kivételt.
+- 9.1: magyar hibaüzenet az ékezetes betűt tartalmazó e-mail-címre is.
+- 3.1: a parancsok száma egyezik a táblázattal.
+
 ## [0.12] – 2026-12-25
 
 Az első kiadás: mind a tizenkét fejezet és a függelék kész, lektorálásra vár.
@@ -16,4 +35,5 @@ Az első kiadás: mind a tizenkét fejezet és a függelék kész, lektorálásr
 - Függelék: a régi ASP.NET MVC és a mai megfelelői, hibaelhárítás, MySQL és MariaDB, puska.
 - `data`: a 03. fejezet két kezdőadat-fájlja, a kiadás mellől egy zipben is letölthető.
 
+[Kiadatlan]: https://github.com/JuhaszZoltan/AspNetCoreMvc2026/compare/v0.12...HEAD
 [0.12]: https://github.com/JuhaszZoltan/AspNetCoreMvc2026/releases/tag/v0.12

@@ -2,11 +2,13 @@
 
 Jegyzet és feladatgyűjtemény a szerveroldali webfejlesztéshez: teljes webalkalmazás ASP.NET Core MVC-vel és Entity Framework Core-ral, az első oldaltól az adatbázison, az űrlapokon, a bejelentkezésen és az automatikus teszteken át a közzétételig. Egyetlen alkalmazás, egy kitalált kézművesház weboldala nő fejezetről fejezetre.
 
+A jegyzet két részből áll. Az **I. rész** a tanórák anyaga: egy működő, tesztelt, közzétehető alkalmazás. A **II. rész** ugyanezt az alkalmazást viszi tovább oda, ahol egy munkahelyi projekt tart; annak szól, aki fejlesztőként ASP.NET-es csapathoz szeretne csatlakozni.
+
 **Verzió:** [0.12](https://github.com/JuhaszZoltan/AspNetCoreMvc2026/releases/tag/v0.12) (lásd [CHANGELOG.md](CHANGELOG.md)) · **Licenc:** [CC BY-NC-SA 4.0](LICENSE)
 
 **Legfrissebb verzió:** <https://github.com/JuhaszZoltan/AspNetCoreMvc2026/releases/latest> (a jegyzet PDF-ben, a feladatok fájljai egy zipben)
 
-## Jegyzet
+## I. rész: az első oldaltól a közzétételig
 
 [aspnet-mvc-notes.md](aspnet-mvc-notes.md)
 
@@ -24,7 +26,29 @@ Jegyzet és feladatgyűjtemény a szerveroldali webfejlesztéshez: teljes webalk
 | 10 | Egy funkció az elejétől a végéig: jelentkezés | lektorálásra vár |
 | 11 | Automatikus tesztek | lektorálásra vár |
 | 12 | Teljesítmény és közzététel | lektorálásra vár |
-| Függelék | Régen így, most így; hibaelhárítás; MySQL és MariaDB; puska | lektorálásra vár |
+| A–D függelék | Régen így, most így; hibaelhárítás; MySQL és MariaDB; puska | lektorálásra vár |
+
+## II. rész: ami a munkahelyen vár
+
+[aspnet-mvc-notes-part-2.md](aspnet-mvc-notes-part-2.md)
+
+| Fejezet | Téma | Szint | Állapot |
+|---|---|---|---|
+| 13 | Repository és unit of work | junior | lektorálásra vár |
+| 14 | API-ra épülő nézetek, TypeScripttel | junior | lektorálásra vár |
+| 15 | A kérés útja belülről: middleware, szűrők, beállítások | junior | lektorálásra vár |
+| 16 | Csapatban dolgozni: pull request, code review, GitHub Actions | junior | lektorálásra vár |
+| 17 | SQL és EF Core mélyebben | junior–medior | lektorálásra vár |
+| 18 | Fájlok: feltöltés, tárolás, export | junior | lektorálásra vár |
+| 19 | Biztonság | medior | lektorálásra vár |
+| 20 | Háttérmunka és e-mail | medior | lektorálásra vár |
+| 21 | Külső szolgáltatások | medior | lektorálásra vár |
+| 22 | Élő oldal: SignalR | medior | lektorálásra vár |
+| 23 | Docker és kiadás | medior | lektorálásra vár |
+| 24 | Üzemeltetés | medior–senior | lektorálásra vár |
+| 25 | Architektúra | senior | lektorálásra vár |
+| 26 | Régi rendszer átvétele | senior | lektorálásra vár |
+| E–G függelék | TypeScript C#-osoknak; interjúra készülve; merre tovább? | | lektorálásra vár |
 
 A jegyzet párja az [ASP.NET Core Web API](https://github.com/JuhaszZoltan/AspNetCoreWebApi2026) jegyzet. Ott a szerver JSON-t küld, itt kész HTML-oldalt. A kettő egymás nélkül is használható. A technikusi vizsga gyakorlati feladataihoz a Web API-jegyzet való, mert ott REST API kell; a szerveroldali renderelést a programtanterv kéri.
 
@@ -32,18 +56,19 @@ A jegyzet párja az [ASP.NET Core Web API](https://github.com/JuhaszZoltan/AspNe
 
 ```text
 AspNetCoreMvc2026/
-├── aspnet-mvc-notes.md       a jegyzet (a forrás, ebből készül a PDF)
+├── aspnet-mvc-notes.md         I. rész (a forrás, ebből készül a PDF)
+├── aspnet-mvc-notes-part-2.md  II. rész
 ├── img/
-│   ├── school-logo.png       az iskola logója a fedőlaphoz
-│   └── web_*.png             képernyőképek a mintaalkalmazásról
-├── data/                     a 03. fejezet kezdőadatai (kitalált adatok)
-│   └── README.md             melyik fájl melyik feladathoz kell
+│   ├── school-logo.png         az iskola logója a fedőlaphoz
+│   └── web_*.png               képernyőképek a mintaalkalmazásról
+├── data/                       a 03., a 17. és a 26. fejezet fájljai (kitalált adatok)
+│   └── README.md               melyik fájl melyik feladathoz kell
 ├── tools/
-│   ├── build.sh              a PDF újraépítése
-│   ├── release.sh            a kiadás csatolt fájljai: a PDF és a feladatok zipje
-│   └── pdf/                  Markdown → HTML (pandoc) → PDF (Chromium): szkriptek és stíluslapok
+│   ├── build.sh                a két PDF újraépítése
+│   ├── release.sh              a kiadás csatolt fájljai: a két PDF és a feladatok zipje
+│   └── pdf/                    Markdown → HTML (pandoc) → PDF (Chromium): szkriptek és stíluslapok
 ├── CHANGELOG.md
-├── LICENSE                   CC BY-NC-SA 4.0, teljes szöveg
+├── LICENSE                     CC BY-NC-SA 4.0, teljes szöveg
 └── README.md
 ```
 
@@ -51,7 +76,7 @@ A `<!-- pdf-… -->` megjegyzések csak a PDF-építést vezérlik, a Markdown n
 
 ## A feladatok kipróbálása
 
-Kell hozzá: Visual Studio 2026 az *ASP.NET and web development* munkacsomaggal, .NET 10 SDK, és a Visual Studióval települő SQL Server LocalDB. MySQL-lel vagy MariaDB-vel (XAMPP) is megoldható, az eltéréseket a C függelék írja le.
+Kell hozzá: Visual Studio 2026 az *ASP.NET and web development* munkacsomaggal, .NET 10 SDK, és a Visual Studióval települő SQL Server LocalDB. MySQL-lel vagy MariaDB-vel (XAMPP) is megoldható, az eltéréseket a C függelék írja le. A II. részhez a 14. fejezettől Node.js, a 23. fejezettől Docker is kell; a fejezetek eleje megmondja, mihez mi.
 
 ## A PDF elkészítése
 
@@ -61,14 +86,14 @@ Kell hozzá: Python 3, [pandoc](https://pandoc.org/), Node.js és [Playwright](h
 sh tools/build.sh
 ```
 
-Az eredmény az `aspnet-mvc-notes.pdf`, amelyet a `.gitignore` kihagy a repóból.
+Az eredmény az `aspnet-mvc-notes.pdf` és az `aspnet-mvc-notes-part-2.pdf`, amelyeket a `.gitignore` kihagy a repóból.
 
 ## Verziószámozás
 
 A verziószám a [Semantic Versioning](https://semver.org/lang/hu/) szerkezetét követi (MAJOR.MINOR.PATCH), egy jegyzetre alkalmazva:
 
-- **MAJOR:** az 1.0 akkor jelenik meg, amikor mind a tizenkét fejezet és a függelék lektorált. Utána akkor nő, ha a jegyzet felépítése alapjaiban változik.
-- **MINOR:** az 1.0 előtt az elkészült fejezetek száma (tizenkét fejezet: 0.12); utána új fejezet vagy feladat, illetve olyan átrendezés, amely megváltoztatja a feladatok számozását.
+- **MAJOR:** az 1.0 akkor jelenik meg, amikor mindkét rész minden fejezete és függeléke lektorált. Utána akkor nő, ha a jegyzet felépítése alapjaiban változik.
+- **MINOR:** az 1.0 előtt az elkészült fejezetek száma (tizenkét fejezet: 0.12, huszonhat: 0.26); utána új fejezet vagy feladat, illetve olyan átrendezés, amely megváltoztatja a feladatok számozását.
 - **PATCH:** javítás, pontosítás, tördelés, új feladat és átszámozás nélkül.
 
 A változások részletei a [CHANGELOG.md](CHANGELOG.md) fájlban vannak.

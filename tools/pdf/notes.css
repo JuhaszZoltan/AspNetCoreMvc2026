@@ -11,11 +11,9 @@ blockquote, pre, div.sourceCode { break-inside: avoid; }
 p { orphans: 3; widows: 3; }
 p:has(+ pre), p:has(+ div.sourceCode), p:has(+ blockquote) { break-after: avoid; }
 
-/* A fejezetzáró doboz ne kerüljön egyedül új oldalra: a gyakorló feladatok
+/* A fejezetzáró doboz (utána új fejezet jön) ne kerüljön egyedül új oldalra: a gyakorló feladatok
    két utolsó eleme vele megy. */
-.keep:has(> ol:last-child):has(+ .keep > blockquote:first-child),
-.keep:has(> ol:last-child):has(+ .keep > blockquote:first-child) > ol,
-.keep:has(> ol:last-child):has(+ .keep > blockquote:first-child) > ol > li:nth-last-child(-n+2) {
+.keep:has(+ .keep + h1):has(> ol:last-child) > ol > li:nth-last-child(-n+2) {
   break-after: avoid;
 }
 

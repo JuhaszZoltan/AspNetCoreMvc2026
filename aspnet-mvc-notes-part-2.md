@@ -2065,7 +2065,7 @@ Eddig egyedül dolgoztál: ami nálad lefordult, az kész volt. Egy munkahelyen 
    ```
 
    | Sor | Miért kell? |
-   |---|---|
+   |----------|----------------|
    | `TreatWarningsAsErrors` | a figyelmeztetés hiba: nem lehet „majd egyszer” kijavítani |
    | `WarningsNotAsErrors` | a sebezhető csomag figyelmeztetése ne állítsa meg a fordítást (lásd lent) |
    | `EnforceCodeStyleInBuild` | az `IDE…` szabályok fordításkor is fussanak, ne csak a szerkesztőben |
@@ -7053,7 +7053,7 @@ Update-Database -Context LegacyContext
 
 ---
 
-# E. TypeScript C#-osoknak
+# E. függelék – TypeScript C#-osoknak
 
 A függelék azt foglalja össze, ami a 14. és a 22. fejezet szkriptjeihez kell. Nem teljes nyelvi leírás: aki C#-ban otthon van, annak a különbségek a fontosak.
 
@@ -7351,7 +7351,7 @@ Egy befejezett projekt többet ér öt félkésznél. A Korong Kézművesháznak
 
 ## F.7 Amit te kérdezz
 
-Az interjú kétirányú. Ezekből sokat megtudsz, és azt is mutatják, hogy dolgoztál már csapatban, vagy tudod, milyen az:
+Az interjú kétirányú. Ezekből sokat megtudsz, és azt is mutatják, hogy dolgoztál már csapatban, vagy tudod, milyen az. A kitérő válasz is válasz.
 
 - Hogyan jut el egy változtatás a gépemről az éles rendszerig? Mennyi idő alatt?
 - Van code review? Ki nézi az enyémet az első hónapban?
@@ -7359,8 +7359,6 @@ Az interjú kétirányú. Ezekből sokat megtudsz, és azt is mutatják, hogy do
 - Mi történt a legutóbbi éles hiba után?
 - Mi az első feladat, amelyet rám bíznátok?
 - Miért ment el, aki előttem ezt csinálta?
-
-Ha ezekre kitérő választ kapsz, az is válasz.
 
 ---
 

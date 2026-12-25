@@ -37,6 +37,8 @@ Licenc: [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 
 **Mire jó a vizsgán?** A programtanterv a backend tantárgyban kéri a szerveroldali renderelést, az MVC-t és az űrlapok kezelését. A technikusi vizsga gyakorlati részei viszont REST API-t kérnek: a helyszíni backend-feladat néhány végpontos REST API (KKK 8.4.5), és a vizsgaremekben is RESTful szerver- és kliensoldali komponens kell (KKK 8.4.2). MVC-felület a vizsgaremekben ezért csak kiegészítés lehet, például belső admin oldal. A REST-részhez a Web API-jegyzet való.
 
+**Van folytatása?** Igen, a [II. rész](aspnet-mvc-notes-part-2.md) ugyanezt az alkalmazást viszi tovább oda, ahol egy munkahelyi projekt tart: API-ra épülő oldalak, csapatmunka, biztonság, háttérmunka, Docker, üzemeltetés, architektúra. A vizsgához nem kell.
+
 **Milyen eszközökkel?** Visual Studio 2026, .NET 10, SQL Server (a Visual Studióval települő LocalDB) és az Entity Framework Core. A kinézetet a sablonnal érkező Bootstrap adja.
 
 **Elnevezés.** Az azonosítók angolok, a felhasználónak szóló szövegek magyarok. A címekben kisbetűs, többes számú főnevek állnak: `/workshops`.
@@ -72,7 +74,7 @@ Egy feladat felépítése:
 5. **Ellenőrizd**: mit csinálj a böngészőben, és mit kell látnod. Ha minden sor stimmel, kész vagy.
 6. **Továbbfejlesztési lehetőségek**: ötletek, ha maradt időd.
 
-A **Jó tudni** dobozok gyakorlati tanácsok, a **Háttér** dobozok olvasnivalók: feladat megoldásához nem kellenek. A fejezetek végén a **Mi a hiba?** kérdések kódolvasást gyakoroltatnak: előbb tippelj, utána próbáld ki. A **Gyakorló feladatok** önálló munkára valók.
+A **Jó tudni** dobozok gyakorlati tanácsok. Az **Elmélet** dobozok a minták és a fogalmak hátterét adják, a **Háttér** dobozok olvasnivalók: ezek nélkül is megoldod a feladatot, de az Elméletből érted meg, **miért** így csináljuk. A fejezetek végén a **Mi a hiba?** kérdések kódolvasást gyakoroltatnak: előbb tippelj, utána próbáld ki. A **Gyakorló feladatok** önálló munkára valók.
 
 A 03. fejezet kezdőadatai (`seed-data-1.cs`, `seed-data-2.cs`) a `data` mappában vannak, és a jegyzet [legfrissebb kiadásánál](https://github.com/JuhaszZoltan/AspNetCoreMvc2026/releases/latest) egy zipben is letölthetők. A minta adatokban a foglalkozások dátuma a futtatás napjához igazodik, ezért nálad más dátumok lesznek. A nevek és az adatok kitaláltak. A kódrészletekben a `// …` és az `@* … *@` jel a változatlanul maradó részt jelöli.
 
@@ -134,6 +136,28 @@ A fejezet végére áll a Korong Kézművesház weboldalának váza: kezdőlap, 
 | A `/` cím | a sablon kezdőlapja, „Welcome” |
 | A `/home/privacy` cím | a *Privacy* oldal |
 | A `/home/nincs` cím | 404: a böngésző saját hibaoldala |
+
+> **Elmélet: miért három rész?**
+>
+> Az alapelv neve a **felelősségek szétválasztása** (*separation of concerns*): ami más okból változik, legyen külön. A kinézetet a grafikus miatt írod át, a szabályt a megrendelő miatt, az útvonalat a keresők miatt. Ha mindez egy fájlban van, mindhárom változtatás ugyanott okozhat hibát.
+>
+> A minta régebbi a webnél: 1979-ben asztali programokhoz írták le. Ott a nézet élőben figyelte a modellt, és magától frissült. A weben erre nincs mód: a kérés bejön, a válasz kimegy, és a kapcsolatnak vége. A webes MVC ezért egyirányú: **kérés → controller → modell → nézet → válasz**.
+>
+> A „modell” szó háromfélét is jelenthet, és a leírások ritkán mondják meg, melyiket:
+>
+> | Jelentés | Példa | Hol lesz róla szó? |
+> |---|---|---|
+> | az üzleti adat és szabályai | `Workshop`, később a szolgáltatások is | 3., 8. fejezet |
+> | amit a nézet megkap (`@model`) | `HomeViewModel` | 2.4 |
+> | amit az űrlap küld | `WorkshopFormViewModel` | 4.1 |
+>
+> A minta **rokonai**, amelyekkel más projektekben találkozol:
+>
+> | Minta | Ki fogadja a felhasználót? | Hol jellemző? |
+> |---|---|---|
+> | MVC | a controller, egy osztály sok oldalhoz | weboldalak |
+> | Razor Pages | maga az oldal, saját kódfájllal | az ASP.NET Core másik oldalas megoldása; kevés, önálló űrlaphoz egyszerűbb |
+> | MVVM | a nézet, amely kétirányú kötéssel kapcsolódik a nézetmodellhez | WPF, .NET MAUI |
 
 ---
 
@@ -281,6 +305,10 @@ A fejezet végére áll a Korong Kézművesház weboldalának váza: kezdőlap, 
 | A `/WORKSHOPS/NEXT` cím | ugyanaz az oldal |
 | A 6-os foglalkozásnál a `+4` nap átírása `+1`-re, újraindítás | Nemezelés gyerekeknek (utána írd vissza) |
 | A `Price` értékét 0-ra írod át | „ár: 0 Ft”: a nézet azt írja ki, ami a modellben van |
+
+> **Elmélet: megállapodás beállítás helyett**
+>
+> Sehol nem írtad le, hogy a `/workshops/next` címhez a `WorkshopsController` `Next` metódusa és a `Views/Workshops/Next.cshtml` tartozik. A **nevük** köti össze őket. Ez a *convention over configuration*: ha követed a megállapodást, nincs mit beállítani, és egy idegen MVC-projektben is azonnal tudod, mit hol keress. Az ára, hogy egy elgépelt név nem fordítási hiba, hanem futás közbeni 404 vagy *The view 'Next' was not found* kivétel.
 
 **Továbbfejlesztési lehetőségek:**
 
@@ -856,6 +884,19 @@ Az első fejezetben minden címhez egy action, minden actionhöz egy nézet és 
 | A `/` cím | „Most 6 foglalkozás közül választhatsz, már 4 500 Ft-tól.” |
 | A Nemezelés ára a `SampleData`-ban 5500, újraindítás | „már 5 500 Ft-tól” (utána írd vissza) |
 
+> **Elmélet: miért ne legyen elég egyetlen osztály?**
+>
+> Ugyanaz a foglalkozás a II. rész végére négy alakban is létezik, és elsőre ismétlésnek tűnik:
+>
+> | Alak | Mihez igazodik? | Mitől változik? |
+> |---|---|---|
+> | entitás (`Workshop`, 3.) | az adatbázis táblájához | új oszlop |
+> | nézetmodell (2.4) | egy oldalhoz | új doboz az oldalon |
+> | űrlapmodell (4.1) | egy űrlaphoz | új mező, új ellenőrzés |
+> | DTO (II. rész, 14.1) | egy API szerződéséhez | csak ha a kliensekkel megbeszélted |
+>
+> Az ismétlés ára néhány sor másolás. Az egyetlen közös osztály ára az, hogy bármelyik változás mind a négy helyet érinti: egy belső oszlopból nyilvános adat lesz, vagy az űrlapon át átírhatóvá válik, amit soha nem akartál. A **vékony controller** dolga éppen az, hogy ezek között fordítson.
+
 ---
 
 ## 2.5 Részleges nézet
@@ -988,7 +1029,7 @@ Eddig a foglalkozások egy C#-listában voltak: újraindításkor minden vissza�
 
 > **Új elem: migráció**
 >
-> A **migráció** egy C#-fájl, amely leírja, mit kell változtatni az adatbázison, hogy megfeleljen az osztályaidnak. Két parancs kell hozzá a *Package Manager Console*-ban (*Tools → NuGet Package Manager*):
+> A **migráció** egy C#-fájl, amely leírja, mit kell változtatni az adatbázison, hogy megfeleljen az osztályaidnak. Két parancs kell hozzá a *Package Manager Console*-ban (*Tools → NuGet Package Manager*), a másik kettő visszalépéshez való:
 >
 > | Parancs | Mit csinál? |
 > |---|---|
@@ -1654,6 +1695,21 @@ Egyelőre bárki szerkeszthet. Belépés és jogosultság a 09. fejezetben jön,
 >
 > Az átirányítás új kérés, ezért a `ViewData` tartalma elveszne. A `TempData` a következő kérésig megőrzi, amit beleírsz, utána törli: pont jó egy „Elmentve” üzenethez.
 
+> **Elmélet: a HTTP nem emlékszik**
+>
+> A szerver a választ elküldi, és elfelejti a látogatót. A következő kérésnél **új** controller-példány készül, új contexttel: amit egy mezőbe (`private int counter;`) tettél, az odalett. Ez az **állapotmentesség**. Előnye, hogy bármelyik szerver bármelyik kérést ki tudja szolgálni. Ha valaminek két kérés között is meg kell maradnia, neked kell eldöntened, **hol**:
+>
+> | Hol? | Meddig él? | Mire jó? |
+> |---|---|---|
+> | a címben | amíg a link él | szűrő, oldalszám (6. fejezet) |
+> | rejtett mezőben | egy űrlap útja | azonosító; a felhasználó **átírhatja** |
+> | `TempData` | a következő kérésig | „Elmentve” |
+> | sütiben | amíg le nem jár | belépés (9. fejezet) |
+> | *Session* | a látogatás végéig, a szerver memóriájában | kosár; több szervernél közös tároló kell hozzá |
+> | adatbázisban | amíg nem törlöd | minden, ami fontos |
+>
+> A HTTP két ígéretet is vár a metódusoktól. A **biztonságos** (*safe*) kérés nem változtat semmin: ilyen a `GET`, ezért töltheti elő a böngésző, és járhatja be a kereső. Az **idempotens** kérés kétszer elküldve ugyanazt eredményezi, mint egyszer: ilyen a `PUT` és a `DELETE`. A `POST` egyik sem, ezért kérdez rá a böngésző az újraküldésére, és ezért kell utána átirányítani.
+
 > **Új elem: antiforgery token**
 >
 > Egy idegen oldalon is lehet űrlap, amely a te címedre küld `POST` kérést, és a látogató böngészője a te oldaladhoz tartozó sütiket is mellékeli hozzá (CSRF, cross-site request forgery). Ezért a `<form>` tag helper egy rejtett mezőt is tesz az űrlapba (`__RequestVerificationToken`), a szerver pedig csak azt a kérést fogadja el, amelyikben ez ott van, és illik a böngészőnek adott sütihez.
@@ -2231,7 +2287,15 @@ Az űrlap most is visszautasítja az üres mezőt, de angolul, és mást nem ell
 | Kezdés 20:00, hossz 2,5, minden más jó, *Mentés* | a kérés elmegy, és a szerver válaszol a hibával: a saját szabály csak a szerveren van |
 | Kapcsold ki a JavaScriptet (F12, Ctrl + Shift + P, *Disable JavaScript*), üres űrlap, *Mentés* | ugyanaz a hat üzenet, most a szervertől |
 
-> **Jó tudni:** a két ellenőrzésnek más a dolga. A böngészőbeli a felhasználó kényelme: gyors, de kikapcsolható és megkerülhető. A szerveroldali a védelem, ez soha nem maradhat el. Ha csak az egyikre van időd, a szerveroldali legyen az.
+> **Elmélet: három védvonal**
+>
+> | Hol? | Mit tud? | Mi a gyengéje? |
+> |---|---|---|
+> | böngésző | azonnal szól, kérés nélkül | kikapcsolható, megkerülhető: ez kényelem, nem védelem |
+> | szerver | minden szabályt ismer, az adatbázist is látja | két egyszerre érkező kérés között rés maradhat (10.5) |
+> | adatbázis (`NOT NULL`, egyedi index, idegen kulcs) | senki nem kerülheti meg, egy másik program sem | csak egyszerű szabályt ismer, és a hibája nyers |
+>
+> Nem választani kell közülük, hanem egymás mögé tenni őket. Ha csak az egyikre van időd, a **szerveroldali** legyen az.
 
 **Továbbfejlesztési lehetőségek:**
 
@@ -2923,6 +2987,9 @@ A fejezetben az oldal szerveroldali marad, és csak ott kap JavaScriptet, ahol a
    ```js
    async function loadSuggestions(term) {
        const response = await fetch(`/workshops/suggest?term=${encodeURIComponent(term)}`);
+       if (!response.ok) {
+           return;
+       }
        const titles = await response.json();
        const options = titles.map((title) => new Option(title, title));
        document.querySelector("#suggestions").replaceChildren(...options);
@@ -3106,6 +3173,20 @@ Az alkalmazás működik, de a `WorkshopsController` közel háromszáz sorosra 
 | Vedd ki az `AddScoped` sort | `Unable to resolve service for type 'WorkshopWeb.Services.WorkshopService' …` (utána írd vissza) |
 
 > **Jó tudni:** sok leírásban a szolgáltatáshoz interfész is tartozik (`IWorkshopService`). Akkor van haszna, ha több megvalósítása lehet, vagy tesztben helyettesíteni akarod. Itt egy megvalósítás van, és a tesztek (11. fejezet) a valódit használják, ezért interfész nélkül egyszerűbb.
+
+> **Elmélet: vékony controller, és a három rövidítés**
+>
+> A controller a **web** nyelvét beszéli (cím, űrlap, átirányítás), a szolgáltatás a **kézművesházét** (foglalkozás, férőhely, szabály). A kettő közti határ akkor jó, ha a szolgáltatás kódjában nem szerepel sem a `ModelState`, sem a `HttpContext`. A túl kövér controllerről sokáig nem derül ki, hogy baj: működik. Akkor fáj, amikor ugyanaz a szabály egy második helyen is kell, és valaki átmásolja.
+>
+> Három fogalom, amelyet sokszor összekevernek:
+>
+> | Fogalom | Mit jelent? | Nálunk |
+> |---|---|---|
+> | **DI** (*dependency injection*) | az osztály **megkapja**, amire szüksége van, nem maga készíti | konstruktor-paraméter |
+> | **DI-tároló** (*IoC container*) | aki elkészíti és átadja | `builder.Services` |
+> | **DIP** (*dependency inversion*) | a szabályt tartalmazó kód ne függjön a technikai részlettől, csak egy interfésztől | még nem kellett; a II. rész 13.1 pontja |
+>
+> Az `= new WorkshopService(…)` sor azért gond, mert a controllernek tudnia kellene, miből épül fel a szolgáltatás. Holnap a szolgáltatásnak napló is kell, és minden helyet javíthatsz, ahol `new` állt. A tárolónál egyetlen sort sem.
 
 ---
 
@@ -3394,6 +3475,14 @@ Két fogalmat érdemes elejétől külön kezelni:
 - **Hitelesítés** (authentication): ki vagy? Erre a belépés válaszol.
 - **Jogosultság** (authorization): mit szabad neked? Erre a szerepköröd.
 
+> **Elmélet: a két kérdés sorrendje**
+>
+> A válaszkódjuk is más. `401`: „nem tudom, ki vagy”, belépéssel orvosolható. `403`: „tudom, ki vagy, és nem szabad”, hiába lépsz be újra. A sorrend kötött: előbb a **ki**, aztán a **mit szabad**. A `Program.cs`-ben ezért áll a `UseAuthentication` a `UseAuthorization` előtt.
+>
+> A belépés eredménye állítások (*claim*) listája: az azonosítód, a neved, a szerepköreid. A szerver ezt aláírja, titkosítja, és **sütiben** visszaadja. A süti tehát igazolvány, nem jelszó: a következő kérésnél a szerver nem azt nézi, ki vagy, hanem azt, hogy az igazolvány valódi-e. Ebből következik két dolog. Aki ellopja a sütidet, az te vagy, ezért csak HTTPS-en utazik, és JavaScriptből nem olvasható (`HttpOnly`). És ha közben elvették a jogodat, az igazolványodon még rajta van, amíg a szerver újra meg nem nézi az adatbázisban (alapból félóránként).
+>
+> A jogosultságot több szinten is lehet ellenőrizni: egész terület (admin oldalak), egy művelet (törlés), vagy egyetlen **sor** („csak a saját jelentkezésemet”). Az első kettőt ez a fejezet adja, a harmadikat a 10.4.
+
 **Olvasnivaló a fejezethez:** [Introduction to Identity on ASP.NET Core](https://learn.microsoft.com/aspnet/core/security/authentication/identity?view=aspnetcore-10.0) és [Role-based authorization](https://learn.microsoft.com/aspnet/core/security/authorization/roles?view=aspnetcore-10.0) (Microsoft Learn, angolul).
 
 ---
@@ -3495,6 +3584,7 @@ Két fogalmat érdemes elejétől külön kezelni:
                Description = "Ezzel az e-mail-címmel már regisztráltak."
            };
        }
+       // InvalidUserName: „Az e-mail-címben csak ékezet nélküli betű, szám és a -._@+ jelek lehetnek.”
        // PasswordTooShort: „A jelszó legalább 8 karakter legyen.”
        // PasswordRequiresDigit: „A jelszóban legyen számjegy.”
    }
@@ -3736,7 +3826,7 @@ Két fogalmat érdemes elejétől külön kezelni:
 | Kis Kataként: `/workshops/create` | „Nincs jogosultságod” |
 | Munkatársként a lista és egy adatlap | látszanak a gombok, és működnek |
 
-> **Figyeld meg: az átirányítás és a `fetch`.** Lépj be Kis Kataként, és küldj a konzolból egy `DELETE` kérést a `/workshops/remove/1` címre, a tokennel együtt. A `response.ok` igaz, pedig semmi nem törlődött! A szerver átirányított a „Nincs jogosultságod” oldalra, a `fetch` követte, és annak a 200-as válaszát kapta meg. Ugyanígy sikert jelentene a *Törlés* gomb annak a munkatársnak, akinek közben elvették a jogát. A megoldás egy fejléc, amelyből a szerver tudja, hogy nem oldalbetöltésről van szó: ilyenkor átirányítás helyett 401-et ad annak, aki nincs belépve, és 403-at annak, akinek nincs joga.
+> **Figyeld meg: az átirányítás és a `fetch`.** Lépj be Kis Kataként, és küldj a konzolból egy `DELETE` kérést a `/workshops/remove/1` címre, a tokennel együtt. A `response.ok` igaz, pedig semmi nem törlődött! A szerver átirányított a „Nincs jogosultságod” oldalra, a `fetch` követte, és annak a 200-as válaszát kapta meg. Ugyanígy sikert jelentene a *Törlés* gomb annak a munkatársnak, akinek közben elvették a jogát. A megoldás egy fejléc, amelyből a szerver tudja, hogy nem oldalbetöltésről van szó: ilyenkor átirányítás helyett 401-et ad annak, aki nincs belépve, és 403-at annak, akinek nincs joga. (A II. rész 14. fejezetében az oldal már egy API-t hív. Az `[ApiController]` végpontjai fejléc nélkül is így válaszolnak.)
 >
 > ```js
 > headers: {
@@ -4269,6 +4359,10 @@ Mindkettő szabályosan járt el, mégis eggyel többen vannak. Kipróbáltuk: e
 >
 > A **tranzakció** műveletek csoportja: vagy mind megtörténik, vagy egyik sem. Ez önmagában még nem segít, mert a számolás alatt a másik kérés is számolhat. Kell egy **zár** is: aki egy foglalkozásra jelentkezik, a végéig lefoglalja annak a sorát, a többi várakozik. Az SQL Serverben ezt az `UPDLOCK` kéri, és a tranzakció vége oldja fel.
 
+> **Elmélet: ACID**
+>
+> Négy ígéret, amelyet egy relációs adatbázis a tranzakciókra ad: oszthatatlan (*atomic*: mind vagy semmi), konzisztens (*consistent*: a megszorítások a végén is teljesülnek), elkülönített (*isolated*: az egyszerre futók nem látják egymás félkész munkáját), tartós (*durable*: ami egyszer elkészült, áramszünet után is megvan). A meglepetés rendszerint az elkülönítés: alapbeállításnál a félkész adatot tényleg nem látod, de két olvasás között más **véglegesíthet**. A fenti hiba pontosan ez, ezért kell a zár.
+
 **Működés:** a `BookAsync` eleje és vége (`using Microsoft.EntityFrameworkCore.Storage;`).
 
 ```csharp
@@ -4429,6 +4523,12 @@ Három szinten tesztelünk:
 | a teljes oldal, a kéréstől a HTML-ig | az alkalmazás a memóriában és tesztadatbázis | 11.3: oldalak, jogosultság, űrlapok |
 
 Lefelé haladva a teszt egyre lassabb, viszont egyre több hibát vesz észre.
+
+> **Elmélet: mennyi legyen melyikből?**
+>
+> A **tesztpiramis** szerint alulra sok gyors, felülre kevés lassú teszt kerül. Webalkalmazásnál, ahol a hibák nagy része az adatbázis és az útvonalak körül van, a középső szintből érdemes sokat írni. Nem az arány a cél, hanem ez a két kérdés: ha elrontom, **szól-e** valamelyik, és tíz perc alatt végigfut-e az egész, vagy ki fogjuk kapcsolni?
+>
+> Egy teszt attól jó, hogy a **viselkedést** nézi, nem a megvalósítást. Ha átszervezed a kódot, és ugyanazt csinálja, a tesztnek zöldnek kell maradnia. A lefedettség (*coverage*) azt mutatja, melyik sor nem futott le soha. Azt nem, hogy a többit bárki ellenőrizte volna.
 
 **Olvasnivaló a fejezethez:** [Integration tests in ASP.NET Core](https://learn.microsoft.com/aspnet/core/test/integration-tests?view=aspnetcore-10.0) (Microsoft Learn, angolul).
 
