@@ -1,0 +1,35 @@
+/* A jegyzet saját tördelése: szövegesebb anyag, mint a feladatgyűjtemény.
+   A blokkok (.keep) törhetnek, de csak listaelemek és táblázatsorok között;
+   a kódblokk és az „Új elem” doboz egyben marad, a címke a tartalmával együtt. */
+.keep { break-inside: auto; }
+ul, ol { break-inside: auto; }
+li { break-inside: avoid; }
+table { break-inside: auto; }
+tr { break-inside: avoid; }
+thead { display: table-header-group; }
+blockquote, pre, div.sourceCode { break-inside: avoid; }
+p { orphans: 3; widows: 3; }
+p:has(+ pre), p:has(+ div.sourceCode), p:has(+ blockquote) { break-after: avoid; }
+
+/* A fejezetzáró doboz ne kerüljön egyedül új oldalra: a gyakorló feladatok
+   két utolsó eleme vele megy. */
+.keep:has(> ol:last-child):has(+ .keep > blockquote:first-child),
+.keep:has(> ol:last-child):has(+ .keep > blockquote:first-child) > ol,
+.keep:has(> ol:last-child):has(+ .keep > blockquote:first-child) > ol > li:nth-last-child(-n+2) {
+  break-after: avoid;
+}
+
+/* Tíz vagy több elemű számozott lista: a kétjegyű sorszámnak több hely kell. */
+ol:has(> li:nth-child(10)) { padding-left: 20pt; }
+
+/* A címsor utáni bevezető bekezdés ne törjön ketté két oldal között. */
+h2 + p, h3 + p { break-inside: avoid; }
+
+/* ábrák a kiegészítőkben (teknőcgrafika): középre, vékony kerettel */
+p.figure { text-align: center; margin: 0.6em 0; break-inside: avoid; }
+p.figure img { border: 1px solid #c8c8c8; max-width: 60%; height: auto; }
+
+/* A kiegészítők feladatfeje (szint, pont, legkorábbi fejezet) és az ábra előtti
+   bekezdés ne maradjon egyedül az oldal alján. */
+p:has(> span.meta) { break-after: avoid; }
+p:has(+ p.figure) { break-after: avoid; }

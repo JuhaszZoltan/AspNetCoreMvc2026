@@ -1,0 +1,103 @@
+/* Alapstílus (A4) – a build_collection.sh tölti be a task_collection.css előtt.
+   Betűk: Inter (szöveg), JetBrains Mono (kód). Egy kiemelő szín, vékony vízszintes vonalak, függőleges rácsvonal nincs.
+   A speciális blokkok osztályai a .md-ben: <div class="meta|fields|reqs|tasks|points">. */
+/* Az Inter két családja (Inter, Inter Display) közül név szerint az Inter Display betűfájljait kötjük be,
+   különben a böngésző hol az egyiket, hol a másikat választja, és elcsúszik a tördelés. */
+@font-face { font-family: "Sheet Sans"; font-weight: 400; font-style: normal; src: local("InterDisplay-Regular"), local("Inter Display Regular"); }
+@font-face { font-family: "Sheet Sans"; font-weight: 400; font-style: italic; src: local("InterDisplay-Italic"), local("Inter Display Italic"); }
+@font-face { font-family: "Sheet Sans"; font-weight: 500; font-style: normal; src: local("InterDisplay-Medium"), local("Inter Display Medium"); }
+@font-face { font-family: "Sheet Sans"; font-weight: 600; font-style: normal; src: local("InterDisplay-SemiBold"), local("Inter Display SemiBold"); }
+@font-face { font-family: "Sheet Sans"; font-weight: 700; font-style: normal; src: local("InterDisplay-Bold"), local("Inter Display Bold"); }
+@font-face { font-family: "Sheet Sans"; font-weight: 800; font-style: normal; src: local("InterDisplay-ExtraBold"), local("Inter Display ExtraBold"); }
+:root {
+  --ink: #1b2330; --muted: #5d6878; --line: #d9dee6; --soft: #f3f5f8;
+  --accent: #14506b; --accent-soft: #e6f0f4;
+}
+@page { size: A4; margin: 14mm 16mm 16mm 16mm; }
+* { box-sizing: border-box; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { font-family: "Sheet Sans", "Inter Display", "Inter", "Segoe UI", "Liberation Sans", Arial, sans-serif; font-size: 10pt; line-height: 1.42; color: var(--ink); max-width: none; margin: 0; padding: 0; }
+
+/* ---- címblokk: felül a kiemelő sáv, alcím kis felirattal a cím fölött ---- */
+header#title-block-header { display: flex; flex-direction: column-reverse; border-top: 4pt solid var(--accent); padding-top: 7pt; margin-bottom: 7pt; }
+header#title-block-header h1.title { font-size: 21pt; line-height: 1.15; font-weight: 750; letter-spacing: -0.015em; margin: 1pt 0 0 0; }
+header#title-block-header p.subtitle { font-size: 7.6pt; font-weight: 650; letter-spacing: 0.09em; text-transform: uppercase; color: var(--accent); margin: 0; }
+
+/* ---- szakaszcímek ---- */
+h2 { font-size: 8.4pt; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); margin: 13pt 0 5pt 0; padding-bottom: 3pt; border-bottom: 1.2pt solid var(--accent); break-after: avoid; }
+h3 { font-size: 10pt; font-weight: 700; margin: 9pt 0 3pt 0; break-after: avoid; }
+p { margin: 5pt 0; }
+ul, ol { margin: 4pt 0; padding-left: 14pt; }
+li { margin: 2.5pt 0; }
+li::marker { color: var(--accent); }
+strong { font-weight: 650; }
+a { color: var(--accent); text-decoration-thickness: 0.6pt; text-underline-offset: 1.5pt; }
+hr { border: 0; border-top: 0.6pt solid var(--line); margin: 8pt 0; }
+
+/* ---- bevezető: kiemelt doboz ---- */
+blockquote { margin: 8pt 0; padding: 7pt 11pt; background: var(--accent-soft); border-left: 2.5pt solid var(--accent); border-radius: 0 3pt 3pt 0; }
+blockquote p { margin: 0; }
+
+/* ---- kód ---- */
+code { font-family: "JetBrains Mono", "Cascadia Mono", Consolas, "Liberation Mono", monospace; font-size: 0.88em; background: var(--soft); border: 0.5pt solid var(--line); border-radius: 2.5pt; padding: 0.3pt 2.5pt; white-space: nowrap; font-variant-ligatures: none; }
+td code { white-space: normal; }
+pre { background: var(--soft); border: 0.6pt solid var(--line); border-radius: 4pt; padding: 6pt 9pt; margin: 5pt 0; white-space: pre-wrap; line-height: 1.32; font-variant-ligatures: none; }
+pre code { font-size: 7pt; background: none; border: 0; padding: 0; white-space: pre-wrap; color: var(--ink); }
+
+/* a kimeneti minta feladatonkénti blokkjai (a build_pdf.js állítja elő): törés csak két feladat között */
+pre.task-output { background: none; border: 0; padding: 0; }
+pre .task-out { display: block; break-inside: avoid; background: var(--soft); border-radius: 2.5pt; padding: 1.5pt 8pt; margin-bottom: 1.1pt; }
+pre .task-out b { color: var(--accent); font-weight: 700; }
+
+/* ---- táblázatok: alapstílus ---- */
+table { border-collapse: collapse; width: 100%; margin: 4pt 0 7pt 0; }
+table colgroup col { width: auto !important; }      /* a pandoc egyenlő oszlopszélességeinek felülírása */
+tr { break-inside: avoid; }
+th { font-size: 7.2pt; font-weight: 650; letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); text-align: left; padding: 2pt 6pt 3pt 6pt; border-bottom: 0.9pt solid var(--ink); vertical-align: bottom; }
+td { padding: 3.6pt 6pt; border-bottom: 0.5pt solid var(--line); vertical-align: top; text-align: left; }
+th:first-child, td:first-child { padding-left: 2pt; }
+th:last-child, td:last-child { padding-right: 2pt; }
+
+/* ---- fejrész-sáv: címkék kis betűvel, alattuk az értékek ---- */
+.meta table { margin: 0 0 8pt 0; }
+.meta th { border-bottom: 0; padding: 0 12pt 0 0; font-size: 6.8pt; }
+.meta td { border-bottom: 0; padding: 0.5pt 12pt 0 0; font-weight: 600; font-size: 9pt; white-space: nowrap; }
+.meta th { white-space: nowrap; }
+.meta table { border-top: 0.5pt solid var(--line); border-bottom: 0.5pt solid var(--line); }
+.meta thead th { padding-top: 5pt; }
+.meta tbody td { padding-bottom: 5pt; }
+
+/* ---- adattagok: egyhasábos, tömör táblázat ---- */
+.fields table { width: auto; min-width: 55%; }
+.fields td { padding-top: 2.2pt; padding-bottom: 2.2pt; }
+.fields td:first-child { font-weight: 600; white-space: nowrap; padding-right: 28pt; }
+
+/* ---- követelmények, feladatok, pontozás: jobb szélen a pontszám „címkében” ---- */
+.reqs th:last-child, .tasks th:last-child, .points th:last-child { text-align: right; }
+.reqs td:last-child, .tasks td:last-child, .points td:last-child { text-align: right; white-space: nowrap; width: 1%; padding-left: 10pt; }
+.reqs td:last-child strong, .tasks td:last-child strong, .points td:last-child strong { display: inline-block; min-width: 31pt; text-align: center; font-size: 7.8pt; font-weight: 700; color: var(--accent); background: var(--accent-soft); border-radius: 8pt; padding: 0.6pt 6pt; }
+.reqs td:last-child strong::after, .tasks td:last-child strong::after, .points td:last-child strong::after { content: " p"; font-weight: 600; }
+.reqs td:last-child, .tasks td:last-child, .points td:last-child, .tasks td:first-child { font-variant-numeric: tabular-nums; }
+.reqs td { padding-top: 3pt; padding-bottom: 3pt; }
+.tasks td:first-child { width: 1%; white-space: nowrap; text-align: right; font-weight: 700; color: var(--accent); padding-right: 4pt; }
+.tasks th:first-child { text-align: right; padding-right: 4pt; }
+.tasks td { padding-top: 5.6pt; padding-bottom: 5.6pt; font-size: 10.4pt; }
+.tasks td:last-child strong { font-size: 8.2pt; }
+.points td { padding-top: 3pt; padding-bottom: 3pt; }
+.points tr:last-child td { border-bottom: 0; border-top: 0.9pt solid var(--ink); font-weight: 700; }
+
+/* ---- ponthatárok: öt cella ---- */
+.scale table { table-layout: fixed; margin: 6pt 0 4pt 0; }
+.scale th { text-align: center; border-bottom: 0; background: var(--soft); padding: 4pt 4pt 0 4pt; border-left: 3pt solid #fff; }
+.scale td { text-align: center; border-bottom: 0; background: var(--soft); padding: 0 4pt 4pt 4pt; border-left: 3pt solid #fff; font-weight: 650; font-variant-numeric: tabular-nums; }
+.scale th:first-child, .scale td:first-child { border-left: 0; }
+.scale th:last-child, .scale td:last-child { background: var(--accent-soft); color: var(--accent); }
+
+/* ---- lábjegyzetek, oldaltörés ---- */
+.page-break { break-after: page; }
+a.footnote-back { display: none; }
+a.footnote-ref { text-decoration: none; font-weight: 600; }
+.footnotes { font-size: 7.6pt; color: var(--muted); }
+.footnotes hr { margin: 7pt 0 3pt 0; }
+.footnotes ol { margin: 0; padding-left: 12pt; }
+.footnotes li p { margin: 1pt 0; }

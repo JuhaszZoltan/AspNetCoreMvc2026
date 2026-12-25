@@ -1,0 +1,17 @@
+# A PDF a .md fájlból készül (sh tools/build.sh), nem verziózzuk
+aspnet-mvc-notes.pdf
+# A kiadás csatolt fájljai (sh tools/release.sh)
+release/
+# A build ideiglenes fájljai
+*.tmp.md
+*.tmp.html
+# Ha valaki a mappában próbálja ki a feladatokat
+bin/
+obj/
+.vs/
+.vscode/
+TestResults/
+# Rendszerfájlok
+Thumbs.db
+desktop.ini
+.DS_Store

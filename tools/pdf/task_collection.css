@@ -1,0 +1,59 @@
+/* Feladatgyűjtemény-stílus: a test_sheet.css UTÁN töltődik, csak felülírja.
+   h1 = fejezet (új oldalon), h2 = feladat, h3 = alszakasz; az „Új elem” doboz a blockquote. */
+h1:not(.title) { font-size: 17pt; font-weight: 750; letter-spacing: -0.01em; color: var(--ink); margin: 0 0 6pt 0; padding-top: 6pt; border-top: 3pt solid var(--accent); break-before: page; break-after: avoid; }
+h2 { font-size: 12.5pt; font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--accent); margin: 16pt 0 5pt 0; padding-bottom: 3pt; border-bottom: 1pt solid var(--accent); }
+h3 { font-size: 10pt; font-weight: 700; color: var(--ink); text-transform: none; letter-spacing: 0; }
+blockquote { break-inside: avoid; }
+blockquote p { margin: 4pt 0; }
+blockquote ul { margin: 3pt 0; }
+blockquote pre { background: #fff; }
+pre { break-inside: avoid; }
+pre code { font-size: 7.6pt; }
+figure { margin: 7pt 0 9pt 0; text-align: center; break-inside: avoid; }
+figure img { width: auto; max-width: 100%; }  /* az SVG saját mérete: minden ábra azonos léptékű */
+figcaption { display: none; }
+table { break-inside: auto; }
+/* fejléc-táblák üres fejlécsorral (pandoc): a fejlécsort csak akkor rejtjük el, ha MINDEN cellája üres
+   (a „| | Osztály | Struktúra |” fejsornak látszania kell) */
+thead:not(:has(th:not(:empty))) { display: none; }
+/* a fejsorba írt kód ne legyen nagybetűs (a test_sheet.css a th szövegét nagybetűsíti) */
+th code { text-transform: none; letter-spacing: 0; }
+/* a „UI-vázlat:”, „Vezérlők:” stb. bevezető sor ne maradjon árván az oldal alján */
+p:has(+ figure), p:has(+ table), p:has(+ ol), p:has(+ ul) { break-after: avoid; }
+/* A kód előtti lépés (számozott lista utolsó eleme) nem maradhat az oldal alján a kódja nélkül. */
+:is(ol, ul):has(+ div.sourceCode), :is(ol, ul):has(+ pre),
+:is(ol, ul):has(+ div.sourceCode) > li:last-child, :is(ol, ul):has(+ pre) > li:last-child { break-after: avoid; }
+/* a pandoc kódsor-horgonyai miatti behúzás kikapcsolása */
+pre code.sourceCode > span { padding-left: 0 !important; text-indent: 0 !important; }
+/* logikai blokkok (collection_preprocess.py): nem törhetnek két oldalra */
+.keep { break-inside: avoid; }
+.keep.head { break-after: avoid; }
+table, ul, ol { break-inside: avoid; }
+/* .flow (collection_preprocess.py, <!-- pdf-breakable -->): a táblázat sorai között törhet, a fejléc új oldalon megismétlődik */
+.flow table { break-inside: auto; }
+.flow tr { break-inside: avoid; }
+.flow thead { display: table-header-group; }
+.flow h2 { break-after: avoid; }
+
+/* Szerzői blokk az első oldalon: szerény, kisbetűs */
+.credits { font-size: 8.5pt; color: #5d6878; margin: 4pt 0 10pt; }
+.credits p { margin: 0 0 2pt; }
+.credits a { color: inherit; }
+
+/* Fedőlap (collection_preprocess.py: pdf-cover-begin/end). A pandoc-címblokk helyett ez az első oldal. */
+header#title-block-header { display: none; }
+.cover { height: 288mm; display: flex; flex-direction: column; break-after: page; overflow: hidden; }
+.cover-school { display: flex; align-items: center; gap: 12pt; padding-bottom: 10pt; border-bottom: 1pt solid var(--line, #c9d0d9); }
+.cover-school p { margin: 0; font-size: 10.5pt; line-height: 1.35; color: var(--ink); }
+.cover-school img, .crest-placeholder { width: 58pt; height: 70pt; object-fit: contain; flex: none; }
+.crest-placeholder { border: 1pt dashed #8c97a6; border-radius: 6pt; display: flex; align-items: center; justify-content: center; font-size: 8pt; color: #8c97a6; }
+.cover-title { margin: 120pt 0 0 0; padding-top: 10pt; border-top: 4pt solid var(--accent); font-size: 30pt; line-height: 1.1; font-weight: 750; letter-spacing: -0.02em; color: var(--ink); }
+.cover-sub { margin: 6pt 0 28pt 0; font-size: 11pt; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); }
+.cover table { margin-bottom: 0; }
+.cover .credits { margin-top: auto; font-size: 9pt; }
+.cover .credits p { margin: 0 0 3pt; }
+.cover .credits a { color: var(--accent); }
+.cover-year { margin: 8pt 0 0 0; font-size: 10pt; font-weight: 600; color: var(--ink); }
+.cover-school img { width: 92pt; height: auto; }
+.cover-school p { font-size: 12pt; }
+.page-break { break-before: page; break-after: auto; height: 0; }

@@ -1,0 +1,7 @@
+# A GitHub forráskód-csomagjába (zip, tar.gz) csak a README, a LICENSE, a CHANGELOG
+# és a feladatok fájljai (data) kerülnek.
+aspnet-mvc-notes.md  export-ignore
+img                  export-ignore
+tools                export-ignore
+.gitignore           export-ignore
+.gitattributes       export-ignore

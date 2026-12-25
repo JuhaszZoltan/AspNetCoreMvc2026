@@ -1,0 +1,14 @@
+/* ASP.NET Core MVC jegyzet: a szövegközi kód (útvonal, hibaüzenet, kapcsolati szöveg)
+   hosszú lehet, ezért a bekezdésben, listában és táblázatban törhet. */
+p code, li code, td code, blockquote code { white-space: normal; overflow-wrap: anywhere; }
+/* A fenti szabály a listában és dobozban álló kódblokkra nem vonatkozhat: ott a sortörés a kód része. */
+li pre code, blockquote pre code, td pre code { white-space: pre-wrap; }
+
+/* Képernyőképek (img/web_*.png): a width attribútum adja a méretet, a notes.css 60%-os korlátja itt nem kell. */
+p.figure img.shot { max-width: 100%; border: 1px solid #c8c8c8; }
+/* Jelmagyarázat: a ①–⑨ jelekből a preprocess narancs, fehér számos kört csinál, mint az ábrákon. */
+.callout { display: inline-block; min-width: 1.35em; height: 1.35em; line-height: 1.35em; border-radius: 50%;
+  background: #E8590C; color: #fff; font-weight: 700; font-size: 0.8em; text-align: center; margin-right: 0.15em; }
+.cover-school a { color: inherit; text-decoration-thickness: 0.6pt; text-underline-offset: 1.5pt; }
+/* A képernyőkép felirata, képe és jelmagyarázata egy oldalra kerül. */
+.figure-block { break-inside: avoid; }
