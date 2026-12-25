@@ -1553,12 +1553,16 @@ A kiterjesztés `.js`, pedig a forrás `api.ts`. Nem elírás: a sor változatla
 
 ## E.6 A 7. fejezet szkriptje TypeScriptben
 
-A `workshops.js` működik, nem kell átírni. Gyakorlásnak viszont jó, mert kicsi. Három helyen fog szólni a fordító, és mindháromnak igaza van:
+A `workshops.js` működik, nem kell átírni. Gyakorlásnak viszont jó, mert kicsi. Másold át `Scripts/workshops.ts` néven, és fordíts: tizenhat hibát kapsz, de csak ötfélét, és a legtöbbnek igaza van.
 
 | A JavaScriptben | A fordító szerint | Megoldás |
 |---|---|---|
-| `document.querySelector("#results")` és utána `results.innerHTML` | lehet `null` | az elem csak a listaoldalon van, ezért `if (results !== null)` |
+| `function showMessage(text, …)`, `loadResults(query)` | a paraméter típusa ismeretlen (`any`) | `text: string`, `query: string` |
+| `document.querySelector("#results")`, utána `results.innerHTML` | lehet `null` | az elem csak a listaoldalon van, ezért `if (results !== null)` |
+| `document.querySelector("[name=…]").value` | az `Element` típusnak nincs `value` mezője | `querySelector<HTMLInputElement>(…)` |
 | `event.target.closest(…)` | a `target` típusa `EventTarget`, annak nincs `closest` metódusa | `if (!(event.target instanceof Element)) { return; }` |
-| `const titles = await response.json()` | a típusa `any`, vagyis nem ellenőriz semmit | `as string[]`, és előtte `if (!response.ok) { return; }` |
+| `new URLSearchParams(new FormData(form))` | a `FormData` fájlt is tartalmazhat, az nem lehet szöveg | itt nincs fájl, ezért `as unknown as Record<string, string>` |
+
+A hatodikat a fordító **nem** jelzi: a `const titles = await response.json()` típusa `any`, vagyis ott semmit nem ellenőriz. Írd oda, hogy `as string[]`, előtte pedig: `if (!response.ok) { return; }`.
 
 > **Jó tudni:** nagyobb projektben a TypeScriptet nem egyenként fordítják, hanem egy csomagoló (például a Vite) köti össze egyetlen fájlba, és npm-csomagokat is behúz. Ha a szkriptjeid külső csomagokra épülnek, vagy a frontend saját életet él, ez a következő lépés. Néhány saját modulhoz a NuGet-csomag elég.
