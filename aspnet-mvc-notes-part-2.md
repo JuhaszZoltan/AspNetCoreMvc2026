@@ -41,7 +41,7 @@ Licenc: [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 |---|---|---|---|
 | 13 | Repository és unit of work | junior | lektorálásra vár |
 | 14 | API-ra épülő nézetek, TypeScripttel | junior | lektorálásra vár |
-| 15 | A kérés útja belülről: middleware, szűrők, beállítások | junior | készül |
+| 15 | A kérés útja belülről: middleware, szűrők, beállítások | junior | lektorálásra vár |
 | 16 | Csapatban dolgozni: pull request, code review, GitHub Actions | junior | készül |
 | 17 | SQL és EF Core mélyebben | junior–medior | készül |
 | 18 | Fájlok: feltöltés, tárolás, export | junior | készül |
@@ -850,13 +850,14 @@ Eddig a szerver kész HTML-t küldött. A fejezetben egy másik munkamegosztást
        "rootDir": "Scripts",
        "outDir": "wwwroot/dist",
        "sourceMap": true,
+       "inlineSources": true,
        "noEmitOnError": true
      },
      "include": [ "Scripts" ]
    }
    ```
 
-   A `strict` nélkül a TypeScript elnézi a `null`-okat, és a haszna nagy része elvész. A `sourceMap` miatt a böngésző hibakeresőjében (F12, *Sources*) az eredeti `.ts` látszik, abban teheted le a töréspontot.
+   A `strict` nélkül a TypeScript elnézi a `null`-okat, és a haszna nagy része elvész. A `sourceMap` és az `inlineSources` miatt a böngésző hibakeresőjében (F12, *Sources*) az eredeti `.ts` látszik, abban teheted le a töréspontot. A második azért kell, mert a `Scripts` mappa a `wwwroot`-on kívül van, a böngésző nem tudná letölteni.
 3. A projektfájl (`.csproj`) végére:
 
    ```xml
@@ -1044,13 +1045,13 @@ Eddig a szerver kész HTML-t küldött. A fejezetben egy másik munkamegosztást
    ```ts
    let request = new AbortController();
 
-   async function loadPage(): Promise<void> {
+   async function loadPage(wantedPage: number): Promise<void> {
        // Az előző, még úton lévő kérés válasza már nem érdekel.
        request.abort();
        request = new AbortController();
        const query = new URLSearchParams({
            search: search.value,
-           pageNumber: String(pageNumber)
+           pageNumber: String(wantedPage)
        });
        const page = await getJson<WorkshopPage>(`${apiUrl}?${query}`, request.signal);
        pageNumber = page.pageNumber;
@@ -1102,7 +1103,7 @@ Eddig a szerver kész HTML-t küldött. A fejezetben egy másik munkamegosztást
    }
    ```
 
-   A keresőmező eseménye a 7.2 időzítőjével hívja a `run(loadPage)`-et, a két lapozógomb pedig a `pageNumber`-t lépteti előtte. A törlés: `confirm`, `send("DELETE", …)`, üzenet, újratöltés.
+   A keresőmező eseménye a 7.2 időzítőjével hívja a `run(() => loadPage(1))`-et, vagyis új kereséskor mindig az első lapra ugrik. A két lapozógomb a `pageNumber - 1`-et, illetve a `pageNumber + 1`-et adja át. A `pageNumber` csak a megérkezett válasz után változik, így egy sikertelen kérés nem ugrat át egy lapot. A törlés: `confirm`, `send("DELETE", …)`, üzenet, újratöltés.
 
 **Képernyőkép:**
 
@@ -1189,6 +1190,9 @@ Eddig a szerver kész HTML-t küldött. A fejezetben egy másik munkamegosztást
 
    ```ts
    async function save(): Promise<void> {
+       // Dupla kattintásra se menjen el kétszer.
+       const button = find<HTMLButtonElement>("[type=submit]", form);
+       button.disabled = true;
        try {
            if (editedId === null) {
                await send("POST", apiUrl, readForm());
@@ -1201,22 +1205,27 @@ Eddig a szerver kész HTML-t küldött. A fejezetben egy másik munkamegosztást
                return;
            }
            throw error;
+       } finally {
+           button.disabled = false;
        }
        editor.close();
        showMessage("Elmentettük.");
-       await loadPage();
+       await loadPage(pageNumber);
    }
    ```
 
 5. A `400`-as válasz `errors` része mezőnként sorolja a hibákat, ugyanazokkal a nevekkel, mint a `ModelState`. A `asp-validation-for` pedig `data-valmsg-for` attribútumot ír az oldalba, így a kettő összeér:
 
    ```ts
+   const fields = { ...error?.fields };
    for (const place of form.querySelectorAll<HTMLElement>("[data-valmsg-for]")) {
-       place.textContent = error?.fields[place.dataset.valmsgFor ?? ""]?.join(" ") ?? "";
+       const field = place.dataset.valmsgFor ?? "";
+       place.textContent = fields[field]?.join(" ") ?? "";
+       delete fields[field];
    }
    ```
 
-   Az üres nevű hiba (az ismétlődő foglalkozás) és a `409` szövege a `#formError` bekezdésbe kerül.
+   Az üres nevű hiba (az ismétlődő foglalkozás) és a `409` szövege a `#formError` bekezdésbe kerül. Ami a ciklus után még a `fields`-ben van, annak sincs helye a mezők mellett. Ilyen a `2.5` férőhely: a JSON-ból nem lesz `int`, a hiba neve pedig `$.capacity`. Erre saját szöveg kell, különben az űrlap szó nélkül nyitva marad: „Az egyik értéket nem lehet értelmezni. Nézd át a számokat és a dátumot.”
 
 **Képernyőkép:**
 
@@ -1227,6 +1236,8 @@ Eddig a szerver kész HTML-t küldött. A fejezetben egy másik munkamegosztást
 | Mit csinálsz? | Mi az elvárt eredmény? |
 |---|---|
 | *Új foglalkozás*, üresen *Mentés* | hét hibaüzenet a mezők alatt, mind a C#-attribútumokból |
+| 2,5 férőhely | „Az egyik értéket nem lehet értelmezni. …” az űrlap tetején |
+| *Mentés*, gyors dupla kattintással | egy foglalkozás jön létre |
 | 20:00-s kezdés, 2 óra | „A ház 21:00-kor zár, …” a kezdésnél és a hossznál is |
 | Két lapon megnyitod ugyanazt, és mindkettőt mented | a másodiknál „Közben valaki más is módosította. Nyisd meg újra.” |
 | Töltsd ki, *Network*, *Offline*, *Mentés* | a hiba az űrlapban jelenik meg, és amit beírtál, nem vész el |
@@ -1419,7 +1430,7 @@ price: Number(data.get("Price")),
 "BaseUrl": "https://partner.example/korong"
 ```
 
-**D)** Nem létező azonosítónál a szerkesztő kinyílik, és minden mezőjében az áll, hogy `undefined`. Mit felejtett el a szerző?
+**D)** Nem létező azonosítónál a szerkesztő mégis kinyílik: a Cím „Not Found”, a Leírás „undefined”, a többi mező üres. Honnan jön a két szöveg, és mit felejtett el a szerző?
 
 ```ts
 const workshop = await (await fetch(`/api/workshops/${id}`)).json() as WorkshopDto;
@@ -1436,6 +1447,533 @@ const workshop = await (await fetch(`/api/workshops/${id}`)).json() as WorkshopD
 5. **Vissza gomb.** A keresés és a lapszám kerüljön bele a címbe (`history.pushState`), és a böngésző *Vissza* gombja is működjön (`popstate`). Mennyi munka volt visszahozni azt, amit a szerveroldali lista ingyen adott?
 
 > **Interjún.** Gyakori kérdés, hogy miben különbözik a `Controller` a `ControllerBase`-től, mit ad az `[ApiController]`, és mikor választanál szerveroldali nézetet SPA helyett. A harmadikra ne eszközt nevezz meg, hanem szempontokat: ki használja, mennyi rajta az interakció, kell-e keresőnek látnia, és hány csapat fog dolgozni rajta.
+
+---
+
+# 15 – A kérés útja belülről
+
+| | |
+|---|---|
+| **Témakör** | a kérés-csővezeték, saját middleware, sorrend; végpont és metaadat; beállítások (`IOptions`), ellenőrzésük induláskor; szűrők (filter); élettartamok; központi hibakezelés; `CancellationToken` |
+| **Előfeltétel** | 08., 09. és 14. fejezet |
+| **Emlékeztető** | `Program.cs` és a kérés útja: 1.2; hibaoldalak: 8.2 |
+| **Becsült idő** | 1,5 hét (kb. 7 óra) |
+
+Az 1. fejezetben annyi elég volt, hogy a kérés eljut a controllerig. Közben viszont tucatnyi kódon megy át: valami belépteti a felhasználót, valami kiszolgálja a képet, valami elkapja a kivételt. Ebben a fejezetben mi is beállunk a sorba, és kiderül, melyik feladatnak melyik ponton van a helye.
+
+**Olvasnivaló a fejezethez:** [ASP.NET Core Middleware](https://learn.microsoft.com/aspnet/core/fundamentals/middleware/?view=aspnetcore-10.0) és [Filters in ASP.NET Core](https://learn.microsoft.com/aspnet/core/mvc/controllers/filters?view=aspnetcore-10.0) (Microsoft Learn, angolul).
+
+> **Elmélet: a csővezeték**
+>
+> A `Program.cs` `app.Use…` sorai egy láncot építenek. Minden elem megkapja a kérést, és három dolgot tehet: csinál valamit, továbbadja a következőnek (`next`), vagy maga válaszol, és nem adja tovább. A válasz ugyanazon az úton jön vissza, **fordított sorrendben**. Aki az elején áll, az lát mindent: elsőként a kérést, utolsóként a választ. A minta neve *chain of responsibility* (felelősséglánc).
+>
+> A Korong lánca:
+>
+> | # | Elem | Mit tesz? |
+> |---|---|---|
+> | 1 | `UseExceptionHandler` | elkapja, amit a mögötte lévők eldobnak |
+> | 2 | `UseStatusCodePagesWithReExecute` | a visszafelé jövő üres hibaválaszból oldalt készít |
+> | 3 | `UseHttpsRedirection` | HTTP-kérésnél átirányít, és nem ad tovább |
+> | 4 | `UseRequestLocalization` | beállítja a kérés nyelvét |
+> | 5 | `UseRouting` | kiválasztja a végpontot, de még **nem futtatja** |
+> | 6 | `UseAuthentication` | a sütiből kiolvassa, ki a felhasználó |
+> | 7 | `UseAuthorization` | megnézi, szabad-e neki, amit az 5. pont kiválasztott |
+> | 8 | végpont | statikus fájl, vagy egy controller actionje |
+>
+> A sorrend jelentést hordoz. Az engedély ellenőrzéséhez tudni kell, **ki** kér (6) és **mit** (5), ezért a 7. nem állhat előbb.
+
+---
+
+## 15.1 Saját middleware: a lassú kérések naplója
+
+**Cél:** fél másodpercnél tovább tartó kérésről figyelmeztetés kerül a naplóba.
+
+> **Új elem: middleware osztály**
+>
+> Egy osztály, amelynek a konstruktora megkapja a lánc folytatását (`RequestDelegate next`), és van egy `InvokeAsync(HttpContext context)` metódusa. Ami az `await next(context)` előtt áll, az a kérés útján fut le, ami utána, az a válaszén.
+>
+> A middleware **egyetlen példányban** él, az alkalmazás indulásától a leállásáig. Kérésenként változó adatot ezért mezőben nem tárolhat, és scoped szolgáltatást (például a contextet) a konstruktorában nem kérhet. Ilyet az `InvokeAsync` további paramétereként lehet.
+
+**Működés:**
+
+1. Új mappa: `Middleware`, benne `SlowRequestMiddleware.cs`:
+
+   ```csharp
+   public class SlowRequestMiddleware(
+       RequestDelegate next,
+       IOptionsMonitor<SiteOptions> options,
+       ILogger<SlowRequestMiddleware> logger)
+   {
+       public async Task InvokeAsync(HttpContext context)
+       {
+           long start = Stopwatch.GetTimestamp();
+           try
+           {
+               await next(context);
+           }
+           finally
+           {
+               double elapsed = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+               if (elapsed > options.CurrentValue.SlowRequestMs)
+               {
+                   logger.LogWarning("Lassú kérés: {Method} {Path}, {Elapsed:F0} ms",
+                       context.Request.Method, context.Request.Path, elapsed);
+               }
+           }
+       }
+   }
+   ```
+
+   Az `IOptionsMonitor<SiteOptions>` a 15.2-ben készül el, addig írj a helyére `500`-at. A `finally` miatt a kivétellel végződő kérés ideje is bekerül.
+2. A `Program.cs`-ben a lánc **legelejére** kerül, hogy a többi elem idejét is mérje:
+
+   ```csharp
+   app.UseMiddleware<SlowRequestMiddleware>();
+   ```
+
+**Ellenőrizd:**
+
+| Mit csinálsz? | Mi az elvárt eredmény? |
+|---|---|
+| Indítás után az első oldal | `Lassú kérés: GET /, 784 ms` (a szám nálad más) |
+| Ugyanaz még egyszer | nincs figyelmeztetés |
+
+> **Figyeld meg: az első kérés mindig lassú.** Ilyenkor fordulnak le a metódusok, épül fel az EF modellje, és nyílik meg az első adatbázis-kapcsolat. Mérni ezért csak bemelegítés után érdemes, élesben pedig az új verziót egy próbakéréssel szokás felébreszteni, mielőtt a látogatók megkapják.
+
+> **Jó tudni:** minden kérés egyszerű naplózásához nem kell saját middleware. A keretrendszer maga is feljegyzi a kérés kezdetét, végét és idejét, csak az `appsettings.json` `"Microsoft.AspNetCore": "Warning"` sora elrejti. Állítsd át a `Microsoft.AspNetCore.Hosting.Diagnostics` kategóriát `Information`-re, és ott van.
+
+---
+
+## 15.2 Beállítások típussal
+
+**Cél:** a lapméret, a lassúság határa és a karbantartás kapcsolója az `appsettings.json`-ból jön, és hibás értékkel az alkalmazás el sem indul.
+
+> **Új elem: `IOptions`**
+>
+> A beállítások egy szakaszát osztály írja le. A szolgáltatás nem a `Configuration["Site:PageSize"]` szöveget kéri, hanem ezt az osztályt, így nincs elgépelhető kulcs és kézi számmá alakítás. Három alakja van:
+>
+> | Kérheted így | Mikor olvassa be? | Hová való? |
+> |---|---|---|
+> | `IOptions<T>` | egyszer, induláskor | ahol az érték úgysem változik |
+> | `IOptionsSnapshot<T>` | kérésenként egyszer | scoped szolgáltatásba |
+> | `IOptionsMonitor<T>` | mindig a legfrissebb (`CurrentValue`) | egypéldányos osztályba, például middleware-be |
+
+**Működés:**
+
+1. `Options/SiteOptions.cs`. Az alapérték az osztályban van, a fájlból bármelyik kihagyható:
+
+   ```csharp
+   // Az appsettings.json „Site” szakasza.
+   public class SiteOptions
+   {
+       [Range(1, 50)]
+       public int PageSize { get; set; } = 5;
+
+       [Range(1, 60_000)]
+       public int SlowRequestMs { get; set; } = 500;
+
+       public bool MaintenanceMode { get; set; }
+   }
+   ```
+
+   ```json
+   "Site": {
+     "PageSize": 5,
+     "SlowRequestMs": 500,
+     "MaintenanceMode": false
+   }
+   ```
+
+2. Bejegyzés. A `ValidateOnStart` nélkül a hibás érték csak az első használatkor derülne ki:
+
+   ```csharp
+   builder.Services.AddOptions<SiteOptions>()
+       .BindConfiguration("Site")
+       .ValidateDataAnnotations()
+       .ValidateOnStart();
+   ```
+
+3. A `WorkshopService`-ből törlöd a `PageSize` állandót. A konstruktorba `IOptionsSnapshot<SiteOptions> options` kerül, a keresésbe pedig `options.Value.PageSize`.
+
+**Ellenőrizd:**
+
+| Mit csinálsz? | Mi az elvárt eredmény? |
+|---|---|
+| Futás közben `"PageSize": 3`, mentés, frissítés | három sor egy lapon, újraindítás nélkül |
+| `"PageSize": 0`, majd indítás | `OptionsValidationException: … The field PageSize must be between 1 and 50.` |
+
+> **Elmélet: honnan jön egy beállítás?** Több forrásból, és a későbbi felülírja a korábbit: `appsettings.json`, `appsettings.{környezet}.json`, felhasználói titkok (fejlesztéskor), környezeti változók, parancssor. Környezeti változóban a szintek között két aláhúzás áll: `Site__PageSize=10`. Ezért működik ugyanaz a kiadott csomag a teszt- és az éles szerveren: nem a fájlt írják át, hanem a környezetet állítják be.
+
+---
+
+## 15.3 Karbantartás
+
+**Cél:** egy kapcsolóra a látogatók „Karbantartás” oldalt kapnak, a munkatársak viszont be tudnak lépni, és közben dolgozhatnak.
+
+> **Új elem: végpont és metaadat**
+>
+> A `UseRouting` után a `context.GetEndpoint()` megmondja, mi fog lefutni. A végpont **metaadata** az action és a controller összes attribútuma. Az `[Authorize]` magától nem csinál semmit: a `UseAuthorization` olvassa ki innen, és ő dönt. Ugyanígy készíthetsz saját jelölést.
+
+**Működés:**
+
+1. A jelölés egy üres attribútum:
+
+   ```csharp
+   // Jelölés: ez az oldal karbantartás közben is nyitva van.
+   [AttributeUsage(AttributeTargets.Class | AttributeTargets.Method)]
+   public class AllowDuringMaintenanceAttribute : Attribute;
+   ```
+
+2. `MaintenanceMiddleware.cs`:
+
+   ```csharp
+   public class MaintenanceMiddleware(
+       RequestDelegate next, IOptionsMonitor<SiteOptions> options)
+   {
+       public async Task InvokeAsync(HttpContext context)
+       {
+           if (options.CurrentValue.MaintenanceMode
+               && !context.User.IsInRole(RoleNames.Staff)
+               && IsClosed(context.GetEndpoint()))
+           {
+               // Nincs next: a kérés innen visszafordul.
+               context.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
+               context.Response.Headers.RetryAfter = "600";
+               return;
+           }
+           await next(context);
+       }
+
+       // Csak a controllerek zárnak be, a css és a kép nem.
+       private static bool IsClosed(Endpoint? endpoint)
+       {
+           return endpoint?.Metadata.GetMetadata<ControllerActionDescriptor>() is not null
+               && endpoint.Metadata.GetMetadata<AllowDuringMaintenanceAttribute>() is null;
+       }
+   }
+   ```
+
+   A `503` azt jelenti: átmenetileg nem elérhető. A `Retry-After` fejléc másodpercben mondja meg, mikor érdemes visszajönni. A keresőrobotok ezt értik, és nem törlik az oldalt a találatok közül.
+3. A helye a láncban:
+
+   ```csharp
+   app.UseAuthentication();
+   app.UseMiddleware<MaintenanceMiddleware>();
+   app.UseAuthorization();
+   ```
+
+4. Az `[AllowDuringMaintenance]` az `AccountController`-re és a hibaoldalak controllerére (15.5) kerül. A `Status.cshtml` egy új sort kap:
+
+   ```csharp
+   503 => ("Karbantartás", "Néhány perc múlva újra nyitva vagyunk."),
+   ```
+
+**Ellenőrizd:**
+
+| Mit csinálsz? | Mi az elvárt eredmény? |
+|---|---|
+| Futás közben `"MaintenanceMode": true`, majd bármelyik oldal | „Karbantartás”, formázva, `503` |
+| `/account/login`, belépés munkatársként | minden oldal működik |
+| A lánc 3. pontbeli három sorából a középsőt a `UseAuthentication` elé teszed | a munkatárs is kizárva: ott még senki sincs belépve. Írd vissza |
+
+> **Jó tudni:** ez az oldal a közös layoutot használja, vagyis az adatbázist is (kategóriamenü). Ha a karbantartás épp az adatbázist érinti, egy önálló, statikus HTML-fájl a biztosabb, amelyet nem is az alkalmazás ad, hanem az előtte álló webszerver.
+
+---
+
+## 15.4 Szűrők
+
+**Cél:** minden munkatársi módosításnak nyoma marad: ki, melyik action, melyik azonosító, sikerült-e.
+
+> **Új elem: szűrő (filter)**
+>
+> A middleware az egész kérést látja, az MVC-ről viszont semmit sem tud. A szűrő az MVC-n **belül** fut, közvetlenül az action körül, ezért ismeri az action nevét, a paramétereit és a `ModelState`-et.
+>
+> | Fajta | Mikor fut? | Példa |
+> |---|---|---|
+> | Authorization | legelsőként | az antiforgery token ellenőrzése |
+> | Resource | a modellkötés előtt és a végén | gyorsítótár |
+> | Action | az action előtt és után | napló, közös ellenőrzés |
+> | Exception | ha az action kivételt dobott | hiba átalakítása |
+> | Result | a nézet elkészítése előtt és után | fejléc hozzáadása |
+>
+> A 4. fejezetben már bekapcsoltál egyet: az `AutoValidateAntiforgeryTokenAttribute` is szűrő.
+
+**Működés:**
+
+1. `Filters/StaffActivityFilter.cs`:
+
+   ```csharp
+   // Nyoma marad annak, melyik munkatárs mit módosított.
+   public class StaffActivityFilter(ILogger<StaffActivityFilter> logger) : IAsyncActionFilter
+   {
+       public async Task OnActionExecutionAsync(
+           ActionExecutingContext context, ActionExecutionDelegate next)
+       {
+           // Itt még nem futott le az action.
+           ActionExecutedContext executed = await next();
+           // Itt már igen.
+           ClaimsPrincipal user = context.HttpContext.User;
+           if (HttpMethods.IsGet(context.HttpContext.Request.Method)
+               || !user.IsInRole(RoleNames.Staff))
+           {
+               return;
+           }
+           string outcome = executed.Exception is not null ? "kivétel"
+               : context.ModelState.IsValid ? "rendben" : "hibás űrlap";
+           logger.LogInformation("Munkatárs {UserId}: {Action}, azonosító: {Id}, {Outcome}",
+               user.FindFirstValue(ClaimTypes.NameIdentifier),
+               context.ActionDescriptor.DisplayName,
+               context.RouteData.Values["id"] ?? "–", outcome);
+       }
+   }
+   ```
+
+   Az azonosító kerül a naplóba, nem a név és az e-mail-cím: a naplófájlt sokan látják, és sokáig megmarad.
+2. Bekapcsolás minden controllerre, az antiforgery szűrő alatt:
+
+   ```csharp
+   options.Filters.Add<StaffActivityFilter>();
+   ```
+
+   Ha csak egy-két helyre kell, attribútumként is ráteheted: `[ServiceFilter<StaffActivityFilter>]`. Ilyenkor az `AddScoped<StaffActivityFilter>()` is szükséges.
+
+**Ellenőrizd:**
+
+| Mit csinálsz? | Mi az elvárt eredmény? |
+|---|---|
+| Új kategória az Admin területen | `… CategoriesController.Create (WorkshopWeb), azonosító: –, rendben` |
+| Egy foglalkozás módosítása a 14. fejezet oldalán | `… WorkshopsApiController.Update (WorkshopWeb), azonosító: 1, rendben` |
+| Ugyanott új foglalkozás, üres űrlappal | **nincs** naplósor |
+
+> **Figyeld meg: miért nincs sor az utolsónál?** Az `[ApiController]` automatikus `400`-a maga is egy action-szűrő, és előbb áll a sorban, mint a miénk. Nem adja tovább a kérést, ezért sem a mi szűrőnk, sem az action nem fut le. A szűrők pont úgy láncot alkotnak, mint a middleware-ek.
+
+> **Elmélet: middleware, szűrő vagy szolgáltatás?** Három kérdés dönti el. Kell-e minden kérésre, a képekre is? → middleware. Kell-e hozzá az action vagy a modell? → szűrő. Üzleti szabály, amelynek akkor is érvényesnek kell lennie, ha nem webről jön a hívás? → szolgáltatás. A leggyakoribb hiba az üzleti szabály szűrőbe rejtése: a controllert olvasva nem látszik, hogy ott van.
+
+---
+
+## 15.5 Hibák egy helyen
+
+**Cél:** váratlan hiba esetén az API JSON-nal válaszol, az oldalak hibaoldallal. Részlet egyikből sem szivárog ki.
+
+A 14. fejezet API-ja élesben, kezeletlen kivételnél, a 8.2 HTML-hibaoldalát küldi. A böngésző szkriptje felkészült rá, egy másik rendszer viszont nem tud vele mit kezdeni.
+
+> **Új elem: `IExceptionHandler`**
+>
+> A `UseExceptionHandler` sorban megkérdezi a bejegyzett kezelőket. Amelyik `true`-t ad vissza, az elintézte a választ. Ha mind `false`-t mond, marad a hibaoldal.
+
+**Működés:**
+
+1. `Handlers/ApiExceptionHandler.cs`:
+
+   ```csharp
+   public class ApiExceptionHandler(
+       IProblemDetailsService problemDetailsService,
+       ILogger<ApiExceptionHandler> logger) : IExceptionHandler
+   {
+       public async ValueTask<bool> TryHandleAsync(HttpContext context,
+           Exception exception, CancellationToken cancellationToken)
+       {
+           // A Request.Path itt már a hibaoldal címe, az eredetit ez őrzi.
+           string path = context.Features.Get<IExceptionHandlerPathFeature>()?.Path ?? "";
+           if (!path.StartsWith("/api/"))
+           {
+               // Nem az enyém: marad a 8.2 hibaoldala.
+               return false;
+           }
+           // Amit egy handler elintéz, azt a keretrendszer már nem naplózza.
+           logger.LogError(exception, "Hiba az API-ban: {Method} {Path}",
+               context.Request.Method, path);
+           return await problemDetailsService.TryWriteAsync(new ProblemDetailsContext
+           {
+               HttpContext = context,
+               Exception = exception,
+               ProblemDetails =
+               {
+                   Status = StatusCodes.Status500InternalServerError,
+                   Detail = "Váratlan hiba történt a szerveren."
+               }
+           });
+       }
+   }
+   ```
+
+2. Bejegyzés:
+
+   ```csharp
+   builder.Services.AddProblemDetails();
+   builder.Services.AddExceptionHandler<ApiExceptionHandler>();
+   ```
+
+3. A hibaoldal eddig a `HomeController`-ben volt, amely a `WorkshopService`-t kéri a konstruktorában. Ha épp azt nem lehet létrehozni, a hibaoldal is hibával áll le. A két action ezért saját controllerbe költözik, amelynek nincs mitől elromlania:
+
+   ```csharp
+   // Szándékosan nem kér semmit, ami elromolhat: se szolgáltatást, se adatbázist.
+   [IgnoreAntiforgeryToken]
+   [AllowDuringMaintenance]
+   public class ErrorController(ILogger<ErrorController> logger) : Controller
+   {
+       // Az üres hibaválaszok (404, 400 …) oldala.
+       [Route("error/status/{code:int}")]
+       public IActionResult Status(int code)
+       {
+           return View(code);
+       }
+   ```
+
+   A kivételek actionje `Index` néven, `[Route("error")]` útvonallal kerül ide, a `Status.cshtml` pedig a `Views/Error` mappába. A `Program.cs` két címe is változik: `"/error"` és `"/error/status/{0}"`.
+4. Teszt. Az interfész itt is segít: a repository helyére olyat adunk, amelyet létre sem lehet hozni.
+
+   ```csharp
+   // Éles környezet, szándékosan hibázó repository: a válasz alakja a címtől függ.
+   [Theory]
+   [InlineData("/api/workshops", "application/problem+json")]
+   [InlineData("/workshops", "text/html")]
+   public async Task UnhandledException_FitsTheCaller(string url, string mediaType)
+   {
+       using WorkshopWebFactory factory = new();
+       HttpClient client = factory.WithWebHostBuilder(builder => builder
+           .UseEnvironment("Production")
+           .ConfigureTestServices(services => services.AddScoped<IWorkshopRepository>(
+               _ => throw new InvalidOperationException("belső részlet"))))
+           .CreateClient();
+
+       HttpResponseMessage response = await client.GetAsync(url);
+
+       Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
+       Assert.Equal(mediaType, response.Content.Headers.ContentType?.MediaType);
+       Assert.DoesNotContain("belső részlet", await response.Content.ReadAsStringAsync());
+   }
+   ```
+
+   A `ConfigureTestServices` a `Program.cs` bejegyzései **után** fut, és mindig az utolsó bejegyzés nyer.
+5. A karbantartásnak is legyen tesztje: a `MaintenanceFactory` a `WorkshopWebFactory` leszármazottja, amely `builder.UseSetting("Site:MaintenanceMode", "true")` sorral egészíti ki a beállításokat. Vizsgáld a látogatót (`503`), a belépő oldalt és a css-t (`200`), valamint a munkatársat.
+
+**Ellenőrizd:**
+
+| Mit csinálsz? | Mi az elvárt eredmény? |
+|---|---|
+| *Run All Tests* | 64 zöld teszt |
+| A két actiont visszateszed a `HomeController`-be | a `/workshops` sor piros: a hibaoldal helyett kivétel jön |
+
+> **Figyeld meg: két néma csapda.** Mindkettőt a teszt és a napló mutatta meg, nem a fordító. (1) A kezelőben a `context.Request.Path` már `/error`, mert a hibaoldal beállításakor a keretrendszer átírja. Aki ezt vizsgálja, annak a kezelője soha nem lép működésbe. (2) A .NET 10-ben az elintézettnek jelzett kivételt a keretrendszer nem naplózza. Ha a kezelőd sem teszi, a hiba nyomtalanul eltűnik.
+
+---
+
+## 15.6 A megszakított kérés
+
+**Cél:** ha a látogató elnavigál, vagy a kereső új kérést indít, a szerver abbahagyja a régi lekérdezést.
+
+A 14.3 keresője gépelés közben megszakítja az elavult kérést. A böngésző már nem várja a választ, a szerver viszont erről nem tud: végigfuttatja a lekérdezést, és a semminek küldi el.
+
+> **Új elem: `CancellationToken`**
+>
+> Egy jelzés, amelyet a hívó ad át, és a hívott időnként megnéz: folytassam még? Az action paramétereként a keretrendszer azt a tokent adja, amely a kapcsolat megszakadásakor jelez. A dolgod az, hogy végigadd az adatbázisig.
+
+**Működés:**
+
+1. Az actionök, amelyeket gyakran megszakítanak (`Index`, `Results`, `Suggest` és az API `GetPage`), kapnak egy paramétert:
+
+   ```csharp
+   public async Task<ActionResult<WorkshopPage>> GetPage(
+       [FromQuery] WorkshopFilter filter, CancellationToken cancellationToken)
+   {
+       return await workshopService.SearchAsync(filter, cancellationToken);
+   }
+   ```
+
+2. A szolgáltatásban és a repositoryban alapértékkel, így a többi hívót nem kell átírni:
+
+   ```csharp
+   Task<WorkshopPage> SearchAsync(WorkshopFilter filter, int pageSize,
+       CancellationToken cancellationToken = default);
+   ```
+
+   A végén az EF kapja meg: `query.CountAsync(cancellationToken)`, `.ToListAsync(cancellationToken)`.
+3. A megszakított lekérdezés kivétellel ér véget. Ez nem hiba, ezért saját kezelőt kap, amelyet az `ApiExceptionHandler` **elé** kell bejegyezni:
+
+   ```csharp
+   // A látogató elnavigált, a lekérdezés ezért szakadt meg. Ez nem hiba.
+   public class CancelledRequestHandler : IExceptionHandler
+   {
+       public ValueTask<bool> TryHandleAsync(HttpContext context,
+           Exception exception, CancellationToken cancellationToken)
+       {
+           if (!context.RequestAborted.IsCancellationRequested)
+           {
+               return ValueTask.FromResult(false);
+           }
+           context.Response.StatusCode = StatusCodes.Status499ClientClosedRequest;
+           return ValueTask.FromResult(true);
+       }
+   }
+   ```
+
+**Ellenőrizd:** tedd ideiglenesen a repository `SearchAsync` metódusának elejére, hogy legyen mit megszakítani:
+
+```csharp
+await Context.Database.ExecuteSqlAsync($"WAITFOR DELAY '00:00:05'", cancellationToken);
+```
+
+| Mit csinálsz? | Mi az elvárt eredmény? |
+|---|---|
+| Megnyitod a listát, és egy másodperc múlva továbbmész | a naplóban `Lassú kérés: GET /workshops, 1021 ms`, nem öt másodperc |
+| Ugyanez a `cancellationToken` nélkül | `5…` ms: a szerver végigvárta |
+
+> **Jó tudni:** fejlesztői környezetben ilyenkor egy `SqlException` is megjelenik, `Operation cancelled by user` szöveggel. A fejlesztői hibaoldal naplózza, a mi kezelőnk csak élesben működik. Ne ijedj meg tőle.
+
+> **Figyeld meg: mit ne szakíts meg?** Módosításnál (`POST`, `PUT`, `DELETE`) a tokent szándékosan nem adjuk tovább. Ha a felhasználó a *Mentés* után rögtön becsukja a lapot, a mentésnek attól még meg kell történnie. Olvasást bátran megszakíthatsz, írást csak akkor, ha végiggondoltad, mi marad utána.
+
+---
+
+## Mi a hiba?
+
+**A)** Minden belépett felhasználó a belépő oldalra kerül vissza, akárhányszor lép be. Melyik két sor cserélődött fel?
+
+```csharp
+app.UseRouting();
+app.UseAuthorization();
+app.UseAuthentication();
+```
+
+**B)** Az indulás `Cannot consume scoped service 'WorkshopWeb.Repositories.IWorkshopRepository' from singleton` hibával áll le. Miért jó, hogy leáll, és mi történne, ha nem tenné?
+
+```csharp
+builder.Services.AddSingleton<WorkshopService>();
+```
+
+**C)** A számláló néha kevesebbet mutat, mint ahány kérés jött, és egyszer két felhasználó egymás nevét látta. Mi a közös ok?
+
+```csharp
+public class VisitorMiddleware(RequestDelegate next)
+{
+    private int count;
+    private string? currentUser;
+    // …
+}
+```
+
+**D)** A fejléc beállítása kivételt dob, de csak akkor, ha az oldal elkészült: `Headers are read-only, response has already started`. Hová kell átkerülnie a sornak?
+
+```csharp
+await next(context);
+context.Response.Headers["X-App"] = "Korong";
+```
+
+**E)** A karbantartás kapcsolója csak újraindítás után hat. Melyik típust kérte a szerző?
+
+```csharp
+public class MaintenanceMiddleware(RequestDelegate next, IOptions<SiteOptions> options)
+```
+
+## Gyakorló feladatok
+
+1. **Pontosabb napló.** A `StaffActivityFilter` a `409`-cel elutasított mentésre is azt írja, hogy „rendben”. Az `executed.Result` alapján különböztesd meg. (Segítség: `IStatusCodeActionResult`.)
+2. **Nyitvatartás.** A `Site` szakaszba kerüljön `MaintenanceUntil` időpont. A `Retry-After` ebből számolódjon, és az oldal is írja ki, mikor nyit újra a weboldal. Mi legyen, ha az időpont már elmúlt?
+3. **Biztonsági fejlécek.** Írj middleware-t, amely minden válaszhoz hozzáadja az `X-Content-Type-Options: nosniff` és a `Referrer-Policy: strict-origin-when-cross-origin` fejlécet. A statikus fájlokhoz is odakerül? A 19. fejezetben folytatjuk.
+4. **Két nyelv.** A `UseRequestLocalization` most csak a `hu-HU`-t ismeri. Vedd fel az `en-US`-t is, és nézd meg, mi változik a `?culture=en-US` paraméterrel: a dátum, a tizedesjel, a hibaüzenetek? Írd össze, mi kellene még egy valódi kétnyelvű oldalhoz.
+5. **Kérésazonosító.** Ha a kérésnek van `X-Request-Id` fejléce, kerüljön bele minden naplósorba (`logger.BeginScope`), ha nincs, kapjon egyet, és a válaszban is legyen ott. Mire jó ez, ha a `WorkshopPartner` hívja a Korongot?
+
+> **Interjún.** A „mi történik, amikor megérkezik egy kérés?” az egyik legtöbbet eláruló kérdés, mert bármilyen mélyen lehet rá válaszolni. Kezdd a lánccal és a sorrenddel, utána jöhet a végpont, a modellkötés, a szűrők, az action és a nézet. Az élettartamokból a tipikus továbbkérdezés: mi történik, ha egy singleton scoped szolgáltatást kap?
 
 ---
 
@@ -1553,16 +2091,17 @@ A kiterjesztés `.js`, pedig a forrás `api.ts`. Nem elírás: a sor változatla
 
 ## E.6 A 7. fejezet szkriptje TypeScriptben
 
-A `workshops.js` működik, nem kell átírni. Gyakorlásnak viszont jó, mert kicsi. Másold át `Scripts/workshops.ts` néven, és fordíts: tizenhat hibát kapsz, de csak ötfélét, és a legtöbbnek igaza van.
+A `workshops.js` működik, nem kell átírni. Gyakorlásnak viszont jó, mert kicsi. Másold át `Scripts/workshops.ts` néven, és fordíts: tizenhat hibát kapsz, de csak hatfélét, és a legtöbbnek igaza van.
 
 | A JavaScriptben | A fordító szerint | Megoldás |
 |---|---|---|
 | `function showMessage(text, …)`, `loadResults(query)` | a paraméter típusa ismeretlen (`any`) | `text: string`, `query: string` |
 | `document.querySelector("#results")`, utána `results.innerHTML` | lehet `null` | az elem csak a listaoldalon van, ezért `if (results !== null)` |
 | `document.querySelector("[name=…]").value` | az `Element` típusnak nincs `value` mezője | `querySelector<HTMLInputElement>(…)` |
+| `let timer;` | a típusa nem derül ki | `let timer: number \| undefined;` |
 | `event.target.closest(…)` | a `target` típusa `EventTarget`, annak nincs `closest` metódusa | `if (!(event.target instanceof Element)) { return; }` |
 | `new URLSearchParams(new FormData(form))` | a `FormData` fájlt is tartalmazhat, az nem lehet szöveg | itt nincs fájl, ezért `as unknown as Record<string, string>` |
 
-A hatodikat a fordító **nem** jelzi: a `const titles = await response.json()` típusa `any`, vagyis ott semmit nem ellenőriz. Írd oda, hogy `as string[]`, előtte pedig: `if (!response.ok) { return; }`.
+A hetediket a fordító **nem** jelzi: a `const titles = await response.json()` típusa `any`, vagyis ott semmit nem ellenőriz. Írd oda, hogy `as string[]`, előtte pedig: `if (!response.ok) { return; }`.
 
 > **Jó tudni:** nagyobb projektben a TypeScriptet nem egyenként fordítják, hanem egy csomagoló (például a Vite) köti össze egyetlen fájlba, és npm-csomagokat is behúz. Ha a szkriptjeid külső csomagokra épülnek, vagy a frontend saját életet él, ez a következő lépés. Néhány saját modulhoz a NuGet-csomag elég.
