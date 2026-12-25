@@ -54,8 +54,8 @@ Licenc: [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 | 25 | Architektúra | senior | lektorálásra vár |
 | 26 | Régi rendszer átvétele | senior | lektorálásra vár |
 | E | Függelék: TypeScript C#-osoknak | junior | lektorálásra vár |
-| F | Függelék: interjúra készülve | minden szint | készül |
-| G | Függelék: merre tovább? | minden szint | készül |
+| F | Függelék: interjúra készülve | minden szint | lektorálásra vár |
+| G | Függelék: merre tovább? | minden szint | lektorálásra vár |
 
 ---
 
@@ -7181,3 +7181,253 @@ A `workshops.js` működik, nem kell átírni. Gyakorlásnak viszont jó, mert k
 A hetediket a fordító **nem** jelzi: a `const titles = await response.json()` típusa `any`, vagyis ott semmit nem ellenőriz. Írd oda, hogy `as string[]`, előtte pedig: `if (!response.ok) { return; }`.
 
 > **Jó tudni:** nagyobb projektben a TypeScriptet nem egyenként fordítják, hanem egy csomagoló (például a Vite) köti össze egyetlen fájlba, és npm-csomagokat is behúz. Ha a szkriptjeid külső csomagokra épülnek, vagy a frontend saját életet él, ez a következő lépés. Néhány saját modulhoz a NuGet-csomag elég.
+
+---
+
+# F. függelék – Interjúra készülve
+
+Nem kérdésgyűjtemény bemagolni. Arra való, hogy végigmenj rajta hangosan, és ahol megakadsz, ott tudd, melyik fejezethez kell visszalapozni. A szintek szakmai becslések: minden cég máshol húzza meg a határt.
+
+**Hogyan használd?** Takard le a jobb oldali oszlopot. Válaszolj fél percben, **saját példával**: „a projektünkben a jelentkezésnél…”. A kérdező a definíciót a keresőben is megtalálja, a te döntéseidet nem.
+
+---
+
+## F.1 Hogyan zajlik?
+
+Cégenként más, de a legtöbb folyamat ezekből áll össze:
+
+| Lépés | Mit néznek? | Hogyan készülj? |
+|---|---|---|
+| Önéletrajz, GitHub | van-e egy működő projekt, és érthető-e | F.6 |
+| Rövid beszélgetés | tudsz-e magadról és a munkádról érthetően beszélni | két perc egy projektről: mi volt, mit csináltál **te**, mi volt nehéz |
+| Szakmai kérdések | alapok, és hogy mit teszel, ha nem tudod | F.2–F.4 |
+| Kódátnézés vagy élő kódolás | hogyan gondolkodsz, kérdezel-e | F.5 |
+| Házi feladat | olvasható-e, van-e teszt és leírás | kérdezd meg, mennyi időt szánjanak rá |
+| Csapat, vezető | lehet-e veled dolgozni | legyenek saját kérdéseid: F.7 |
+
+> **Figyeld meg: a „nem tudom” jó válasz, ha van folytatása.** „Ezzel még nem dolgoztam. Úgy képzelem, hogy…, és így néznék utána.” Aki kitalál valamit, azt két kérdéssel arrébb elkapják, és onnantól a jó válaszait sem hiszik el.
+
+---
+
+## F.2 Junior
+
+| Kérdés | A jó válasz lényege | Hol? |
+|---|---|---|
+| Mi történik, amikor beírok egy címet, és Entert nyomok? | névfeloldás, kapcsolat, kérés; middleware-lánc, útvonal, controller, nézet; HTML vissza, a böngésző letölti a css-t és a js-t | 1., 15.1 |
+| Miért jó, hogy a modell, a nézet és a controller külön van? | külön okból változnak, külön tesztelhetők; a controller vékony, a szabály a szolgáltatásban van | 8.1 |
+| `GET` vagy `POST`? | a `GET` nem változtat, ismételhető, könyvjelzőzhető; minden módosítás `POST` | 4.2, 6.1 |
+| Miért irányítasz át mentés után? | hogy az F5 ne küldje el újra az űrlapot (POST–redirect–GET) | 4.2 |
+| Miért nem az entitás megy az űrlapra? | overposting; más mezők kellenek; más a szabálya | 4.1, 14.1 |
+| Elég a kliensoldali ellenőrzés? | nem, az csak kényelem; a szerveren mindig újra kell | 5.4 |
+| Mi a függőséginjektálás, és miért jó? | az osztály kéri, amire szüksége van, nem maga készíti; cserélhető, tesztelhető | 8.1, 13.1 |
+| *Transient*, *scoped*, *singleton*? | kérésenként új példány minden kérőnek; egy HTTP-kérésen belül közös; az alkalmazás életében egy. A `DbContext` scoped, singletonba nem kerülhet | 8.1, 20.3 |
+| Mi az N+1? | egy lekérdezés a listára, majd soronként még egy; `Include` vagy `Select` | 12.1, 17.2 |
+| `IEnumerable` vagy `IQueryable`? | az `IQueryable` még SQL lesz, az `IEnumerable` már memóriában szűr | 3.3, 6.1 |
+| Mire jó az `async`? | várakozás közben a szál mást szolgál ki; egy kérés nem lesz tőle gyorsabb, a szerver többet bír | 3.3 |
+| Hitelesítés és jogosultság? | ki vagy; mit szabad. `401` az elsőnél, `403` a másodiknál | 9., 19.1 |
+| XSS, CSRF, SQL-injekció: melyik micsoda? | idegen szkript a te oldaladon; idegen oldal a te nevedben; idegen SQL a te lekérdezésedben. Védelem: kódolás és CSP; token; paraméter | 4.2, 19.5, 26.2 |
+| Mit tesztelnél először? | azt a szabályt, amelyik pénzbe kerül, ha elromlik, és amelyik könnyen elromlik | 11. |
+| `merge` vagy `rebase`? | a `merge` megőrzi az elágazást, a `rebase` átírja az előzményt; közös ágat nem írunk át | – |
+
+**C#-ból** szinte mindig előkerül: érték- és referenciatípus, `string` és `StringBuilder`, `==` és `Equals`, `record` és `class`, `abstract` és `interface`, `using`, kivételkezelés (mikor **ne** kapd el), LINQ késleltetett végrehajtása, `null` és a nullable típusok.
+
+---
+
+## F.3 Medior
+
+| Kérdés | A jó válasz lényege | Hol? |
+|---|---|---|
+| Lassú egy oldal. Mit csinálsz? | mérek, mielőtt módosítok: nyom vagy napló, lekérdezés, végrehajtási terv; index vagy vetítés; újra mérek | 17., 24.3 |
+| Mikor árt az index? | íráskor karban kell tartani; kis tábla vagy kevéssé szűrő oszlop esetén nem használja | 17.1 |
+| Két ember egyszerre foglalja az utolsó helyet. | tranzakció önmagában kevés; sorzár, változatszám vagy egyedi index; és egy teszt, amely egyszerre indítja őket | 10.5, 8.4 |
+| Kell repository az EF Core fölé? | érvek mindkét oldalon; a `DbSet` már az; mikor ad többet: gyakori lekérdezés egy helyen, teszt adatbázis nélkül | 13.5 |
+| Hogyan küldesz levelet úgy, hogy biztosan elmenjen? | postaláda a tranzakcióban, háttérmunkás, újrapróbálás, azonosító a duplázás ellen | 20.2 |
+| Mi az idempotencia, hol kellett? | ugyanaz a kérés többször is egyszeri hatású; fizetési értesítés, levél | 21.5 |
+| A külső szolgáltatás nem felel. | időkorlát, kevés újrapróbálás növekvő szünettel, tartalék válasz; írásnál óvatosan | 21.2 |
+| Süti vagy token? | saját böngészős felülethez süti (`HttpOnly`, `SameSite`); másik kliensnek token | 9.2, G függelék |
+| Hogyan véded, hogy valaki más adatát lekérje az azonosító átírásával? | a lekérdezésbe kerül a tulajdonos, vagy erőforrás-alapú jogosultság; `404`, nem `403` | 19.1 |
+| Mit gyorsítótáraznál, és mit nem? | sokat olvasott, ritkán változó, közös adatot; soha személyeset közös kulcs alatt; és kell terv az érvénytelenítésre | 12.2, 21.4 |
+| Hogyan adsz ki leállás nélkül? | visszafelé kompatibilis migráció, állapotjelzés, új verzió a régi mellé, visszaállási terv | 23.6 |
+| Unit vagy integrációs teszt? | szabályra az előbbi, lekérdezésre, útvonalra és jogosultságra az utóbbi; az utánzott adatbázis nem fogja meg az SQL hibáit | 11., 13.4 |
+| Mit nézel egy code review-ban? | jó-e a feladatra, érthető-e, mi történik rossz adatnál, van-e teszt; a formázás a gépé | 16.4 |
+
+---
+
+## F.4 Senior
+
+Itt már nincs egy jó válasz. A kérdező azt figyeli, **kérdezel-e**, mielőtt felelsz, és kimondod-e az árát annak, amit választasz.
+
+| Kérdés | Merre indulj? | Hol? |
+|---|---|---|
+| Tervezz jegyfoglaló rendszert! | hányan egyszerre, mennyit bír el a késés, mi történik fizetés közben; aztán adat, zár, sor, gyorsítótár | 10.5, 20–22. |
+| Monolit vagy microservice? | hány csapat, mi változik külön; egy moduláris monolit szétvágható, fordítva nehéz | 25.5 |
+| Mikor **nem** használnál Clean Architecture-t? | kis csapat, rövid élet, kevés szabály; mit kapsz cserébe a több fájlért | 25.2 |
+| Teszt nélküli, tízéves rendszert kapsz. | leltár, biztonság, mentés; rögzítő teszt; elé állni, oldalanként kiváltani | 26. |
+| Mesélj egy éles hibáról! | honnan tudtad meg, mi volt az első lépés, mi lett más utána | 24.6 |
+| Hogyan döntöd el, hogy egy új csomag bekerüljön? | licenc, karbantartják-e, mennyi kódot vált ki, mennyire nehéz megszabadulni tőle | 25.3 |
+| Nem értesz egyet a csapattal egy technikai döntésben. | leírom az érveket és a kockázatot, kisebb próba; ha eldőlt, együtt visszük; ADR | 25.6 |
+| Hogyan segítesz egy juniornak? | közös kódolás, kis feladat teljes felelősséggel, kérdező review | 16.4 |
+| Mennyi idő alatt van kész? | darabokra bontom, a bizonytalanságot is kimondom, és szólok, amint csúszik | 16.3 |
+
+---
+
+## F.5 Kódátnézés
+
+A leggyakoribb gyakorlati feladat: kapsz egy kódot, és hangosan végigmész rajta. Ez lefordul, és a fejlesztő gépén működik is. Hány hibát találsz?
+
+```csharp
+public class PaymentController(ApplicationDbContext context) : Controller
+{
+    private static readonly List<string> history = [];
+
+    public async Task<IActionResult> Pay(int id, int amount)
+    {
+        Booking booking = context.Bookings
+            .Include(b => b.User)
+            .Include(b => b.Workshop).ThenInclude(w => w.Bookings)
+            .First(b => b.Id == id);
+
+        if (amount >= booking.Workshop.Price)
+        {
+            booking.PaidAt = DateTime.Now;
+            await context.SaveChangesAsync();
+        }
+
+        SmtpClient mail = new("mail.example.com");
+        mail.Send("korong@example.com", booking.User.Email!, "Fizetve",
+            $"Köszönjük! {amount} Ft");
+        history.Add($"{booking.User.Email} fizetett: {amount}");
+
+        ViewBag.Message = $"<b>Kész!</b> {booking.User.FullName}, várunk!";
+        return View("Paid");
+    }
+}
+```
+
+```cshtml
+<p>@Html.Raw(ViewBag.Message)</p>
+```
+
+Előbb írd össze a tieidet, fontosság szerint. Utána:
+
+| # | Hiba | Következmény |
+|---|---|---|
+| 1 | az `amount` a kérésből jön, és elhiszi | bárki „fizethet” a címsorból |
+| 2 | nem nézi, kié a jelentkezés, és `[Authorize]` sincs | más jelentkezését is, belépés nélkül |
+| 3 | `GET` kéréssel módosít | egy előtöltő böngésző vagy egy kép címe is elindítja; nincs token |
+| 4 | `Html.Raw` a felhasználó nevével | tárolt XSS: a név szkript is lehet |
+| 5 | a levél akkor is kimegy, ha az összeg kevés volt | valótlan visszaigazolás |
+| 6 | az ár egy főre szól, a `Seats` kimaradt | négy hely egy áráért |
+| 7 | levélküldés a kérésben, szinkron, a mentés után | lassú; ha elszáll, a fizetés megvan, a látogató hibát lát, és újra próbálja |
+| 8 | `static List` több szálról | elveszett sorok vagy kivétel, végtelen memória, és újraindításkor eltűnik; ráadásul személyes adat |
+| 9 | `First` | nem létező azonosítóra `500`, nem `404` |
+| 10 | szinkron lekérdezés egy `async` metódusban; betölti a foglalkozás **összes** jelentkezését | fölösleges terhelés |
+| 11 | mentés után nézetet ad vissza | F5-re újra lefut |
+| 12 | ismételt hívás felülírja a `PaidAt` értékét | elvész az eredeti időpont |
+
+> **Interjún** nem a darabszám számít. Aki a tizediknél kezdi, és az elsőt nem mondja ki, az rosszabbul áll, mint aki csak hármat talált, de a három legfontosabbat, és hozzátette, hogyan javítaná. Kezdd így: „Mielőtt a részletekbe mennék, a legnagyobb baj az, hogy…”
+
+**Élő kódolásnál** ugyanez: ismételd el a feladatot a saját szavaiddal, kérdezz rá a szélső esetekre, mondd ki, mit gondolsz, és előbb legyen egy egyszerű, működő változat. A csend a legrosszabb: nem látják, hogy jó úton jársz.
+
+---
+
+## F.6 A portfóliód
+
+Egy befejezett projekt többet ér öt félkésznél. A Korong Kézművesháznak **a saját változatát** tedd ki, ne a jegyzetét: más téma, más adatok, legalább két olyan funkció, amely itt nincs. Azt fogják kérdezni, és arról tudsz mesélni.
+
+- [ ] A README első öt sora: mi ez, kinek szól, egy képernyőkép, egy hivatkozás a futó változatra.
+- [ ] Idegen gépen két paranccsal elindul (`docker compose up`), mintaadatokkal.
+- [ ] Próbabelépés a README-ben, csak a próbaoldalhoz.
+- [ ] Zöld build és teszt minden pull requesten, a jelvénye a README-ben.
+- [ ] Nincs benne jelszó, a **régi commitokban** sem.
+- [ ] A commitok elmondják a történetet, nem „fix”, „fix2”, „végleges”.
+- [ ] Két-három ADR: mit választottál, miért, és mi a hátránya.
+- [ ] „Amit másképp csinálnék” szakasz, három őszinte mondattal.
+- [ ] Ha csapatban vagy segítséggel készült (tananyag, kolléga, AI), írd oda, mi a te részed. Az első mélyebb kérdésnél úgyis kiderül.
+
+> **Figyeld meg: a futó oldal a legtöbb jelentkezőnél hiányzik.** Aki ötven projektet néz meg, nem fogja klónozni a tiédet. Egy kattintásra megnyíló oldalt viszont kipróbál. Ezért éri meg a 23. fejezet.
+
+---
+
+## F.7 Amit te kérdezz
+
+Az interjú kétirányú. Ezekből sokat megtudsz, és azt is mutatják, hogy dolgoztál már csapatban, vagy tudod, milyen az:
+
+- Hogyan jut el egy változtatás a gépemről az éles rendszerig? Mennyi idő alatt?
+- Van code review? Ki nézi az enyémet az első hónapban?
+- Milyen korú a kód, amelyen dolgoznék, és van-e hozzá teszt?
+- Mi történt a legutóbbi éles hiba után?
+- Mi az első feladat, amelyet rám bíznátok?
+- Miért ment el, aki előttem ezt csinálta?
+
+Ha ezekre kitérő választ kapsz, az is válasz.
+
+---
+
+# G. függelék – Merre tovább?
+
+Ami ebből a jegyzetből szándékosan kimaradt, és amit a hirdetésekben mégis látni fogsz. Egy-egy bekezdés: mi ez, mikor kell, mivel kezdd. **Nem kell mind.** Válassz egyet, csinálj vele valami kicsit, és csak utána a következőt.
+
+**Hogyan dönts?** Nézz meg húsz hirdetést abból a körből, ahol dolgozni szeretnél, és írd össze, melyik szó hányszor szerepel. A leggyakoribb, amelyet még nem ismersz, az a következő.
+
+---
+
+## G.1 A felület
+
+| Név | Mi ez? | Mikor kell? | Első lépés |
+|---|---|---|---|
+| **Angular, React, Vue** | az oldal a böngészőben épül fel, a szerver csak adatot ad | sok kattintás, kevés oldalbetöltés; külön frontend csapat | a 14. fejezet API-ja elé írd meg a munkatársi listát. Az Angular TypeScriptben, függőséginjektálással dolgozik, C# felől ismerős lesz |
+| **Blazor** | ugyanez C#-ban, JavaScript nélkül | belső alkalmazás, .NET-es csapat | a Visual Studio *Blazor Web App* sablonja, egyetlen űrlappal |
+| **htmx** | HTML-attribútumokból indított kérések, a szerver HTML-darabot küld vissza | meglévő MVC-oldal, amely élőbb szeretne lenni | a 7.2 keresőjét írd át vele, és számold meg, hány sor JavaScript tűnt el |
+| **.NET MAUI** | mobil- és asztali alkalmazás C#-ban | ha telefonra is kell, saját boltból | egy lista a Korong API-járól |
+
+> **Jó tudni:** az MVC nem „az előző generáció”. Ahol az oldal főleg tartalom és űrlap (ügyintézés, webáruház, belső nyilvántartás), a szerveren felépített HTML gyorsabban elkészül, gyorsabban betölt, és kevesebb benne a mozgó alkatrész. A kettő jól megfér: egy MVC-alkalmazás egyetlen bonyolult oldala lehet React.
+
+---
+
+## G.2 A szerver
+
+| Név | Mi ez? | Mikor kell? | Első lépés |
+|---|---|---|---|
+| **Web API** mélyebben, JWT, OpenAPI | külön kliensek kiszolgálása: verziók, tokenek, gépi leírás | mobilapp vagy külső partner hív | [ASP.NET Core Web API jegyzet](https://github.com/JuhaszZoltan/AspNetCoreWebApi2026) |
+| **Minimal API** | végpont controller nélkül, néhány sorban | kis szolgáltatás, kevés végpont | a `/health` és egy CSV-letöltés átírása |
+| **gRPC** | gyors, szigorúan típusos hívás két **szerver** között | belső szolgáltatások egymás közt; böngészőnek nem való | a Visual Studio gRPC sablonja |
+| **Üzenetsor** (RabbitMQ, Azure Service Bus) | egy üzenet megvárja, míg a másik alkalmazás ráér | két külön alkalmazás, amelyeknek nem szabad egymásra várniuk | a 20.2 postaládáját ürítse egy sorba; a fogadó egy konzolos program |
+| **Ütemező** (Hangfire, Quartz) | háttérmunka felülettel, ismétléssel, naptárral | sok, eltérő ütemezésű feladat | a 20.4 emlékeztetője |
+
+---
+
+## G.3 Az adat
+
+| Név | Mi ez? | Mikor kell? | Első lépés |
+|---|---|---|---|
+| **PostgreSQL** | ingyenes, nagy tudású relációs adatbázis | új projekteknél gyakori választás, felhőben olcsóbb az SQL Servernél | `Npgsql.EntityFrameworkCore.PostgreSQL`; a zárolás (10.5) ott `FOR UPDATE` |
+| **Redis** | memóriában tartott közös tároló | több példány közös gyorsítótára, SignalR-közvetítő (22.6) | a 21.3 `HybridCache`-e mögé, egyetlen beállítással |
+| **Dokumentum-adatbázis** (MongoDB, Cosmos DB) | összetett objektumok egyben, kötött séma nélkül | változó alakú adat, óriási méret; **nem** attól, hogy a táblák nehezek | termékkatalógus eltérő tulajdonságokkal |
+| **Keresőmotor** (Elasticsearch) | ragozott, elgépelt szavas keresés | ha a `LIKE` már kevés; előbb nézd meg az SQL Server teljes szöveges keresőjét | a foglalkozások leírásában keresés |
+
+---
+
+## G.4 Az üzemeltetés
+
+| Név | Mi ez? | Mikor kell? | Első lépés |
+|---|---|---|---|
+| **Azure** (App Service, SQL Database, Key Vault) | a szerver, az adatbázis és a titkok szolgáltatásként | a .NET-es cégek többségénél ez a felhő | a 23. fejezet image-e egy App Service-en. Előbb állíts be **költségkorlátot és riasztást** |
+| **Aspire** | több projektből álló rendszer indítása és megfigyelése a fejlesztő gépén, C#-ban leírva | alkalmazás, adatbázis, gyorsítótár, sor együtt | a `compose.yaml` helyett egy AppHost projekt |
+| **Kubernetes** | sok konténer elosztása sok gépre, önjavítással | sok szolgáltatás, külön üzemeltető csapat | olvasni tudj egy leíró fájlt; üzemeltetni nem a te dolgod lesz |
+| **Terraform, Bicep** | a felhő erőforrásai is kódból, a repóból jönnek | ha a próba- és az éles környezetnek egyformának kell lennie | egyetlen App Service leírva |
+
+---
+
+## G.5 A mesterség
+
+A technológiák öt év alatt kicserélődnek, ez nem:
+
+- **Olvass mások kódját.** Az ASP.NET Core forrása nyílt, és meglepően olvasható. Amikor nem érted, miért történik valami, nézd meg ott.
+- **SQL.** A legtöbb lassú oldal oka itt van, és a legtöbb fejlesztő itt áll meg.
+- **HTTP, hálózat, Linux alapok.** Egy éles hiba felénél nem a C# a kérdés.
+- **Írás.** Egy jó pull request-leírás, egy ADR, egy világos hibajegy naponta spórol órákat másoknak. Angolul is.
+- **Akadálymentesség.** Egy nap tanulás, és a felületeid billentyűzetről és képernyőolvasóval is használhatók lesznek. Az EU-ban sok szolgáltatásnál 2025 óta jogi kötelezettség is.
+- **AI-eszközök.** A legtöbb helyen napi munkaeszköz. Annyit érnek, amennyire az eredményüket ellenőrizni tudod: a 11. fejezet tesztjei, a 16. review-ja és a 26. összevetése pontosan erre való. Céges kódot és ügyféladatot csak oda másolj be, ahol a cég ezt engedi.
+
+> **Egy javaslat az első évre.** Fejezd be a saját projektedet, és tedd ki élesbe. Használja legalább öt valódi ember. Többet tanulsz az első hibabejelentésükből, mint a következő három technológiából.
