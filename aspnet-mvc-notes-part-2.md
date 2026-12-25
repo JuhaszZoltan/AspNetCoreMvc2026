@@ -48,7 +48,7 @@ Licenc: [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 | 19 | Biztonság | medior | lektorálásra vár |
 | 20 | Háttérmunka és e-mail | medior | lektorálásra vár |
 | 21 | Külső szolgáltatások | medior | lektorálásra vár |
-| 22 | Élő oldal: SignalR | medior | készül |
+| 22 | Élő oldal: SignalR | medior | lektorálásra vár |
 | 23 | Docker és kiadás | medior | készül |
 | 24 | Üzemeltetés | medior–senior | készül |
 | 25 | Architektúra | senior | készül |
@@ -4244,6 +4244,18 @@ A postaláda az üzenetsor mellett is megmarad: a „mentettem, de az üzenet ne
 
 Ha a háttérmunka sok processzort eszik, a weboldalt lassítja. Ilyenkor külön programba kerül (*Worker Service* sablon), ugyanezekkel az osztályokkal. A konstruktorok nem változnak, csak a `Program.cs`.
 
+**A tesztekben** három helyen kell utánaigazítani:
+
+- a `BookingService` és az `Outbox` a konstruktorában új függőséget kap;
+- a `TestDatabase.AddUserAsync` felhasználójának legyen e-mail-címe, mert a jelentkezés levelet is ír;
+- a `WorkshopWebFactory` beállítja a `Mail:Host` értékét, hogy az éles környezetet eljátszó tesztek is elinduljanak, a két munkást kiveszi, a küldő helyére pedig egy hamisat tesz:
+
+  ```csharp
+  services.Remove(services.Single(
+      s => s.ImplementationType == typeof(OutboxWorker)));
+  services.AddSingleton<IMailSender>(Mail);
+  ```
+
 ## Mi a hiba?
 
 **A)** Az alkalmazás el sem indul: *Cannot consume scoped service … from singleton*. Miért, és mi a javítás?
@@ -4368,6 +4380,8 @@ Ritka az olyan céges alkalmazás, amely senkivel sem beszél. Árfolyam, térk�
            services.GetRequiredService<IOptions<ExternalOptions>>().Value.RatesUrl)
    ```
 
+   A cím osztálya az `Options/ExternalOptions.cs`, a 15.2 mintájára, `BindConfiguration("External")` és `ValidateOnStart()` hívással.
+
 3. A `WorkshopsController.Details` kiszámolja (`EuroPrice = workshop.Price / euro?.Rate`), a nézet pedig csak akkor írja ki, ha van. A köztes `ExchangeRates` osztály a következő két szakaszban készül el.
 
 **Képernyőkép:**
@@ -4431,7 +4445,15 @@ A réteg nélkül az utolsó sorban száz másodperc állna: annyi a `HttpClient
 >
 > Kétszintű gyorsítótár. Az első szint a folyamat memóriája, a második, ha van, egy közös szerver (Redis), amelyet több példány is lát. A hívás mindig ugyanaz: „add ide ezt a kulcsot, és ha nincs, így állítsd elő”. Ha ugyanazt egyszerre harmincan kérik, **egyetlen** előállítás fut, a többi megvárja. Ez a *stampede* elleni védelem, amelyet kézzel írva a legtöbben kifelejtenek.
 
-**Működés:** NuGet: `Microsoft.Extensions.Caching.Hybrid`, a `Program.cs`-ben `builder.Services.AddHybridCache();`. A hívó az `External/ExchangeRates.cs`:
+**Működés:** NuGet: `Microsoft.Extensions.Caching.Hybrid` (10-es főverzió). A `Program.cs`-ben `builder.Services.AddHybridCache();` és `builder.Services.AddScoped<ExchangeRates>();`. A hívó az `External/ExchangeRates.cs`:
+
+```csharp
+private static readonly HybridCacheEntryOptions forSuccess =
+    new() { Expiration = TimeSpan.FromHours(1) };
+
+private static readonly HybridCacheEntryOptions forFailure =
+    new() { Expiration = TimeSpan.FromMinutes(1) };
+```
 
 ```csharp
 // null, ha most nem érhető el: az oldal euróár nélkül is teljes.
@@ -4502,7 +4524,7 @@ A 12.2-ben a kategóriamenü egy `<cache>` elembe került. Az ára az volt, hogy
 
 **Ellenőrizd:** nézd meg a menüt, vegyél fel egy foglalkozást az *Üveg* kategóriába, és a következő oldalon már ott van. Törléskor azonnal eltűnik.
 
-> **Figyeld meg: a sorrend.** Ha a tranzakció vége előtt ürítesz, egy másik látogató épp a kettő között érkezhet: üresen találja a gyorsítótárat, kiolvassa a **régi** adatot (az újat még nem láthatja), és eltárolja. Utána véglegesítesz, és a régi adat egy percig ott marad. Előbb a véglegesítés, aztán az ürítés.
+> **Figyeld meg: a sorrend.** Ha a tranzakció vége előtt ürítesz, egy másik látogató épp a kettő között érkezhet: üresen találja a gyorsítótárat, kiolvassa a **régi** adatot (az újat még nem láthatja), és eltárolja. Utána véglegesítesz, és a régi adat egy percig ott marad. Előbb a véglegesítés, aztán az ürítés. Egy vékony rés így is marad: aki a véglegesítés **előtt** kezdett olvasni, és az ürítés **után** végez, a régi adatot teszi be. A lejárat ezért egyetlen szervernél is kell, és ezért rövid.
 
 > **Jó tudni: két szervernél.** A `RemoveByTagAsync` a saját memóriát azonnal, a másik szerverét viszont nem üríti. Ott a lejárat segít, ezért maradt meg az egy perc. Amíg egy gépről megy az oldal, ez nem kérdés. Utána vagy vállalod, vagy olyan könyvtár kell, amely értesíti a többit (például a FusionCache).
 
@@ -4555,6 +4577,12 @@ A fizetés **indítása** szolgáltatónként más (SimplePay, Barion, Stripe), 
        Encoding.UTF8.GetBytes(signature));
    ```
 
+   Az értesítés maga egy rekord:
+
+   ```csharp
+   public record PaymentEvent(string Type, int BookingId, int Amount, DateTime CreatedAt);
+   ```
+
 3. A végpont (`Controllers/Api/PaymentWebhookController.cs`). Nem böngésző hívja, süti nincs, ezért antiforgery token sem lehet:
 
    ```csharp
@@ -4567,9 +4595,17 @@ A fizetés **indítása** szolgáltatónként más (SimplePay, Barion, Stripe), 
    // Az aláírás a nyers szövegre szól, ezért nem modellkötéssel olvassuk.
    using StreamReader reader = new(Request.Body);
    string body = await reader.ReadToEndAsync();
+   string? secret = options.Value.PaymentSecret;
+   if (secret is null || !WebhookSignature.IsValid(secret,
+       Request.Headers["X-Timestamp"], Request.Headers["X-Signature"],
+       body, time.GetUtcNow()))
+   {
+       logger.LogWarning("Hibás aláírású fizetési értesítés");
+       return Unauthorized();
+   }
    ```
 
-   Rossz aláírásra `401`. Jó aláírás után a JSON feldolgozása, végül **mindig** `200`, az ismeretlen eseményre is: más válaszra a szolgáltató napokig újra küldené.
+   Jó aláírás után a JSON feldolgozása, a végén `Ok()`, az ismeretlen eseményre is: hibára a szolgáltató napokig újra küldené. `try`–`catch` viszont **ne** legyen körülötte. Ha az adatbázisunk áll, akkor épp az `500` a jó válasz, mert akkor később újra megpróbálja.
 4. A könyvelés egyetlen utasítás a `BookingService`-ben:
 
    ```csharp
@@ -4579,11 +4615,46 @@ A fizetés **indítása** szolgáltatónként más (SimplePay, Barion, Stripe), 
        .ExecuteUpdateAsync(set => set.SetProperty(b => b.PaidAt, paidAt));
    ```
 
-   A `PaidAt == null` teszi idempotenssé. Az összeget is ellenőrizzük: aki a fizetés indításakor átírta az árat egy forintra, attól valódi aláírású, de hibás értesítés jön.
-5. A `CancelAsync` feltételébe is bekerül a `b.PaidAt == null`. Kifizetett jelentkezést nem lehet egy gombbal lemondani, mert ahhoz pénzt is vissza kell adni. A gomb eltűnik, de ez kevés (19.1): a kérést is vissza kell utasítani.
-6. A titok a *User Secrets*-be: `"External": { "PaymentSecret": "proba-titok" }`.
+   A `PaidAt == null` teszi idempotenssé. Az összeget is ellenőrizzük: aki a fizetés indításakor átírta az árat egy forintra, attól valódi aláírású, de hibás értesítés jön. Ha nem változott sor, még egy kérdés eldönti, miért: a már kifizetett jelentkezés csak ismétlés (`LogInformation`), minden más `LogError`, mert pénz jött, és embernek kell megnéznie.
+5. Kifizetett jelentkezést nem lehet egy gombbal lemondani, mert ahhoz pénzt is vissza kell adni. A gomb eltűnik, de ez kevés (19.1): a kérést is vissza kell utasítani. A `CancelAsync` eddig beolvasta a sort, aztán törölte. Ha a kettő **között** érkezik a fizetés, a kifizetett jelentkezés tűnik el. Ezért ez is egyetlen utasítás lesz:
 
-**Kipróbálás:** a szolgáltatót egy tízsoros program játssza el, a megoldás gyökerében: `tools/send-payment.cs`. A .NET 10 óta egyetlen `.cs` fájl is futtatható, projekt nélkül:
+   ```csharp
+   // Egyetlen utasítás: ha közben megjön a fizetés, már nem töröl.
+   int changed = await context.Bookings
+       .Where(b => b.Id == bookingId
+           && b.UserId == userId
+           && b.PaidAt == null
+           && b.Workshop.StartsAt > DateTime.Now)
+       .ExecuteDeleteAsync();
+   ```
+
+6. A titok a *User Secrets*-be: `"External": { "PaymentSecret": "proba-titok-fejleszteshez" }`. Az `ExternalOptions`-ban `[MinLength(16)]` őrzi: üres titokkal bárki alá tudna írni, ezért inkább el se induljon az alkalmazás.
+
+**Kipróbálás:** a szolgáltatót egy tízsoros program játssza el, a megoldás gyökerében: `tools/send-payment.cs`. A .NET 10 óta egyetlen `.cs` fájl is futtatható, projekt nélkül.
+
+```csharp
+using System.Security.Cryptography;
+using System.Text;
+
+string secret = "proba-titok-fejleszteshez";
+long timestamp = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+string body = $$"""
+    {"type":"payment.succeeded","bookingId":{{args[0]}},"amount":{{args[1]}},
+    "createdAt":"{{DateTime.Now:s}}"}
+    """;
+byte[] hash = HMACSHA256.HashData(
+    Encoding.UTF8.GetBytes(secret), Encoding.UTF8.GetBytes($"{timestamp}.{body}"));
+
+using HttpClient http = new();
+http.DefaultRequestHeaders.Add("X-Timestamp", timestamp.ToString());
+http.DefaultRequestHeaders.Add("X-Signature", Convert.ToHexStringLower(hash));
+using HttpResponseMessage response = await http.PostAsync(
+    "http://localhost:5260/webhooks/payments",
+    new StringContent(body, Encoding.UTF8, "application/json"));
+Console.WriteLine((int)response.StatusCode);
+```
+
+A portot írd át a sajátodra. Az első szám a jelentkezés azonosítója, a második az összeg:
 
 ```text
 dotnet run tools/send-payment.cs 1 19000
@@ -4600,10 +4671,12 @@ dotnet run tools/send-payment.cs 1 19000
 |---|---|
 | Küldés jó összeggel | `200`, a sorban „Fizetve” |
 | Még egyszer ugyanaz | `200`, a fizetés ideje nem változik |
-| Rossz összeg | `200`, de a naplóban „Nem könyvelt fizetés” |
+| Rossz összeg | `200`, de a naplóban hiba: „Nem könyvelt fizetés” |
 | Átírod a programban a titkot | `401` |
 
 > **Figyeld meg: miért a nyers szöveg?** Csábító a törzset modellkötéssel beolvasni, aztán visszaírni JSON-ba, és arra számolni az aláírást. Más lesz a szóköz, a mezők sorrendje, a szám alakja, és a jó aláírás is hibásnak látszik. Az aláírás mindig arra a bájtsorra szól, amely a vonalon jött.
+
+> **Figyeld meg: amikor a pénz megvan, a jelentkezés nincs.** A vevő a fizetőoldalon áll, közben a munkatárs átírja az árat, vagy a vevő egy másik lapon lemondja a jelentkezést. A fizetés valódi, de az összeg vagy a sor már nem egyezik. A kód nem találgat, hibát naplóz. A rendes megoldás: a jelentkezés **elmenti a saját árát** (az utólag átírt ár a régi vevőre amúgy sem vonatkozhat), a beérkezett esemény pedig külön táblába kerül (3. feladat). Pénznél az a cél, hogy semmi ne tűnjön el, még az sem, amit nem értünk.
 
 > **Jó tudni:** a szolgáltató a te gépedet nem éri el, hiszen a `localhost` mindenkinek a sajátja. Fejlesztéshez a Visual Studio *Dev Tunnels* funkciója ad ideiglenes nyilvános címet. Hosszú feldolgozást a webhookban ne végezz: a legtöbb szolgáltató néhány másodperc után hibának veszi. Mentsd el az eseményt, válaszolj, és a többit végezze a háttérmunkás.
 
@@ -4653,7 +4726,17 @@ Amíg az adatbázis ugyanazon a gépen van, ritkán szakad meg a kapcsolat. A fe
 
 > **Figyeld meg: az ára a folyamként olvasásnál van.** Újrapróbálás mellett az EF az eredményt előbb a memóriába gyűjti, hiszen a félig kiadott választ nem tudná elölről kezdeni. A 18.3 CSV-exportjánál 34 000 sor így 6 MB, az első sor pedig nem 0,22, hanem 0,32 másodperc után jön. Ennyinél nem gond, egymillió sornál már az. A megoldás a 17.2 lapozása: ezresével olvasol, kulcs szerint, és minden lap külön, rövid lekérdezés.
 
-> **Figyeld meg: a bizonytalan véglegesítés.** Ha a kapcsolat a `COMMIT` elküldése és a válasz között szakad meg, a jelentkezés **megvan**, de mi nem tudjuk. Az újrakezdés ilyenkor azt találja, hogy a látogató már jelentkezett, és ezt írja ki neki. Kellemetlen, de nem lesz két jelentkezés, mert az egyedi index és az ellenőrzés megvédi. Ismét az idempotencia: nem azt kell elérni, hogy ne legyen ismétlés, hanem hogy ne ártson.
+> **Figyeld meg: a bizonytalan véglegesítés.** Ha a kapcsolat a `COMMIT` elküldése és a válasz között szakad meg, a jelentkezés **megvan**, de mi nem tudjuk. Az újrakezdés ilyenkor azt találja, hogy a látogató már jelentkezett, és ezt írja ki neki. Kellemetlen, de nem lesz két jelentkezés, mert az egyedi index és az ellenőrzés megvédi. Ismét az idempotencia: nem azt kell elérni, hogy ne legyen ismétlés, hanem hogy ne ártson. Az `OutboxSender` egységében viszont maga a küldés is benne van. Ha az utána következő mentés szakad meg, a levél **kétszer** megy ki. A 20.3 „legalább egyszer” elve szerint ezt vállaltuk; fizetést így indítani nem szabad.
+
+**A tesztekben:**
+
+- az `UnitOfWork` gyorsítótárat is kér, ezt a `TestCache.Create()` adja (egy `ServiceCollection`, benne `AddHybridCache()`);
+- az oldaltesztek ne a valódi árfolyam-szolgáltatást hívják. A `WorkshopWebFactory` a kliens legalsó rétegét cseréli le, így az időkorlát és az újrapróbálás is a helyén marad:
+
+  ```csharp
+  services.AddHttpClient<ExchangeRateClient>()
+      .ConfigurePrimaryHttpMessageHandler(() => Rates);
+  ```
 
 ## Mi a hiba?
 
@@ -4709,6 +4792,421 @@ public async Task<IActionResult> Success(int bookingId)
 6. **Redis.** Tedd be második szintnek (`AddStackExchangeRedisCache`), és indíts két példányt két porton. Mit lát a második, ha az elsőn mentesz? És egy perc múlva?
 
 > **Interjún.** A „volt már dolgod külső API-val?” kérdésre ne azt meséld, hogyan hívtad meg. Azt meséld, mi történt, amikor **nem** működött. Időkorlát, újrapróbálás csak ott, ahol szabad, és mit látott közben a felhasználó. A webhooknál az aláírás, az időbélyeg és a „kétszer is megjöhet” hármasa az, amit várnak.
+
+---
+
+# 22 – Élő oldal: SignalR
+
+| | |
+|---|---|
+| **Témakör** | lekérdezgetés, SSE, WebSocket; hub, csoportok, típusos kliens; TypeScript-kliens; újracsatlakozás; `IHubContext`; jogosultság élő kapcsolaton; több szerver |
+| **Előfeltétel** | 14., 19. és 21. fejezet |
+| **Emlékeztető** | `find`, `textContent`, `<template>`: 14.3; policy, szerepkör: 19.1; a véglegesítés utáni lépések: 21.4 |
+| **Becsült idő** | 1 hét (kb. 5 óra) |
+
+A látogató megnyitja a foglalkozást, látja, hogy van még két hely, és elmegy megkérdezni a barátját. Mire visszaér, a kettőből nulla lett, de az oldal ezt nem tudja. Eddig minden alkalommal a böngésző kérdezett, és a szerver válaszolt. Ebben a fejezetben a szerver szólal meg először.
+
+**Olvasnivaló a fejezethez:** [Introduction to SignalR](https://learn.microsoft.com/aspnet/core/signalr/introduction?view=aspnetcore-10.0) és [Security considerations in SignalR](https://learn.microsoft.com/aspnet/core/signalr/security?view=aspnetcore-10.0) (Microsoft Learn, angolul).
+
+> **Elmélet: hogyan szólhat a szerver, ha nem kérdezték?**
+>
+> A HTTP-ben mindig a kliens kezd. Négyféleképp lehet ezt megkerülni:
+>
+> | Módszer | Hogyan? | Mikor elég? |
+> |---|---|---|
+> | lekérdezgetés (*polling*) | a böngésző fél percenként megkérdezi | ha fél perc késés belefér; a legegyszerűbb, minden hálózaton megy |
+> | hosszú lekérdezés (*long polling*) | a szerver addig nem válaszol, amíg nincs mit | tartaléknak |
+> | Server-Sent Events (SSE) | egy HTTP-válasz, amely nem ér véget | ha csak a szerver beszél: folyamatjelző, hírfolyam |
+> | WebSocket | a HTTP-kérés átalakul kétirányú csatornává | ha mindketten beszélnek: csevegés, közös szerkesztés, játék |
+>
+> A **SignalR** ezek fölött ül: WebSockettel próbálkozik, és ha a hálózat nem engedi, magától visszalép a többire. Amit ad: név szerint hívható metódusok mindkét irányban, csoportok és újracsatlakozás. Az első kérdés mégis az, kell-e. Ahol egy percenkénti `fetch` is jó, ott az a jobb: nem tart nyitva kapcsolatot, és nincs mit újraindítani.
+
+---
+
+## 22.1 A hub: aki nézi, az kapja
+
+**Cél:** a foglalkozás oldalán a szabad helyek száma magától frissüljön, belépés nélkül is.
+
+> **Új elem: hub, kliens, csoport**
+>
+> A **hub** olyan, mint egy controller, csak nem kérésre válaszol, hanem nyitott kapcsolaton hívják a metódusait. A **kliens** a hub szemében egy felület: amit ezen meghívsz, az a böngészőben fut le. A **csoport** egy név, amelyhez kapcsolatok tartoznak. Nem kell létrehozni és törölni: az első taggal lesz, az utolsóval megszűnik.
+
+**Működés:**
+
+1. Új mappa: `Live`, benne a `SeatsHub.cs`. A két irány két külön típus:
+
+   ```csharp
+   // Amit a szerver hív a böngészőben.
+   public interface ISeatsClient
+   {
+       Task SeatsChanged(int freeSeats);
+   }
+
+   // Amit a böngésző hív a szerveren. Bárki csatlakozhat, belépés nélkül is.
+   public class SeatsHub(BookingService bookingService) : Hub<ISeatsClient>
+   {
+       public static string GroupOf(int workshopId) => $"workshop-{workshopId}";
+
+       // Feliratkozik, és megmondja a mostani állást. null, ha nincs ilyen foglalkozás.
+       public async Task<int?> Watch(int workshopId)
+       {
+           // Előbb a feliratkozás, aztán az olvasás: így a kettő közötti
+           // változás sem vész el, legfeljebb kétszer érkezik meg.
+           await Groups.AddToGroupAsync(Context.ConnectionId, GroupOf(workshopId));
+           return await bookingService.CountFreeSeatsAsync(workshopId);
+       }
+   }
+   ```
+
+2. A `CountFreeSeatsAsync` egy lekérdezés a `BookingService`-ben: a férőhely mínusz a jelentkezések összege, `null`, ha nincs ilyen foglalkozás.
+3. `Program.cs`, NuGet-csomag nem kell hozzá:
+
+   ```csharp
+   builder.Services.AddSignalR();
+   ```
+
+   ```csharp
+   app.MapHub<SeatsHub>("/hubs/seats");
+   ```
+
+> **Figyeld meg: a hub nem emlékszik.** Minden hívás új `SeatsHub` példányt kap, ahogy minden kérés új controllert. Amit mezőbe írsz, az a következő hívásra elveszett. Emlékezni a csoport, az adatbázis vagy egy singleton szolgáltatás tud.
+
+---
+
+## 22.2 A böngésző oldala, TypeScriptben
+
+**Működés:**
+
+1. A kliens egy JavaScript-fájl. Projekt > *Add* > *Client-Side Library…*: a szolgáltató *jsdelivr*, a könyvtár `@microsoft/signalr@10.0.11`, a *Choose specific files* alatt csak a `dist/browser/signalr.min.js` kell, a célhely `wwwroot/lib/signalr`. A Visual Studio a választást a `libman.json` fájlba írja, ez is menjen a repóba.
+2. A fordító nem ismeri ezt a könyvtárat. A `Scripts/signalr.d.ts` leírja azt a néhány dolgot, amelyet használunk. A `.d.ts` csak típus, JavaScript nem lesz belőle:
+
+   ```typescript
+   // Csak az, amit a SignalR kliensből használunk.
+   declare module "*/signalr.min.js";
+
+   declare namespace signalR {
+       interface RetryContext {
+           readonly previousRetryCount: number;
+       }
+
+       interface IRetryPolicy {
+           nextRetryDelayInMilliseconds(context: RetryContext): number | null;
+       }
+
+       class HubConnection {
+           start(): Promise<void>;
+           invoke<T>(method: string, ...args: unknown[]): Promise<T>;
+           on(method: string, handler: (...args: any[]) => void): void;
+           onreconnecting(callback: () => void): void;
+           onreconnected(callback: () => void): void;
+       }
+
+       class HubConnectionBuilder {
+           withUrl(url: string): this;
+           withAutomaticReconnect(policy: IRetryPolicy): this;
+           build(): HubConnection;
+       }
+   }
+   ```
+
+3. A `Scripts/live.ts` a kapcsolat közös része:
+
+   ```typescript
+   // Nem modul, de az import is lefuttatja: utána a signalR globális névként él.
+   import "/lib/signalr/dist/browser/signalr.min.js";
+
+   export function createConnection(url: string): signalR.HubConnection {
+       return new signalR.HubConnectionBuilder()
+           .withUrl(url)
+           .withAutomaticReconnect({
+               nextRetryDelayInMilliseconds: context => getDelay(context.previousRetryCount)
+           })
+           .build();
+   }
+
+   // Addig próbálja, amíg nem sikerül. Az onConnected minden csatlakozás után lefut,
+   // az elsőnél és a megszakadás utániaknál is.
+   export async function start(
+       connection: signalR.HubConnection, onConnected: () => Promise<void>): Promise<void> {
+       connection.onreconnected(onConnected);
+       // Az automatikus újracsatlakozás csak az első siker után él.
+       for (let attempt = 0; ; attempt++) {
+           try {
+               await connection.start();
+               break;
+           } catch {
+               await new Promise(resolve => setTimeout(resolve, getDelay(attempt)));
+           }
+       }
+       await onConnected();
+   }
+
+   // 1, 2, 4 … legfeljebb 30 másodperc, és egy kis véletlen: a szerver
+   // újraindítása után ne egyszerre jöjjön vissza minden nyitott oldal.
+   function getDelay(attempt: number): number {
+       return Math.min(30, 2 ** attempt) * 1000 * (0.5 + Math.random() / 2);
+   }
+   ```
+
+4. A `Details.cshtml`-ben a szám saját elemet kap, mellé egy rejtett figyelmeztetés kerül:
+
+   ```html
+   <span id="freeSeats" data-workshop-id="@workshop.Id" aria-live="polite">@Model.FreeSeats</span>
+   <span id="liveStatus" class="text-muted" hidden>(most nem frissül magától)</span>
+   ```
+
+   Az `aria-live` miatt a képernyőolvasó is felolvassa a változást.
+5. A `Scripts/workshop-live.ts`, amelyet az oldal `Scripts` szakasza tölt be:
+
+   ```typescript
+   const connection = createConnection("/hubs/seats");
+   connection.on("SeatsChanged", show);
+   connection.onreconnecting(() => { status.hidden = false; });
+
+   await start(connection, async () => {
+       const seats = await connection.invoke<number | null>("Watch", workshopId);
+       if (seats !== null) {
+           show(seats);
+       }
+       status.hidden = true;
+   });
+   ```
+
+   A `show` kiírja a számot, az űrlap mezőjének `max` értékét is átírja, és nulla helynél letiltja a gombot. Ha az oldal betelt foglalkozással nyílt meg, és közben felszabadul egy hely, egy addig rejtett sor jelenik meg: „Felszabadult egy hely!”. A szerver ettől függetlenül ugyanúgy ellenőriz, ahogy a 10. fejezet óta mindig.
+
+> **Figyeld meg: újracsatlakozáskor újra fel kell iratkozni.** A visszatérő böngésző a szerver szemében **új** kapcsolat, és nem tagja semelyik csoportnak. Aki csak a `withAutomaticReconnect`-et írja be, annak az oldala zöld, a kapcsolat él, és soha többé nem frissül semmi. Ezért van az `onConnected` a kétféle csatlakozás közös helyén. A `Watch` pedig nemcsak feliratkozik, hanem a mostani állást is visszaadja, így az is helyrejön, ami a szakadás alatt változott.
+
+---
+
+## 22.3 Mikor és mit küldjünk?
+
+A jelentkezés a `BookingService`-ben születik, tehát onnan kell szólni. A szolgáltatás viszont eddig semmit sem tudott a webről, és ez így jó: a tesztjei böngésző és kapcsolat nélkül futnak.
+
+**Működés:**
+
+1. A `Services` mappában csak egy felület van, a szolgáltatás szavaival (`ILiveUpdates.cs`):
+
+   ```csharp
+   // A nyitott oldalak értesítése. Csak kényelem: ha elmarad,
+   // az oldal újratöltése akkor is a valódi állapotot mutatja.
+   public interface ILiveUpdates
+   {
+       Task SeatsChangedAsync(int workshopId, int freeSeats);
+       Task BookingArrivedAsync(BookingNotice notice);
+   }
+   ```
+
+2. A `Live/LiveUpdates.cs` valósítja meg. Hubon kívülről az `IHubContext` küld:
+
+   ```csharp
+   public async Task SeatsChangedAsync(int workshopId, int freeSeats)
+   {
+       await TrySendAsync(() => seatsHub.Clients
+           .Group(SeatsHub.GroupOf(workshopId)).SeatsChanged(freeSeats));
+   }
+   ```
+
+   ```csharp
+   // A jelentkezés már megvan: egy elmaradt értesítés miatt ne legyen hibaoldal.
+   private async Task TrySendAsync(Func<Task> send)
+   {
+       try
+       {
+           await send();
+       }
+       catch (Exception exception)
+       {
+           logger.LogWarning(exception, "Az élő értesítés nem ment ki");
+       }
+   }
+   ```
+
+3. A `BookAsync` és a `CancelAsync` a siker **után** hívja, a `WorkshopService.UpdateAsync` is, mert a férőhely is változhat:
+
+   ```csharp
+   // Mindig a teljes számot küldjük, nem a különbséget: egy elveszett
+   // vagy kétszer megjött üzenet így nem rontja el a többit.
+   private async Task SendSeatsAsync(int workshopId)
+   {
+       if (await CountFreeSeatsAsync(workshopId) is int freeSeats)
+       {
+           await live.SeatsChangedAsync(workshopId, freeSeats);
+       }
+   }
+   ```
+
+**Ellenőrizd:**
+
+| Mit csinálsz? | Mi az elvárt eredmény? |
+|---|---|
+| Két ablak ugyanazon a foglalkozáson, az egyikben jelentkezel | a másikban csökken a szám, kattintás nélkül |
+| Másik foglalkozás ablaka | nem változik |
+| Lemondod | a szám visszanő |
+| F12, *Network*, *Socket* | egy `ws://…/hubs/seats` kapcsolat, a *Messages* fülön látod az üzeneteket |
+
+> **Figyeld meg: levél vagy értesítés?** A 20.3-ban a levél az adatbázisba került, mert nem veszhet el. Az élő értesítés elveszhet: aki nincs az oldalon, annak nem is szól, és az újratöltés mindent pótol. A SignalR üzenete **legfeljebb egyszer** érkezik meg, senki nem őrzi meg. Amit a felhasználónak mindenképp meg kell tudnia, az ne csak itt menjen ki.
+
+---
+
+## 22.4 Értesítés a munkatársaknak
+
+**Cél:** ha valaki jelentkezik, minden bejelentkezett munkatárs képernyőjének sarkában megjelenik, bármelyik oldalon jár.
+
+**Működés:**
+
+1. Ebben már név is van, ezért külön hub kell, zárral. A szerver küld, a böngésző nem hív semmit, így az osztály üres:
+
+   ```csharp
+   // Név van az üzenetben, ezért csak munkatárs csatlakozhat.
+   [Authorize(Roles = RoleNames.Staff)]
+   public class StaffHub : Hub<IStaffClient>
+   {
+   }
+   ```
+
+   ```csharp
+   app.MapHub<StaffHub>("/hubs/staff");
+   ```
+
+2. Az üzenet a `BookingNotice` rekord: a foglalkozás azonosítója és címe, a jelentkező neve, a létszám. A `LiveUpdates` mindenkinek küldi, aki ezen a hubon van (`Clients.All`).
+3. A `_Layout.cshtml` csak munkatársnak tölti be a `_StaffNotices.cshtml` részleges nézetet: egy Bootstrap *toast* mintája `<template>` elemben (14.3), és a `staff-live.ts`:
+
+   ```typescript
+   const connection = createConnection("/hubs/staff");
+   connection.on("BookingArrived", (notice: BookingNotice) => {
+       const copy = template.content.cloneNode(true) as DocumentFragment;
+       // textContent: a nevet a látogató írta be, bármi lehet benne.
+       find("[data-field=fullName]", copy).textContent = notice.fullName;
+       find("[data-field=seats]", copy).textContent = String(notice.seats);
+       const link = find<HTMLAnchorElement>("[data-field=workshopTitle]", copy);
+       link.textContent = notice.workshopTitle;
+       link.href = `/workshops/details/${notice.workshopId}`;
+       find("#notices").append(copy);
+   });
+   ```
+
+**Képernyőkép:**
+
+<!-- kép: web_live -->
+![A munkatárs oldala, a jobb alsó sarokban értesítés: Kiss Anna jelentkezett: Bögre festése, 2 fő](img/web_live.png)
+
+**Ellenőrizd:** regisztrálj `<img src=x onerror=alert(1)>` névvel, és jelentkezz. A munkatárs sarkában a név betűről betűre látszik, kép és ablak nem jelenik meg.
+
+> **Figyeld meg: miért nem csoport?** Egyetlen hubbal is menne: a munkatárs belép a `staff` csoportba. Csakhogy a hub metódusait **bárki** hívhatja, aki csatlakozott, nem csak a te szkripted. Egy `JoinStaff()` metódus jogosultság nélkül azt jelenti, hogy a konzolból bárki feliratkozik a jelentkezők nevére. A külön hub zárja egy helyen van, és nem lehet kifelejteni. A `SeatsHub.Watch` ezért sem kap semmit a számon kívül: amit kiad, azt az oldal úgyis mindenkinek megmutatja.
+
+> **Figyeld meg: a jogot csak a kapcsolódáskor nézi.** Nyiss két lapot munkatársként, és az egyiken lépj ki. A másik, nyitva hagyott lap **továbbra is** megkapja a neveket, amíg be nem zárod. Ugyanígy az is, akitől közben elvették a szerepkört. A lejáró belépésre van beállítás (`CloseOnAuthenticationExpiration` a `MapHub` második paraméterében), az elvett szerepkörre nincs. Kényes adatnál ezért az üzenet csak annyi legyen: „új jelentkezés érkezett”, a részleteket pedig az oldal kérje le, ahol a jog minden alkalommal újra eldől.
+
+---
+
+## 22.5 Ami elromlik
+
+**Próbáld ki:** nyiss meg egy foglalkozást, állítsd le az alkalmazást, módosítsd az adatbázisban a férőhelyet, és indítsd újra. Az oldalon előbb megjelenik a „most nem frissül magától”, aztán magától eltűnik, és a szám már az új.
+
+Két dolog a korábbi fejezetekből is igazítást kér:
+
+1. **A lassú kérések naplója (15.1).** A WebSocket egyetlen kérés, amely addig tart, amíg a lap nyitva van. A middleware minden bezárt lapnál „Lassú kérés: 1 200 000 ms” sort írna:
+
+   ```csharp
+   // Az élő kapcsolat percekig nyitva van, attól még nem lassú.
+   bool isLive = context.GetEndpoint()?.Metadata.GetMetadata<HubMetadata>() is not null;
+   ```
+
+2. **A tartalombiztonsági szabály (19.5).** A `default-src 'self'` a saját címre menő WebSocketet is engedi, itt nem kell semmit bővíteni. Ha a hub másik gépen lenne, a `connect-src` szabályba kerülne a címe.
+
+> **Jó tudni: idegen oldal is nyithat WebSocketet.** A böngésző a `fetch` válaszát nem adja oda egy másik oldal szkriptjének, a WebSocketre viszont ez a védelem nem vonatkozik. Ami megvéd: a belépési süti `SameSite=Lax`, ezért idegen oldalról nem megy el, és a `StaffHub` `401`-et ad. Kipróbáltuk: egy másik cím alól a `SeatsHub` megnyílt, a `StaffHub` nem. Ugyanannak a domainnek egy másik aldomainje vagy portja azonban **nem számít idegennek**. Ha ott más is futtat oldalt, sorold fel az engedett címeket: `app.UseWebSockets` és `AllowedOrigins`.
+
+---
+
+## 22.6 Mennyit bír, és mi lesz két szervernél?
+
+**Mérve**, közzétett alkalmazással, egy gépen: kétezer nyitott kapcsolat 150 MB memóriát foglalt, és egy változás mind a kétezerhez 11 ezredmásodpercen belül eljutott. Egy kézművesháznak ez bőven elég. A nyitott kapcsolat nem foglal szálat, csak memóriát.
+
+Két szervernél viszont a jelentkezés az egyiken történik, a néző pedig lehet, hogy a másikhoz csatlakozott. Az `IHubContext` csak a **saját** kapcsolatait ismeri. Kipróbáltuk két példánnyal: a másik szerver oldalán a szám nem mozdult. A megoldás egy közös üzenőfal (*backplane*), amelyen a példányok továbbadják egymásnak az üzeneteket. NuGet: `Microsoft.AspNetCore.SignalR.StackExchangeRedis` (10-es főverzió):
+
+```csharp
+builder.Services.AddSignalR().AddStackExchangeRedis("localhost:6379");
+```
+
+Ezzel a másik oldalon is változott. Még egy dolog kell hozzá: a terheléselosztó ugyanazt a böngészőt mindig ugyanahhoz a példányhoz küldje (*sticky session*), mert a kapcsolat több kérésből épül fel. A felhőben mindkettőt leveszi rólad az Azure SignalR Service.
+
+> **Figyeld meg: a Redis is külső szolgáltatás.** Leállítottuk, és jelentkeztünk. A jelentkezés a `TrySendAsync` miatt sikerült, de az oldal **tíz másodpercig** töltött: a két üzenet egyenként öt másodpercig várt a kapcsolatra. Egy szervernél a küldés memóriában zajlik, ezért várhattunk rá. Redisszel már ez is a 20. fejezet háttérmunkájába való, vagy rövid időkorlát kell köré.
+
+**A tesztekben:** a `BookingService` új függősége egy hamis `ILiveUpdates`, amely csak feljegyzi, mit kapott. A hubot valódi kliens próbálja (NuGet: `Microsoft.AspNetCore.SignalR.Client`, 10-es főverzió), amely a tesztszerver memóriájába küldi a kéréseit:
+
+```csharp
+.WithUrl(new Uri(factory.Server.BaseAddress, url), options =>
+{
+    // A tesztszervernek nincs portja: a kérések memóriában mennek.
+    options.HttpMessageHandlerFactory = _ => factory.Server.CreateHandler();
+    options.Transports = HttpTransportType.LongPolling;
+```
+
+A `LiveTests` négy dolgot néz: a változás a nézőkhöz jut el, a másik foglalkozás nézőihez nem, belépés nélkül a `StaffHub` `401`, munkatársként pedig megjön a név.
+
+## Mi a hiba?
+
+**A)** A számláló mindig 1. Miért?
+
+```csharp
+public class ChatHub : Hub
+{
+    private int messageCount;
+
+    public async Task Send(string text)
+    {
+        messageCount++;
+        await Clients.All.SendAsync("Received", text, messageCount);
+    }
+}
+```
+
+**B)** Néha olyan szabad hely jelenik meg, amely az adatbázisban sosem volt. Melyik sor van rossz helyen?
+
+```csharp
+context.Bookings.Add(booking);
+await context.SaveChangesAsync();
+await live.SeatsChangedAsync(workshopId, freeSeats - seats);
+await transaction.CommitAsync();
+```
+
+**C)** A szerver újraindítása után a kapcsolat visszajön, de a szám többé nem változik. Mi maradt ki?
+
+```typescript
+await connection.start();
+await connection.invoke("Watch", workshopId);
+```
+
+**D)** Egy jelentkező a nevével átvette az irányítást a munkatárs böngészője fölött. Hogyan?
+
+```typescript
+connection.on("BookingArrived", notice => {
+    find("#notices").innerHTML += `<div class="toast show">${notice.fullName}</div>`;
+});
+```
+
+**E)** Az oktató csak a saját foglalkozásának jelentkezőit láthatja. Mit írjon be a kíváncsi látogató a böngésző konzoljába?
+
+```csharp
+[Authorize]
+public class AttendeesHub : Hub
+{
+    public Task Join(int workshopId)
+    {
+        return Groups.AddToGroupAsync(Context.ConnectionId, $"attendees-{workshopId}");
+    }
+}
+```
+
+## Gyakorló feladatok
+
+1. **A lista is éljen.** A foglalkozások listáján minden sor szabad helye frissüljön. Egy kapcsolat elég: a `Watch` kapjon egy tömböt. Mennyi azonosítót fogadj el egyszerre?
+2. **„Ennyien nézik most.”** Számold a csoport tagjait (`OnDisconnectedAsync`). Hol tárolod a számot, és mi lesz vele két szervernél?
+3. **Csak neked.** Ha megjön a fizetés (21.5), a vevő nyitott *Jelentkezéseim* oldala írja ki a „Fizetve” jelvényt. A `Clients.User(userId)` minden lapját eléri, bárhol lépett be.
+4. **Nélküle.** Oldd meg a szabad helyeket SignalR nélkül, húsz másodpercenkénti `fetch`-csel, amely háttérben lévő lapnál megáll (`visibilitychange`). Hasonlítsd össze a kód hosszát.
+5. **SSE.** A .NET 10 `TypedResults.ServerSentEvents` metódusával küldd a változásokat, a böngészőben `EventSource` fogadja. Mit veszítesz a SignalR-hez képest, és mit nyersz?
+6. **Zárd be.** Ha a munkatárs kilép, a többi lapján is szakadjon meg a kapcsolat. Tipp: `Context.Abort()`, és egy szolgáltatás, amely tudja, kinek melyik kapcsolata él.
+
+> **Interjún.** A „dolgoztál már valós idejű funkcióval?” kérdésnél a jó válasz azzal kezdődik, mikor **nem** kell. Utána három dolgot várnak: hogy az újracsatlakozás után pótolod, ami kimaradt, hogy a hub metódusát ugyanúgy véded, mint egy végpontot, és hogy tudod, miért nem elég két szervernél ugyanez a kód.
 
 ---
 
