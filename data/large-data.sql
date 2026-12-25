@@ -2,6 +2,7 @@
 -- 20 000 felhasználó, 5 000 foglalkozás, 200 000 jelentkezés.
 -- Csak külön, üres adatbázisba futtasd! A nevek kitaláltak.
 SET NOCOUNT ON;
+SET QUOTED_IDENTIFIER ON;
 
 IF (SELECT COUNT(*) FROM Workshops) > 100
 BEGIN

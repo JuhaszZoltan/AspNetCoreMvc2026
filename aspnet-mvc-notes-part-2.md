@@ -2381,12 +2381,12 @@ CONFLICT (content): Merge conflict in Migrations/ApplicationDbContextModelSnapsh
 
 A `ModelSnapshot` a modell legutóbbi állapotát őrzi, a következő `Add-Migration` ehhez hasonlít. Mindketten átírtátok. Kézzel is össze lehetne fésülni, a te migrációd viszont akkor is úgy készült, mintha a kollégáé nem létezne.
 
-**A biztos út:** a pillanatkép legyen a `main`-é, a te migrációd pedig szülessen újra.
+**A biztos út:** a saját migrációdat az összefésülés **előtt** visszaveszed, utána pedig újra elkészíted. Ha az ütközés már ott van, a `git merge --abort` visszavisz az elejére.
 
-1. Ha a migrációd a saját gépeden már lefutott, az összefésülés **előtt** lépj vissza az előzőre: `Update-Database AddBooking`. Különben az új migráció létező oszlopot próbálna hozzáadni.
-2. Összefésülés, és a `ModelSnapshot` **teljes** tartalma a `main` változata legyen. Ütközésnél a Visual Studio *Merge Editor*ában a bejövő oldal, parancssorból `git checkout --theirs …ModelSnapshot.cs`. Ha nem volt ütközés, akkor is kell: `git checkout main -- …ModelSnapshot.cs`.
-3. A saját migrációd két fájlját törlöd. A modellosztály új tulajdonsága marad.
-4. Fordítás, commit, majd `Add-Migration AddWorkshopRequiredAge`, `Update-Database`.
+1. Ha a migrációd a saját gépeden már lefutott, lépj vissza az előzőre: `Update-Database AddBooking`. Különben az új migráció létező oszlopot próbálna hozzáadni.
+2. `Remove-Migration`. A két fájl eltűnik, és a pillanatkép is visszaáll. A modellosztály új tulajdonsága marad. Commit.
+3. Összefésülés. A pillanatképet most csak a kolléga írta át, ezért nincs ütközés.
+4. `Add-Migration AddWorkshopRequiredAge`, `Update-Database`, commit.
 
 **Ellenőrizd:**
 
@@ -2396,7 +2396,7 @@ A `ModelSnapshot` a modell legutóbbi állapotát őrzi, a következő `Add-Migr
 | A migrációk sorrendje a mappában | a kollégáé előbb, a tiéd utána |
 | Üres adatbázison `Update-Database` | végigfut, mindkét oszlop megvan |
 
-> **Figyeld meg: az ütközés jó jel.** Ha a két tulajdonság neve az ábécében távol esik egymástól, a Git szó nélkül összefésüli a pillanatképet. Abban ekkor már a te oszlopod is benne van, ezért ha csak a migrációdat készíted el újra, **üres** `Up` metódust kapsz. A 2. lépés második fele erre való. Az EF Core 11 ezért a legutóbbi migráció azonosítóját is beleírja a fájlba, hogy ilyenkor mindig legyen ütközés. Addig a szabály: ha a `main`-ből migráció érkezett, és neked is van, a tiédet készítsd el újra.
+> **Figyeld meg: az ütközés jó jel.** Ha a két tulajdonság neve az ábécében távol esik egymástól, a Git szó nélkül összefésüli a pillanatképet. Minden működni látszik, de a te migrációd nem tud a kollégáéról. Ha pedig csak ekkor törlöd és készíted el újra, **üres** `Up` metódust kapsz, mert az összefésült pillanatképben már a te oszlopod is ott van. Az EF Core 11 ezért a legutóbbi migráció azonosítóját is beleírja a fájlba, hogy ilyenkor mindig legyen ütközés. Addig a szabály: ha a `main`-ből migráció érkezik, és neked is van, a tiédet előtte vedd vissza.
 
 > **Jó tudni:** a `main`-be került, másnál vagy élesben már lefutott migrációt ne töröld és ne írd át. A javítás mindig egy **új** migráció.
 
@@ -2626,7 +2626,9 @@ A teszt 120, **ugyanabban a pillanatban** született jelentkezésen lapoz végig
        .HasQueryFilter(QueryFilters.SoftDelete, w => w.DeletedAt == null);
    ```
 
-2. A törlő kódot nem írjuk át. A `Remove` marad, és egy **interceptor** (elfogó) a mentés pillanatában fordítja át. Így az is működik, amelyik törlést valaki csak jövőre írja meg:
+   A `QueryFilters` egy statikus osztály egyetlen állandóval: `public const string SoftDelete = "SoftDelete";`.
+
+2. A `Remove` hívása marad, és egy **interceptor** (elfogó) a mentés pillanatában fordítja át. Így az a törlés is jól működik, amelyet valaki csak jövőre ír meg:
 
    ```csharp
    private static void MarkDeleted(DbContext context)
@@ -2643,9 +2645,12 @@ A teszt 120, **ugyanabban a pillanatban** született jelentkezésen lapoz végig
    }
    ```
 
-   Az osztály neve `AuditInterceptor`, a `SaveChangesInterceptor` leszármazottja, és a `SavingChangesAsync` metódusa hívja ezt. A bekötése:
+   Az osztály neve `AuditInterceptor`, a `SaveChangesInterceptor` leszármazottja. Két metódust ír felül: a `SavingChangesAsync`-ot és a `SavingChanges`-t. Mindkettő kell, mert a sima `SaveChanges()` a másodikat hívja, és ha az kimarad, valóban töröl. A bekötése (az `ICurrentUser` a 17.4-ben kap szerepet):
 
    ```csharp
+   builder.Services.AddHttpContextAccessor();
+   builder.Services.AddScoped<ICurrentUser, CurrentUser>();
+   builder.Services.AddScoped<AuditInterceptor>();
    builder.Services.AddDbContext<ApplicationDbContext>((services, options) => options
        .UseSqlServer(
            builder.Configuration.GetConnectionString("DefaultConnection"))
@@ -2662,6 +2667,25 @@ A teszt 120, **ugyanabban a pillanatban** született jelentkezésen lapoz végig
 
    A `WorkshopService.RestoreAsync` a `DeletedAt`-et `null`-ra állítja. Előtte megnézi, nem vettek-e fel közben egy ugyanilyet: a törölt sor a 8.1 ismétlődés-ellenőrzésében nem látszott.
 
+4. A `DeleteAsync` tranzakciót és zárolást kap:
+
+   ```csharp
+   bool deleted = await unitOfWork.InTransactionAsync(async () =>
+   {
+       // A jelentkezés is ezt a sort zárolja: egyszerre csak az egyik fut.
+       await workshops.LockAsync(workshop.Id);
+       if (await bookings.AnyAsync(b => b.WorkshopId == workshop.Id))
+       {
+           return false;
+       }
+       workshops.Remove(workshop);
+       await unitOfWork.SaveAsync();
+       return true;
+   });
+   ```
+
+   A `LockAsync` a 10.5 `UPDLOCK`-os lekérdezése, az `InTransactionAsync` pedig az `UnitOfWork` új metódusa: megnyitja a tranzakciót, lefuttatja a kapott műveletet, és véglegesít.
+
 **Ellenőrizd:**
 
 | Mit csinálsz? | Mi az elvárt eredmény? |
@@ -2670,9 +2694,11 @@ A teszt 120, **ugyanabban a pillanatban** született jelentkezésen lapoz végig
 | *Karbantartás → Foglalkozások → Töröltek → Visszaállítás* | újra a listán van |
 | Az adatbázisban a törlés után | a sor megvan, a `DeletedAt` kitöltve |
 
+> **Figyeld meg: az adatbázis már nem véd.** Régen, ha két lépés között (van-e jelentkező? törlés) valaki jelentkezett, az idegen kulcs megállította a törlést. A megjelölés viszont `UPDATE`, abba a `Restrict` nem szól bele: a foglalkozás eltűnik, a jelentkezés pedig ott marad, és a vendég a saját listáján sem látja. Ezért kellett a 4. lépés zárolása. Ha egy védelmet kikapcsolsz az adatbázisban, a kódnak kell átvennie.
+
 > **Figyeld meg: a kiszűrt sor nem tűnt el.** Törölj egy foglalkozást, amely egyedül van a kategóriájában, majd töröld a kategóriát is. Az első változatunk `500`-as hibát adott: a `CategoryService` nem látott foglalkozást, az adatbázis idegen kulcsa viszont igen. Ezért kapott a `GetWhereAsync` egy `includeDeleted` paramétert. Ha bevezeted a törlés jelölését, minden helyet át kell nézni, ahol idegen kulcs, egyediség vagy darabszám van.
 
-> **Jó tudni:** induláskor az EF figyelmeztet, hogy a szűrt `Workshop` egy kötelező kapcsolat vége. Ha egy jelentkezés foglalkozása kiszűrődik, a jelentkezés is eltűnik a kapcsolt lekérdezésből. Nálunk ez nem fordulhat elő, mert jelentkezéssel rendelkező foglalkozást nem engedünk törölni.
+> **Jó tudni:** induláskor az EF figyelmeztet, hogy a szűrt `Workshop` egy kötelező kapcsolat vége. Ha egy jelentkezés foglalkozása kiszűrődik, a jelentkezés is eltűnik a kapcsolt lekérdezésből. Nálunk a 4. lépés óta ez nem fordulhat elő: törölt foglalkozásnak nincs jelentkezője.
 
 > **Jó tudni: a személyes adat más.** Akinek az adatait kérésére törölni kell (GDPR), annál a megjelölés nem elég. Ott valódi törlés vagy a név és az e-mail-cím felülírása kell.
 
@@ -2733,7 +2759,7 @@ A 15.4 szűrője azt jegyzi fel, hogy volt módosítás. Azt, hogy **mi** válto
 | Az ár átírása 9500-ról 9900-ra | `Price, 9500 → 9900`, a neveddel |
 | Mentés változtatás nélkül | nincs új sor |
 | Törlés, visszaállítás | két `DeletedAt` sor |
-| *Run All Tests* | 76 zöld teszt |
+| *Run All Tests* | 79 zöld teszt |
 
 > **Figyeld meg: ami megkerüli.** Az `ExecuteUpdateAsync` és az `ExecuteDeleteAsync` közvetlenül az adatbázisnak szól, a `ChangeTracker` nem tud róla. Nincs napló, nincs `DeletedAt`, és az `ExecuteDeleteAsync` **valóban töröl**. A 17.2 táblázatának huszonötször gyorsabb átárazása tehát nyom nélkül történik. Mindkettő jó eszköz, csak tudni kell, melyiknek mi az ára.
 
@@ -3130,7 +3156,7 @@ A Korong foglalkozásaihoz képek kellenek, a könyvelő pedig Excelben kéri a 
 |---|---|
 | Letöltés, megnyitás Excelben | négy oszlop, helyes ékezetek |
 | Regisztrálsz `=1+1` névvel, jelentkezel, majd letöltés | a cellában `'=1+1` szöveg, nem 2 |
-| *Run All Tests* | 95 zöld teszt |
+| *Run All Tests* | 98 zöld teszt |
 
 > **Figyeld meg: folyam és lista.** Ugyanaz a 200 000 sor kétféleképpen:
 >
