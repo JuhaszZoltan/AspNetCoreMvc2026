@@ -47,7 +47,7 @@ Licenc: [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 | 18 | Fájlok: feltöltés, tárolás, export | junior | lektorálásra vár |
 | 19 | Biztonság | medior | lektorálásra vár |
 | 20 | Háttérmunka és e-mail | medior | lektorálásra vár |
-| 21 | Külső szolgáltatások | medior | készül |
+| 21 | Külső szolgáltatások | medior | lektorálásra vár |
 | 22 | Élő oldal: SignalR | medior | készül |
 | 23 | Docker és kiadás | medior | készül |
 | 24 | Üzemeltetés | medior–senior | készül |
@@ -3852,7 +3852,7 @@ A jelentkező visszaigazolást vár, a foglalkozás előtti napon emlékeztetőt
 
 **Működés:**
 
-1. NuGet: `MailKit`. A keretrendszer saját `SmtpClient` osztályát a Microsoft új kódhoz nem ajánlja. A beállítások a 15.2 mintájára, `Mail/MailOptions.cs`:
+1. NuGet: `MailKit` (5-ös főverzió). A keretrendszer saját `SmtpClient` osztályát a Microsoft új kódhoz nem ajánlja. A beállítások a 15.2 mintájára, `Mail/MailOptions.cs`:
 
    ```csharp
    // Üresen fájlba írunk: csak fejlesztés közben szabad.
@@ -3866,10 +3866,16 @@ A jelentkező visszaigazolást vár, a foglalkozás előtti napon emlékeztetőt
 2. Az `IMailSender` egyetlen metódus, és két megvalósítása van. Az éles:
 
    ```csharp
+   // Az alapérték két perc: egy néma szerver addig fogná a sort.
+   using SmtpClient client = new() { Timeout = 15_000 };
+
    // Jelszót csak titkosított kapcsolaton küldünk.
-   SecureSocketOptions security = mail.User is null
-       ? SecureSocketOptions.Auto
-       : SecureSocketOptions.StartTls;
+   SecureSocketOptions security = mail switch
+   {
+       { User: null } => SecureSocketOptions.Auto,
+       { Port: 465 } => SecureSocketOptions.SslOnConnect,
+       _ => SecureSocketOptions.StartTls
+   };
    await client.ConnectAsync(mail.Host!, mail.Port, security, cancellationToken);
    if (mail.User is not null)
    {
@@ -3880,7 +3886,9 @@ A jelentkező visszaigazolást vár, a foglalkozás előtti napon emlékeztetőt
    await client.DisconnectAsync(quit: true, cancellationToken);
    ```
 
-   A fejlesztői (`FileMailSender`) az `App_Data/Mail` mappába ír `.eml` fájlt, amelyet bármelyik levelezőprogram megnyit.
+   A fájl elejére `using MailKit;` is kell: az 5-ös verzióban a `SendAsync(message, …)` kiterjesztő metódus, nélküle `CS1503` a fordító válasza.
+
+   A fejlesztői (`FileMailSender`) az `App_Data/Mail` mappába ír `.eml` fájlt, amelyet bármelyik levelezőprogram megnyit. **Az `App_Data/` sor kerüljön a `.gitignore`-ba**, a sablonban nincs benne. Különben a következő `git add .` a leveleket is viszi, címekkel és élő jelszócsere-hivatkozásokkal.
 3. A `Program.cs` dönt, és élesben el sem indul levelezőszerver nélkül:
 
    ```csharp
@@ -3902,6 +3910,8 @@ A jelentkező visszaigazolást vár, a foglalkozás előtti napon emlékeztetőt
 
 > **Figyeld meg: a néma kényelem.** A `Validate` nélkül az éles oldal hiba nélkül elindulna, és minden levelet egy mappába írna, amelyet senki sem néz. A fejlesztői pótlék akkor jó, ha élesben **hangosan** nem működik.
 
+> **Jó tudni: miért kerül a levél a levélszemétbe?** A fogadó szerver azt nézi, küldhet-e a te géped a feladó domainje nevében. Ezt a domain DNS-rekordjai mondják meg: az **SPF** a küldésre jogosult gépeket sorolja fel, a **DKIM** aláírást ad a levélhez, a **DMARC** azt, mi legyen a hamissal. Ezt nem a kód oldja meg, hanem a domain gazdája. Tömeges levélhez ezért használnak a cégek levélküldő szolgáltatást.
+
 > **Jó tudni:** ha az SMTP-t is ki szeretnéd próbálni, indíts helyi próbaszervert: `dotnet tool install -g Rnwood.Smtp4dev`, majd `smtp4dev`. Minden levelet elfogad, egyet sem továbbít, és egy weboldalon megmutatja őket. A `Mail:Host` ilyenkor `localhost`, a portot induláskor kiírja.
 
 ---
@@ -3914,7 +3924,12 @@ A jelentkező visszaigazolást vár, a foglalkozás előtti napon emlékeztetőt
 
 **Működés:**
 
-1. `Models/OutboxMessage.cs`: címzett, tárgy, törzs, és ami a küldéshez kell:
+1. `Models/OutboxMessage.cs`: címzett, tárgy, törzs, és ami a küldéshez kell. Az osztályon egyedi index van, a 20.4 erre épít:
+
+   ```csharp
+   [Index(nameof(UniqueKey), IsUnique = true)]
+   public class OutboxMessage
+   ```
 
    ```csharp
    // null, ha már elment: a levélben jelszócsere-hivatkozás is lehet.
@@ -4010,7 +4025,9 @@ A jelentkező visszaigazolást vár, a foglalkozás előtti napon emlékeztetőt
    {
        message.Attempts++;
        // 2, 4, 8, 16 … perc: a beteg szervert nem ostromoljuk.
-       message.NextAttemptAt = now.AddMinutes(Math.Pow(2, message.Attempts));
+       // Friss idő kell: a sikertelen próba is sokáig tarthatott.
+       message.NextAttemptAt = time.GetLocalNow().DateTime
+           .AddMinutes(Math.Pow(2, message.Attempts));
        message.LastError = exception.Message[..Math.Min(500, exception.Message.Length)];
        logger.LogWarning(exception, "A(z) {Id}. levél {Attempts}. küldése nem sikerült",
            message.Id, message.Attempts);
@@ -4063,7 +4080,7 @@ A jelentkező visszaigazolást vár, a foglalkozás előtti napon emlékeztetőt
 | Mit csinálsz? | Mi az elvárt eredmény? |
 |---|---|
 | Jelentkezés, majd legfeljebb tíz másodperc | új `.eml` az `App_Data/Mail` mappában |
-| `Mail:Host` egy nem létező szerverre | figyelmeztetés a naplóban, `Attempts` 1, a következő próba két perc múlva |
+| `Mail:Host` egy nem létező vagy néma szerverre | figyelmeztetés a naplóban, `Attempts` 1, a következő próba két perc múlva |
 | A szerver visszajön | a következő próbánál elmegy, a `Body` kiürül |
 | Leállítod az adatbázist egy percre | hiba a naplóban, az oldal utána magától folytatja |
 
@@ -4081,22 +4098,51 @@ A jelentkező visszaigazolást vár, a foglalkozás előtti napon emlékeztetőt
 
 **Működés:**
 
-1. A `ReminderWorker` negyedóránként meghívja a `ReminderService.QueueAsync` metódust. Nem időpontra vár, hanem mindig ugyanazt kérdezi: *kinek kellett volna már kapnia, és még nem kapott?*
+1. A `ReminderWorker` negyedóránként meghívja a `ReminderService.QueueAsync` metódust. A ciklusa `do`–`while`, hogy az első kör ne negyedóra múlva, hanem induláskor fusson:
 
    ```csharp
-   DateTime tomorrow = time.GetLocalNow().Date.AddDays(1);
+   using PeriodicTimer timer = new(TimeSpan.FromMinutes(15));
+   do
+   {
+       try
+       {
+           await using AsyncServiceScope scope = scopes.CreateAsyncScope();
+           int count = await scope.ServiceProvider
+               .GetRequiredService<ReminderService>().QueueAsync(stoppingToken);
+           logger.LogInformation("Új emlékeztető: {Count}", count);
+       }
+       catch (Exception exception) when (!stoppingToken.IsCancellationRequested)
+       {
+           logger.LogError(exception, "Az emlékeztetők köre megszakadt");
+       }
+   }
+   while (await timer.WaitForNextTickAsync(stoppingToken));
+   ```
+
+2. A `ReminderService` nem időpontra vár, hanem mindig ugyanazt kérdezi: *kinek kellett volna már kapnia, és még nem kapott?*
+
+   ```csharp
+   DateTime now = time.GetLocalNow().DateTime;
+   if (now.Hour < 8)
+   {
+       // Éjfélkor már „holnap” van, de ilyenkor ne csörögjön a telefon.
+       return 0;
+   }
+   DateTime tomorrow = now.Date.AddDays(1);
+   // Ha a foglalkozást átteszik, az új naphoz új emlékeztető jár.
+   string prefix = $"reminder-{tomorrow:yyyyMMdd}-";
    List<Booking> bookings = await context.Bookings
        .Include(b => b.User)
        .Include(b => b.Workshop)
        .Where(b => b.Workshop.StartsAt >= tomorrow
            && b.Workshop.StartsAt < tomorrow.AddDays(1)
-           && !context.OutboxMessages.Any(m => m.UniqueKey == "reminder-" + b.Id))
+           && !context.OutboxMessages.Any(m => m.UniqueKey == prefix + b.Id))
        .ToListAsync(cancellationToken);
    ```
 
-2. A levél a kulcsával kerül a postaládába: `uniqueKey: $"reminder-{booking.Id}"`.
+3. A levél a kulcsával kerül a postaládába: `uniqueKey: prefix + booking.Id`.
 
-**Ellenőrizd:** vegyél fel egy holnapi foglalkozást, jelentkezz rá, és indítsd újra az alkalmazást. Egy emlékeztető megy ki. Indítsd újra még kétszer: több nem.
+**Ellenőrizd:** vegyél fel egy holnapi foglalkozást, jelentkezz rá, és (reggel nyolc után) indítsd újra az alkalmazást. Egy emlékeztető megy ki. Indítsd újra még kétszer: több nem.
 
 > **Figyeld meg: kétféle „csak egyszer”.** A lekérdezés feltétele a szokásos esetet intézi: a második futás már nem talál semmit. Ha azonban két szerver **egyszerre** kérdez, mindkettő üresnek látja a postaládát, és mindkettő ír. Ekkor az egyedi index dönt: a másodiknak a mentése hibázik, a köre megszakad, és negyedóra múlva már ő sem talál semmit. A feltétel a kényelem, az index a garancia.
 
@@ -4151,6 +4197,15 @@ A jelentkező visszaigazolást vár, a foglalkozás előtti napon emlékeztetőt
        : await userManager.ResetPasswordAsync(
            user, form.Token ?? "", form.Password!);
    ```
+
+   Siker után egy sor, amely könnyen kimarad:
+
+   ```csharp
+   // Akit a rossz jelszó miatt kizártunk, az most már beléphet.
+   await userManager.SetLockoutEndDateAsync(user!, null);
+   ```
+
+   Aki új jelszót kér, az gyakran épp ötször rontotta el a régit. A `ResetPasswordAsync` a kizárást nem oldja fel, és a friss, jó jelszóra is „Túl sok hibás próbálkozás” lenne a válasz.
 
    Ismeretlen címnél ugyanaz a hiba jön, mint rossz tokennél. Az `InvalidToken` szövege a `HungarianIdentityErrors` osztályba kerül.
 
@@ -4232,7 +4287,7 @@ await context.SaveChangesAsync();
 
 ## Gyakorló feladatok
 
-1. **Cím megerősítése.** Regisztráció után küldj megerősítő levelet (`GenerateEmailConfirmationTokenAsync`), és oktató csak megerősített című felhasználó lehessen.
+1. **Cím megerősítése.** Regisztráció után küldj megerősítő levelet (`GenerateEmailConfirmationTokenAsync`), és oktató csak megerősített című felhasználó lehessen. Addig más levél ne menjen a címre: a név szabad szöveg, és aki „Nyertél! Kattints: …” névvel, más címével regisztrál, annak a szemetét a mi szerverünk küldi szét.
 2. **Beragadt levelek.** Készíts oldalt a munkatársnak a feladott levelekkel, a hiba szövegével és egy *Újra* gombbal. Mit kell a gombnak átírnia a sorban?
 3. **Lemondás.** A lemondásról is menjen levél, és ha a foglalkozás tele volt, a várólista első embere kapjon értesítést. Egy tranzakció legyen.
 4. **Azonnal.** Tíz másodperc a jelszócserénél hosszú. Egy egypéldányos `Channel<bool>` ébressze fel a munkást minden új levélnél, az óra pedig maradjon meg tartaléknak. Miért kell a tartalék?
@@ -4240,6 +4295,420 @@ await context.SaveChangesAsync();
 6. **Takarítás.** Harmadik munkásként törölje a kilencven napnál régebbi, elküldött leveleket, ezresével (`ExecuteDeleteAsync`). Miért nem egyszerre?
 
 > **Interjún.** „Hogyan küldenél visszaigazoló e-mailt rendelés után?” Ez a kérdés szintet mér. A kezdő a `SmtpClient`-et mondja, a középhaladó a háttérmunkát, a haladó azt, hogy mi történik, ha a mentés és a küldés között megáll a gép. Ha kimondod, hogy *outbox*, *legalább egyszer* és *idempotens*, és mindhármat egy mondatban meg is tudod magyarázni, túl vagy rajta.
+
+---
+
+# 21 – Külső szolgáltatások: amikor a hiba nem a te gépeden van
+
+| | |
+|---|---|
+| **Témakör** | `IHttpClientFactory`, típusos kliens; időkorlát, újrapróbálás, megszakító; `HybridCache`, érvénytelenítés címkével; webhook: aláírás, visszajátszás, idempotencia; átmeneti adatbázishiba (`EnableRetryOnFailure`) |
+| **Előfeltétel** | 15., 17. és 20. fejezet |
+| **Emlékeztető** | `<cache>`: 12.2; `HttpClient`: a [Web API-jegyzet](https://github.com/JuhaszZoltan/AspNetCoreWebApi2026) kliensoldala; idempotencia: 20.3 |
+| **Becsült idő** | 1,5 hét (kb. 7 óra) |
+
+Ritka az olyan céges alkalmazás, amely senkivel sem beszél. Árfolyam, térkép, fizetés, számlázó, futárszolgálat: mind egy másik cég szervere, amely néha lassú, néha hibázik, és ha megáll, nem kérdez meg előtte. A kérdés nem az, hogyan hívod meg, hanem hogy **mi lesz az oldaladdal, amikor nem válaszol**.
+
+**Olvasnivaló a fejezethez:** [Build resilient HTTP apps](https://learn.microsoft.com/dotnet/core/resilience/http-resilience) és [HybridCache library](https://learn.microsoft.com/aspnet/core/performance/caching/hybrid?view=aspnetcore-10.0) (Microsoft Learn, angolul).
+
+> **Elmélet: a hálózat tévhitei**
+>
+> A helyi metódushívás vagy lefut, vagy kivételt dob. A hálózati hívásnak van egy harmadik kimenetele: **nem tudod, mi történt**. Elveszhetett a kérés, elveszhetett a válasz, vagy csak lassú. Innen jön minden szabály:
+>
+> | Szabály | Miért? |
+> |---|---|
+> | mindig legyen időkorlát | a várakozó kérés szálat, kapcsolatot és türelmet foglal |
+> | csak azt próbáld újra, ami kétszer is lefuthat | a „fizess” kérés kétszer két fizetés |
+> | az újrapróbálás ritkuljon, és legyen benne véletlen | különben ezer kliens egyszerre rohan rá az éppen feléledő szerverre |
+> | ha tartósan áll, ne kérdezd | a megszakító (*circuit breaker*) egy időre kihagyja |
+> | legyen válaszod arra, hogy **nincs válasz** | tárolt adat, vagy az oldal az a része nélkül |
+
+---
+
+## 21.1 Euróár a külföldi vendégeknek
+
+**Cél:** a foglalkozás oldalán a forint mellett az euróár is látszik, a mai árfolyammal.
+
+> **Új elem: típusos kliens**
+>
+> A `new HttpClient()` kétféleképp romolhat el. Ha kérésenként csinálsz újat, minden példány saját kapcsolatot nyit, és terhelés alatt elfogynak a portok. Ha egyetlen statikus példányod van, az a régi IP-címhez ragaszkodik, miután a szolgáltatás elköltözött. Az `IHttpClientFactory` a kapcsolatokat közösen kezeli, és időnként cseréli. A **típusos kliens** pedig egy osztály, amely kész `HttpClient`-et kap a konstruktorában, így a cím és a JSON alakja egyetlen helyen van.
+
+**Működés:**
+
+1. Az új `External` mappában a válaszból csak az, ami kell:
+
+   ```csharp
+   // A szolgáltatás válaszából csak az, ami kell. A többi mezőt eldobjuk.
+   public record ExchangeRate(DateOnly Date, decimal Rate);
+   ```
+
+   ```csharp
+   public class ExchangeRateClient(HttpClient http)
+   {
+       // Egy euró ára forintban. Kivétellel jelzi, ha nem sikerült.
+       public async Task<ExchangeRate> GetEuroAsync(CancellationToken cancellationToken)
+       {
+           ExchangeRate? rate = await http.GetFromJsonAsync<ExchangeRate>(
+               "rate/eur/huf", cancellationToken);
+           // Idegen adat: a jó alakú válaszban is lehet értelmetlen szám.
+           return rate is { Rate: > 0 }
+               ? rate
+               : throw new InvalidDataException("Hibás árfolyam a válaszban.");
+       }
+   }
+   ```
+
+   Az adat a [Frankfurter](https://frankfurter.dev/) ingyenes szolgáltatásából jön, kulcs nem kell hozzá. A `https://api.frankfurter.dev/v2/rate/eur/huf` válasza ilyen: `{"date":"…","base":"EUR","quote":"HUF","rate":…}`. A cím beállítás (`External:RatesUrl`), a végén a `/` kötelező, különben a `v2` elvész belőle.
+
+2. Bejegyzés:
+
+   ```csharp
+   builder.Services
+       .AddHttpClient<ExchangeRateClient>((services, client) => client.BaseAddress =
+           services.GetRequiredService<IOptions<ExternalOptions>>().Value.RatesUrl)
+   ```
+
+3. A `WorkshopsController.Details` kiszámolja (`EuroPrice = workshop.Price / euro?.Rate`), a nézet pedig csak akkor írja ki, ha van. A köztes `ExchangeRates` osztály a következő két szakaszban készül el.
+
+**Képernyőkép:**
+
+<!-- kép: web_euro -->
+![A foglalkozás részletei, az ár mellett zárójelben az euró](img/web_euro.png)
+
+> **Jó tudni: a szerződés a másiké.** A külső cég holnap átnevezhet egy mezőt. A szükséges mezőket ezért saját rekordba olvasd, az értelmetlen értéket utasítsd el, és a te modelljeidben az ő neveik ne jelenjenek meg. Ha csere jön, egyetlen osztály változik. A neve az irodalomban *anti-corruption layer*.
+
+---
+
+## 21.2 Időkorlát, újrapróbálás, megszakító
+
+**Cél:** a látogató legfeljebb három másodpercet várjon egy dologra, amely nélkül az oldal is teljes.
+
+**Működés:** NuGet: `Microsoft.Extensions.Http.Resilience` (10-es főverzió). A kliens bejegyzésének folytatása:
+
+```csharp
+.AddStandardResilienceHandler(options =>
+{
+    // Egy látogató vár rá: egy próba egy másodperc, az egész legfeljebb három.
+    options.AttemptTimeout.Timeout = TimeSpan.FromSeconds(1);
+    options.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(3);
+    options.Retry.MaxRetryAttempts = 2;
+    options.Retry.Delay = TimeSpan.FromMilliseconds(200);
+});
+```
+
+Kívülről befelé öt réteg védi a hívást. A háttérben a **Polly** könyvtár dolgozik.
+
+| Réteg | Alapérték | Nálunk |
+|---|---|---|
+| egyszerre futó kérések | 1000 | marad |
+| az egész időkorlátja | 30 s | 3 s |
+| újrapróbálás | 3-szor, 2 s-tól ritkulva, véletlennel | 2-szer, 200 ms-tól |
+| megszakító | 30 s alatt legalább 100 kérés, 10% hiba: 5 s szünet | marad |
+| egy próba időkorlátja | 10 s | 1 s |
+
+Az alapértékek két szerver beszélgetéséhez jók. Ahol ember vár, ott a harminc másodperc örökkévalóság.
+
+**Mérve**, egy próbaszerverrel, amelyet elrontottunk. Az oldal bemelegített alkalmazásban:
+
+| A külső szolgáltatás … | Első megnyitás | Kérések | Az oldalon |
+|---|---|---|---|
+| jól működik | 0,34 s | 1 | (kb. 25 €) |
+| egyszer `500`, aztán jó | 0,54 s | 2 | (kb. 25 €) |
+| mindig `500` | 0,75 s | 3 | nincs euróár, minden más megvan |
+| elfogadja a kapcsolatot, és hallgat | 3,29 s | 3 | nincs euróár, minden más megvan |
+
+A réteg nélkül az utolsó sorban száz másodperc állna: annyi a `HttpClient` alapértéke.
+
+> **Figyeld meg: mit szabad újra elküldeni?** A `GET` nem változtat semmin, akárhányszor mehet. Egy `POST /payments` viszont lehet, hogy lefutott, csak a válasza veszett el, és a beépített réteg azt is újraküldi. Ilyen kliensnél ez a sor kell: `options.Retry.DisableForUnsafeHttpMethods();`. A jobb szolgáltatók *idempotency key* fejlécet fogadnak: ugyanazzal a kulccsal másodszor nem fizettetnek, hanem az első választ adják vissza. A 20.4 egyedi kulcsa ugyanez a gondolat, a másik oldalról.
+
+---
+
+## 21.3 Gyorsítótár: ne kérdezd meg kétszer
+
+**Cél:** az árfolyamot óránként egyszer kérdezzük le, akárhány látogató van. Ha nem sikerült, egy percig nem próbáljuk újra.
+
+> **Új elem: `HybridCache`**
+>
+> Kétszintű gyorsítótár. Az első szint a folyamat memóriája, a második, ha van, egy közös szerver (Redis), amelyet több példány is lát. A hívás mindig ugyanaz: „add ide ezt a kulcsot, és ha nincs, így állítsd elő”. Ha ugyanazt egyszerre harmincan kérik, **egyetlen** előállítás fut, a többi megvárja. Ez a *stampede* elleni védelem, amelyet kézzel írva a legtöbben kifelejtenek.
+
+**Működés:** NuGet: `Microsoft.Extensions.Caching.Hybrid`, a `Program.cs`-ben `builder.Services.AddHybridCache();`. A hívó az `External/ExchangeRates.cs`:
+
+```csharp
+// null, ha most nem érhető el: az oldal euróár nélkül is teljes.
+public async Task<ExchangeRate?> GetEuroAsync()
+{
+    try
+    {
+        return await cache.GetOrCreateAsync<ExchangeRate?>(CacheKey,
+            async token => await client.GetEuroAsync(token), forSuccess);
+    }
+    catch (Exception exception)
+    {
+        logger.LogWarning(exception, "Nincs euróárfolyam, egy percig nem kérdezzük");
+        await cache.SetAsync<ExchangeRate?>(CacheKey, null, forFailure);
+        return null;
+    }
+}
+```
+
+A **hibát is eltároljuk**, csak rövidebb időre. Enélkül a néma szolgáltatás mellett minden egyes látogató végigvárná a három másodpercet. A 21.2 megszakítója ezt nem oldja meg: az csak harminc másodpercenként száz kérés fölött lép működésbe, és ennyi forgalma egy kis oldalnak nincs.
+
+**Ellenőrizd:**
+
+| Mit csinálsz? | Mi az elvárt eredmény? |
+|---|---|
+| Kétszer megnyitod ugyanazt a foglalkozást | az első 0,34 s, a második 0,03 s |
+| Harminc egyidejű kérés üres gyorsítótárral | egyetlen kérés megy ki |
+| `External:RatesUrl` egy nem létező címre | figyelmeztetés a naplóban, az oldal euróár nélkül jön |
+
+> **Jó tudni: a leggyorsabb külső hívás.** Ha egy órában egyszer valakinek mégis várnia kell, az is sok lehet. A 20. fejezet munkása óránként előre lekérdezhetné az árfolyamot, és a látogató **soha** nem várna. Ha az adat előre tudható, ez a jobb megoldás. A gyorsítótár annak való, amit előre nem tudsz: melyik terméket nézi meg valaki legközelebb.
+
+---
+
+## 21.4 Érvénytelenítés: a menü azonnal kövesse a változást
+
+A 12.2-ben a kategóriamenü egy `<cache>` elembe került. Az ára az volt, hogy az új foglalkozás legfeljebb egy perc múlva jelent meg benne. A munkatárs ilyenkor azt hiszi, nem sikerült a mentés, és felveszi még egyszer.
+
+**Cél:** a menü a gyorsítótárból jöjjön, de mentés után azonnal friss legyen.
+
+**Működés:**
+
+1. A `_Layout.cshtml`-ből kikerül a `<cache>` elem, marad a `<vc:category-menu></vc:category-menu>`. A tárolás a nézetkomponensbe költözik, és **címkét** kap:
+
+   ```csharp
+   List<CategoryListItem> categories = await cache.GetOrCreateAsync(
+       "category-menu", async _ => await LoadAsync(), forMinute,
+       tags: [CacheTags.Workshops]);
+   ```
+
+2. Aki ment, a címkét érvényteleníti, és nem kell tudnia, mi minden készült belőle. Minden mentés az `UnitOfWork`-ön megy át, ezért egyetlen hely elég:
+
+   ```csharp
+   await context.SaveChangesAsync();
+   // Tranzakcióban még nem: a véglegesítésig mások a régi adatot látják.
+   if (context.Database.CurrentTransaction is null)
+   {
+       await cache.RemoveByTagAsync(CacheTags.Workshops);
+   }
+   ```
+
+3. A tranzakciós ágban a véglegesítés **után** jön ugyanez:
+
+   ```csharp
+   TResult result = await context.InTransactionAsync(action);
+   await cache.RemoveByTagAsync(CacheTags.Workshops);
+   return result;
+   ```
+
+**Ellenőrizd:** nézd meg a menüt, vegyél fel egy foglalkozást az *Üveg* kategóriába, és a következő oldalon már ott van. Törléskor azonnal eltűnik.
+
+> **Figyeld meg: a sorrend.** Ha a tranzakció vége előtt ürítesz, egy másik látogató épp a kettő között érkezhet: üresen találja a gyorsítótárat, kiolvassa a **régi** adatot (az újat még nem láthatja), és eltárolja. Utána véglegesítesz, és a régi adat egy percig ott marad. Előbb a véglegesítés, aztán az ürítés.
+
+> **Jó tudni: két szervernél.** A `RemoveByTagAsync` a saját memóriát azonnal, a másik szerverét viszont nem üríti. Ott a lejárat segít, ezért maradt meg az egy perc. Amíg egy gépről megy az oldal, ez nem kérdés. Utána vagy vállalod, vagy olyan könyvtár kell, amely értesíti a többit (például a FusionCache).
+
+> **Jó tudni: mit tegyél gyorsítótárba?** Amit sokan, sokszor, ugyanúgy kérnek, és ritkán változik. A szabad helyek számát ne: ott a régi adat hibás döntést okoz. Ami személyes, azt csak olyan kulccsal, amelyben a felhasználó azonosítója is benne van. És előbb mérj: ha a lekérdezés két ezredmásodperc, a gyorsítótár csak egy újabb hely, ahol az adat elavulhat.
+
+---
+
+## 21.5 Webhook: most ők hívnak minket
+
+**Cél:** a fizetési szolgáltató jelzi, hogy egy jelentkezést kifizettek, és a *Jelentkezéseim* oldalon megjelenik a „Fizetve”.
+
+> **Elmélet: miért nem hiszünk a böngészőnek?**
+>
+> Fizetés után a szolgáltató a vevőt visszairányítja hozzánk: `/payment/success?booking=12`. Ezt a címet azonban bárki beírhatja. És a vevő gyakran nem jön vissza: bezárja az ablakot, lemerül a telefonja, pedig fizetett. Ezért a szolgáltató **szervere** is szól a mi szerverünknek. Ez a **webhook**: egy `POST`, amelyet mi fogadunk. A visszairányítás csak udvariasság, a könyvelés alapja a webhook.
+>
+> A végpontunk nyilvános, három kérdésre kell válaszolnia:
+>
+> | Kérdés | Válasz |
+> |---|---|
+> | Tényleg ő küldte? | HMAC-aláírás egy közös titokkal, a **teljes** törzsre |
+> | Most küldte, vagy valaki lehallgatta, és újra elküldi? | időbélyeg az aláírásban, öt perces ablak |
+> | Hányadszor küldi? | akárhányszor; csak az első számít |
+
+A fizetés **indítása** szolgáltatónként más (SimplePay, Barion, Stripe), és szerződés kell hozzá. A visszajelzés fogadása mindenhol ugyanez, csak a fejlécek neve tér el, ezért ezt írjuk meg.
+
+**Működés:**
+
+1. A `Booking` új oszlopa a `PaidAt` (`DateTime?`). `Add-Migration AddPayment`, `Update-Database`.
+2. Az aláírás ellenőrzése (`External/WebhookSignature.cs`):
+
+   ```csharp
+   public static string Create(string secret, long timestamp, string body)
+   {
+       byte[] hash = HMACSHA256.HashData(Encoding.UTF8.GetBytes(secret),
+           Encoding.UTF8.GetBytes($"{timestamp}.{body}"));
+       return Convert.ToHexStringLower(hash);
+   }
+   ```
+
+   ```csharp
+   // A régi, lehallgatott kérést se lehessen újra elküldeni.
+   double age = Math.Abs(now.ToUnixTimeSeconds() - (double)seconds);
+   if (age > maxAge.TotalSeconds)
+   {
+       return false;
+   }
+   // Állandó idejű összehasonlítás: a válaszidő nem árulja el, hány betű jó.
+   return CryptographicOperations.FixedTimeEquals(
+       Encoding.UTF8.GetBytes(Create(secret, seconds, body)),
+       Encoding.UTF8.GetBytes(signature));
+   ```
+
+3. A végpont (`Controllers/Api/PaymentWebhookController.cs`). Nem böngésző hívja, süti nincs, ezért antiforgery token sem lehet:
+
+   ```csharp
+   [ApiController]
+   [Route("webhooks/payments")]
+   [IgnoreAntiforgeryToken]
+   ```
+
+   ```csharp
+   // Az aláírás a nyers szövegre szól, ezért nem modellkötéssel olvassuk.
+   using StreamReader reader = new(Request.Body);
+   string body = await reader.ReadToEndAsync();
+   ```
+
+   Rossz aláírásra `401`. Jó aláírás után a JSON feldolgozása, végül **mindig** `200`, az ismeretlen eseményre is: más válaszra a szolgáltató napokig újra küldené.
+4. A könyvelés egyetlen utasítás a `BookingService`-ben:
+
+   ```csharp
+   int changed = await context.Bookings
+       .Where(b => b.Id == bookingId && b.PaidAt == null
+           && b.Seats * b.Workshop.Price == amount)
+       .ExecuteUpdateAsync(set => set.SetProperty(b => b.PaidAt, paidAt));
+   ```
+
+   A `PaidAt == null` teszi idempotenssé. Az összeget is ellenőrizzük: aki a fizetés indításakor átírta az árat egy forintra, attól valódi aláírású, de hibás értesítés jön.
+5. A `CancelAsync` feltételébe is bekerül a `b.PaidAt == null`. Kifizetett jelentkezést nem lehet egy gombbal lemondani, mert ahhoz pénzt is vissza kell adni. A gomb eltűnik, de ez kevés (19.1): a kérést is vissza kell utasítani.
+6. A titok a *User Secrets*-be: `"External": { "PaymentSecret": "proba-titok" }`.
+
+**Kipróbálás:** a szolgáltatót egy tízsoros program játssza el, a megoldás gyökerében: `tools/send-payment.cs`. A .NET 10 óta egyetlen `.cs` fájl is futtatható, projekt nélkül:
+
+```text
+dotnet run tools/send-payment.cs 1 19000
+```
+
+**Képernyőkép:**
+
+<!-- kép: web_paid -->
+![A Jelentkezéseim oldal: a kifizetett sorban Fizetve jelvény, a másikban Lemondom gomb](img/web_paid.png)
+
+**Ellenőrizd:**
+
+| Mit csinálsz? | Mi az elvárt eredmény? |
+|---|---|
+| Küldés jó összeggel | `200`, a sorban „Fizetve” |
+| Még egyszer ugyanaz | `200`, a fizetés ideje nem változik |
+| Rossz összeg | `200`, de a naplóban „Nem könyvelt fizetés” |
+| Átírod a programban a titkot | `401` |
+
+> **Figyeld meg: miért a nyers szöveg?** Csábító a törzset modellkötéssel beolvasni, aztán visszaírni JSON-ba, és arra számolni az aláírást. Más lesz a szóköz, a mezők sorrendje, a szám alakja, és a jó aláírás is hibásnak látszik. Az aláírás mindig arra a bájtsorra szól, amely a vonalon jött.
+
+> **Jó tudni:** a szolgáltató a te gépedet nem éri el, hiszen a `localhost` mindenkinek a sajátja. Fejlesztéshez a Visual Studio *Dev Tunnels* funkciója ad ideiglenes nyilvános címet. Hosszú feldolgozást a webhookban ne végezz: a legtöbb szolgáltató néhány másodperc után hibának veszi. Mentsd el az eseményt, válaszolj, és a többit végezze a háttérmunkás.
+
+---
+
+## 21.6 Az adatbázis is külső szolgáltatás
+
+Amíg az adatbázis ugyanazon a gépen van, ritkán szakad meg a kapcsolat. A felhőben a karbantartás és az átterhelés miatt hetente előfordul néhány másodperces kiesés. Az ilyen **átmeneti** hibára elég az újrapróbálás.
+
+**Működés:**
+
+1. A `Program.cs`-ben:
+
+   ```csharp
+   sql => sql.EnableRetryOnFailure(maxRetryCount: 3,
+       maxRetryDelay: TimeSpan.FromSeconds(2), errorNumbersToAdd: null))
+   ```
+
+2. Ezzel a 10. fejezet jelentkezése elszáll: *The configured execution strategy … does not support user-initiated transactions*. Érthető: ha a harmadik utasításnál szakad meg a kapcsolat, az EF nem tudja, hogy az első kettő is veszett el vele. Meg kell mutatnod neki, **mi az egység**, amelyet elölről kell kezdeni (`Data/TransactionExtensions.cs`):
+
+   ```csharp
+   public static async Task<TResult> InTransactionAsync<TResult>(
+       this ApplicationDbContext context, Func<Task<TResult>> action)
+   {
+       int round = 0;
+       IExecutionStrategy strategy = context.Database.CreateExecutionStrategy();
+       return await strategy.ExecuteAsync(async () =>
+       {
+           if (round++ > 0)
+           {
+               // Ami az előző körből itt maradt, másodszor is bekerülne.
+               context.ChangeTracker.Clear();
+           }
+           await using IDbContextTransaction transaction =
+               await context.Database.BeginTransactionAsync();
+           TResult result = await action();
+           await transaction.CommitAsync();
+           return result;
+       });
+   }
+   ```
+
+3. Mindhárom tranzakciónk erre vált: `BookingService.BookAsync`, `OutboxSender.SendNextAsync` és az `UnitOfWork.InTransactionAsync`. A belsejük egy `Try…` metódusba kerül, a `BeginTransactionAsync` és a `CommitAsync` kikerül belőlük.
+4. A `WorkshopService.DeleteAsync` a tranzakción **belül** tölti be a törlendő foglalkozást (`Workshop? current = await workshops.FindAsync(workshop.Id);`), mert újrakezdéskor a kívülről kapott példány már nem érvényes.
+
+**Ellenőrizd:** a `RetryTests` a beszúrás pillanatában egyszer eldobja a kapcsolatot. A jelentkezés így is sikerül, és egy jelentkezés meg egy levél lesz belőle. Vedd ki a `ChangeTracker.Clear()` sort: a teszt piros.
+
+> **Figyeld meg: az ára a folyamként olvasásnál van.** Újrapróbálás mellett az EF az eredményt előbb a memóriába gyűjti, hiszen a félig kiadott választ nem tudná elölről kezdeni. A 18.3 CSV-exportjánál 34 000 sor így 6 MB, az első sor pedig nem 0,22, hanem 0,32 másodperc után jön. Ennyinél nem gond, egymillió sornál már az. A megoldás a 17.2 lapozása: ezresével olvasol, kulcs szerint, és minden lap külön, rövid lekérdezés.
+
+> **Figyeld meg: a bizonytalan véglegesítés.** Ha a kapcsolat a `COMMIT` elküldése és a válasz között szakad meg, a jelentkezés **megvan**, de mi nem tudjuk. Az újrakezdés ilyenkor azt találja, hogy a látogató már jelentkezett, és ezt írja ki neki. Kellemetlen, de nem lesz két jelentkezés, mert az egyedi index és az ellenőrzés megvédi. Ismét az idempotencia: nem azt kell elérni, hogy ne legyen ismétlés, hanem hogy ne ártson.
+
+## Mi a hiba?
+
+**A)** Terhelés alatt percek után `SocketException` jön, pedig minden kérés sikeres. Mi fogy el?
+
+```csharp
+public async Task<string> GetAsync(string url)
+{
+    using HttpClient http = new();
+    return await http.GetStringAsync(url);
+}
+```
+
+**B)** A vevőt kétszer terhelték meg. Melyik két sor együtt okozta?
+
+```csharp
+builder.Services.AddHttpClient<PaymentClient>().AddStandardResilienceHandler();
+```
+
+```csharp
+await http.PostAsJsonAsync("payments", new { bookingId, amount });
+```
+
+**C)** Belépés után mindenki ugyanannak az embernek a jelentkezéseit látja. Mi hiányzik?
+
+```csharp
+return await cache.GetOrCreateAsync("my-bookings",
+    async _ => await bookingService.GetByUserAsync(userId));
+```
+
+**D)** Az aláírás ellenőrzése minden valódi kérést elutasít. Miért?
+
+```csharp
+public IActionResult Receive([FromBody] PaymentEvent payment)
+{
+    string body = JsonSerializer.Serialize(payment);
+```
+
+**E)** A fizetés után a böngésző ide érkezik. Miért ne itt könyveld el?
+
+```csharp
+// GET: /payment/success?bookingId=12
+public async Task<IActionResult> Success(int bookingId)
+```
+
+## Gyakorló feladatok
+
+1. **Előre lekérdezve.** Egy `BackgroundService` óránként frissítse az árfolyamot, és az utolsó jó érték akkor is maradjon meg, ha a szolgáltatás napokig áll. Írd ki mellé a dátumát.
+2. **Időjárás.** A szabadtéri foglalkozáshoz írd ki az előrejelzést egy ingyenes szolgáltatásból. Döntsd el előre, mi látszik, ha nincs válasz, és írj rá tesztet hamis `HttpMessageHandler`-rel.
+3. **Mentett esemény.** Minden beérkezett webhookot ments egy táblába az azonosítójával (egyedi index), és a háttérmunkás dolgozza fel. Mit nyersz ezzel, ha a feldolgozásban hiba van?
+4. **Visszatérítés.** Kezeld a `payment.refunded` eseményt is. Mi történik, ha **előbb** érkezik meg, mint a `payment.succeeded`?
+5. **Export lapokban.** Írd át a `StreamYear` metódust úgy, hogy kulcs szerint ezresével olvas. Mérd meg a memóriát előtte és utána.
+6. **Redis.** Tedd be második szintnek (`AddStackExchangeRedisCache`), és indíts két példányt két porton. Mit lát a második, ha az elsőn mentesz? És egy perc múlva?
+
+> **Interjún.** A „volt már dolgod külső API-val?” kérdésre ne azt meséld, hogyan hívtad meg. Azt meséld, mi történt, amikor **nem** működött. Időkorlát, újrapróbálás csak ott, ahol szabad, és mit látott közben a felhasználó. A webhooknál az aláírás, az időbélyeg és a „kétszer is megjöhet” hármasa az, amit várnak.
 
 ---
 
