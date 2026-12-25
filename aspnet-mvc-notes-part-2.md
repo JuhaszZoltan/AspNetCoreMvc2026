@@ -45,7 +45,7 @@ Licenc: [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 | 16 | Csapatban dolgozni: pull request, code review, GitHub Actions | junior | lektorálásra vár |
 | 17 | SQL és EF Core mélyebben | junior–medior | lektorálásra vár |
 | 18 | Fájlok: feltöltés, tárolás, export | junior | lektorálásra vár |
-| 19 | Biztonság | medior | készül |
+| 19 | Biztonság | medior | lektorálásra vár |
 | 20 | Háttérmunka és e-mail | medior | készül |
 | 21 | Külső szolgáltatások | medior | készül |
 | 22 | Élő oldal: SignalR | medior | készül |
@@ -2977,8 +2977,8 @@ A Korong foglalkozásaihoz képek kellenek, a könyvelő pedig Excelben kéri a 
        {
            return null;
        }
-       using SKBitmap? source = SKBitmap.Decode(codec);
-       if (source is null)
+       using SKBitmap source = new(codec.Info);
+       if (codec.GetPixels(source.Info, source.GetPixels()) != SKCodecResult.Success)
        {
            return null;
        }
@@ -2988,7 +2988,7 @@ A Korong foglalkozásaihoz képek kellenek, a könyvelő pedig Excelben kéri a 
    }
    ```
 
-   Az `SKCodec.Create` a fájl elejéből felismeri a formátumot, és megmondja a méretet, **mielőtt** kibontaná. A `Draw` legfeljebb 1200 képpont szélesre kicsinyít, és elfordít. A végeredmény mindig a mi WebP-fájlunk: ami az eredetiben nem képpont volt, az elvész.
+   Az `SKCodec.Create` a fájl elejéből felismeri a formátumot, és megmondja a méretet, **mielőtt** kibontaná. A rövidebb `SKBitmap.Decode` is működne, de az a félbeszakadt fájlt is elfogadja, a hiányzó részt pedig feketén hagyja. A `Draw` legfeljebb 1200 képpontosra kicsinyít, és elfordít. A magasságot is korlátozni kell: a WebP legfeljebb 16 383 képpont magas lehet, egy hosszú képernyőkép enélkül `500`-as hibát okozna. A végeredmény mindig a mi WebP-fájlunk: ami az eredetiben nem képpont volt, az elvész.
 
 **Képernyőkép:**
 
@@ -3076,24 +3076,28 @@ A Korong foglalkozásaihoz képek kellenek, a könyvelő pedig Excelben kéri a 
 
    ```csharp
    // GET: /images/3f2c….webp
-   // Új képnek új a neve, ezért egy évig el lehet tenni.
    [Route("images/{name:regex(^[[0-9a-f]]{{32}}\\.webp$)}")]
-   [ResponseCache(Duration = 365 * 24 * 60 * 60)]
    public IActionResult Show(string name)
    {
        Stream? stream = storage.OpenRead(name);
-       return stream is null ? NotFound() : File(stream, "image/webp");
+       if (stream is null)
+       {
+           return NotFound();
+       }
+       // Új képnek új a neve, ezért egy évig el lehet tenni.
+       Response.Headers.CacheControl = "public,max-age=31536000,immutable";
+       return File(stream, "image/webp");
    }
    ```
 
-   A megkötés csak a mi nevünk alakját engedi át. (Attribútumban a szögletes és a kapcsos zárójelet duplázni kell.) A `File(…)` a folyamot is lezárja, amikor végzett.
+   A megkötés csak a mi nevünk alakját engedi át. (Attribútumban a szögletes és a kapcsos zárójelet duplázni kell.) A `File(…)` a folyamot is lezárja, amikor végzett. A kényelmes `[ResponseCache]` attribútum itt hiba lenne: a `404`-re is rákerül, és a böngésző egy évig arra emlékezne, hogy nincs ilyen kép.
 
 **Ellenőrizd:**
 
 | Mit csinálsz? | Mi az elvárt eredmény? |
 |---|---|
 | `/images/..%2f..%2fappsettings.json` | `404` |
-| F12, *Network*: a kép válaszfejléce | `Cache-Control: public,max-age=31536000` |
+| F12, *Network*: a kép válaszfejléce | `Cache-Control: public,max-age=31536000,immutable` |
 | Új kép feltöltése | új cím, a mappában egyetlen fájl |
 | Kép törlése, majd a régi címe új lapon | nálad még megjelenik (a böngésző tárából), másik böngészőben `404` |
 
@@ -3156,7 +3160,7 @@ A Korong foglalkozásaihoz képek kellenek, a könyvelő pedig Excelben kéri a 
 |---|---|
 | Letöltés, megnyitás Excelben | négy oszlop, helyes ékezetek |
 | Regisztrálsz `=1+1` névvel, jelentkezel, majd letöltés | a cellában `'=1+1` szöveg, nem 2 |
-| *Run All Tests* | 98 zöld teszt |
+| *Run All Tests* | 100 zöld teszt |
 
 > **Figyeld meg: folyam és lista.** Ugyanaz a 200 000 sor kétféleképpen:
 >
@@ -3167,7 +3171,7 @@ A Korong foglalkozásaihoz képek kellenek, a könyvelő pedig Excelben kéri a 
 >
 > Gyorsabb nem lett, de a letöltés azonnal elindul, és tíz egyidejű letöltés sem foglal 320 MB-ot. Az ára: amíg az utolsó sor ki nem ment, az adatbázis-kapcsolat foglalt. Lassú hálózaton lévő letöltőnél ez percekig tarthat.
 
-> **Figyeld meg: a hiba, amely nem lehet `500`.** Ha a tízezredik sornál elszakad az adatbázis, a `200`-as állapot és a fájl eleje már elment. A böngésző egy csonka fájlt kap, hibaoldal nélkül. Ahol a teljesség számít, a végére kerüljön egy ellenőrizhető sor (például „Összesen: 36 500”), vagy a fájl készüljön el előbb a háttérben (20. fejezet).
+> **Figyeld meg: a hiba, amely nem lehet `500`.** Ha a tízezredik sornál elszakad az adatbázis, a `200`-as állapot és a fájl eleje már elment. A szerver ilyenkor egyszerűen megszakítja a kapcsolatot, és a böngésző jobb esetben sikertelen letöltést jelez. Hibaoldal nincs, és egy másik program könnyen késznek veszi a csonka fájlt. Ahol a teljesség számít, a végére kerüljön egy ellenőrizhető sor (például „Összesen: 36 500”), vagy a fájl készüljön el előbb a háttérben (20. fejezet).
 
 > **Jó tudni: miért pontosvessző?** A CSV-ben a vessző a szabvány, a magyar Excel viszont pontosvesszőt vár, mert nálunk a vessző tizedesjel. A fájlt ezért annak készítsd, aki olvassa: embernek és Excelnek pontosvesszővel, másik programnak vesszővel és pontos tizedesjellel. Ha formázás, több munkalap vagy képlet is kell, valódi `.xlsx` készüljön, például a ClosedXML csomaggal.
 
@@ -3220,9 +3224,588 @@ public IAsyncEnumerable<BookingRow> StreamYear(int year)
 2. **Bélyegkép.** A lista kártyáin 1200 képpontos kép töltődik le 300 képpontos helyre. Mentsen a szolgáltatás egy kisebb változatot is, és a nézet az `srcset` attribútummal kínálja fel mindkettőt.
 3. **Gazdátlan fájlok.** Írj metódust, amely összeveti a mappát az adatbázissal, és kilistázza, amelyikre senki sem hivatkozik. A visszaállítható törlés (17.3) miatt mire kell figyelned?
 4. **Import.** A munkatárs CSV-ből is felvehessen foglalkozásokat. Minden sort ellenőrizz a meglévő szabályokkal, és ha bármelyik hibás, egy se kerüljön be. A hibákat sorszámmal írd ki.
-5. **Másik tár.** Készíts egy `MemoryFileStorage` osztályt a tesztekhez, és cseréld le vele a mappás változatot a `WorkshopWebFactory`-ban. Mit nyer vele a teszt, és mit nem fog ellenőrizni?
+5. **Ismétlés képpel.** A 16.4 gombjával készült másolatnak nincs képe. Miért rossz megoldás az `ImageName` egyszerű átmásolása? (Mi történik, ha az egyiken kicserélik a képet?) Készítsd el jól.
+6. **Másik tár.** Készíts egy `MemoryFileStorage` osztályt a tesztekhez, és cseréld le vele a mappás változatot a `WorkshopWebFactory`-ban. Mit nyer vele a teszt, és mit nem fog ellenőrizni?
 
 > **Interjún.** A fájlfeltöltés jó kérdés, mert egyszerre szól biztonságról, teljesítményről és tervezésről. A jó válasz a gyanúval kezdődik (név, típus, méret, tartalom), utána jön a hely (miért nem a `wwwroot`, miért nem az adatbázis), végül a két szerver esete: ott derül ki, miért használnak a cégek objektumtárat.
+
+---
+
+# 19 – Biztonság: ki mit tehet, és mi tartja távol a támadót
+
+| | |
+|---|---|
+| **Témakör** | jogosultság az adat alapján (`IAuthorizationService`), IDOR; kizárás és sebességkorlát; kétlépcsős belépés (TOTP); külső belépés (OAuth 2.0, OpenID Connect); biztonsági fejlécek és CSP; OWASP Top 10 |
+| **Előfeltétel** | 9., 14. és 15. fejezet |
+| **Emlékeztető** | szerepkörök: 9.3; antiforgery: 4. fejezet; saját middleware: 15.1 |
+| **Becsült idő** | 1,5 hét (kb. 7 óra) |
+
+A Korongban eddig két szint volt: aki belépett, és aki munkatárs. A valóságban az oktató a **saját** foglalkozását átírhatná, a másét nem, és ezt egyik szerepkör sem fejezi ki. A fejezet innen indul, aztán végigmegy azon, amit egy átvilágításnál elsőként kérnek számon.
+
+**Olvasnivaló a fejezethez:** [Resource-based authorization](https://learn.microsoft.com/aspnet/core/security/authorization/resourcebased?view=aspnetcore-10.0) (Microsoft Learn) és [OWASP Top 10:2025](https://owasp.org/Top10/2025/) (angolul).
+
+> **Elmélet: a jogosultság három szintje**
+>
+> A hitelesítés (*authentication*) azt mondja meg, **ki** vagy, a jogosultság (*authorization*) azt, **mit** tehetsz. Az utóbbi három helyen romolhat el:
+>
+> | Szint | A kérdés | Mi válaszol? | Ha kimarad |
+> |---|---|---|---|
+> | művelet | módosíthat-e egyáltalán? | `[Authorize]`, szerepkör, policy | bárki eléri az admin oldalt |
+> | adat | módosíthatja-e **ezt**? | `IAuthorizationService` a betöltött objektummal | a `3`-at `4`-re írva a másét éred el |
+> | mező | írhatja-e **ezt a mezőt**? | külön view model vagy DTO | egy beküldött plusz mezővel átírja az árat |
+>
+> A középsőt felejtik el a legtöbben, mert az oldal „működik”. A neve **IDOR** (*insecure direct object reference*), és az OWASP listáján a hozzáférési hibák vezetik a sort. A harmadik a túlküldés (*over-posting*), ezért nem entitást kötünk az űrlaphoz.
+
+---
+
+## 19.1 Csak a sajátját
+
+**Cél:** egy foglalkozásnak lehet oktatója. Ő a saját foglalkozását módosíthatja, másét nem. A munkatárs továbbra is mindegyiket.
+
+**Oldalak:** `/admin/instructors/edit/3`, `/workshops/edit/3`
+
+**Új elem:** `AuthorizationHandler<TRequirement, TResource>`, `IAuthorizationService`, `Forbid()`.
+
+**Működés:**
+
+1. A `Workshop` új kapcsolata, utána `Add-Migration AddWorkshopInstructor` és `Update-Database`:
+
+   ```csharp
+   // Aki tartja: a saját foglalkozását módosíthatja. null, ha még nincs meg.
+   public string? InstructorId { get; set; }
+   public AppUser? Instructor { get; set; }
+   ```
+
+   A repository `FindAsync` metódusában az `Instructor` is kap egy `Include`-ot, mert a részletek oldala kiírja a nevét.
+
+2. Az oktatót a munkatárs adja meg egy külön, egymezős oldalon (`Areas/Admin/Controllers/InstructorsController.cs`), e-mail-cím alapján. **Miért nem a foglalkozás űrlapján?** Mert azt mostantól az oktató is kitöltheti. Ha a mező ott lenne, odaajándékozhatná a foglalkozást valakinek, vagy magának vehetné.
+
+3. A szabály két apró osztály az `Authorization` mappában. A követelmény csak egy név, a döntés a kezelőben van:
+
+   ```csharp
+   // Munkatárs bármelyiket, oktató csak a sajátját.
+   public class WorkshopEditorRequirement : IAuthorizationRequirement;
+   ```
+
+   ```csharp
+   public class WorkshopEditorHandler
+       : AuthorizationHandler<WorkshopEditorRequirement, Workshop>
+   {
+       protected override Task HandleRequirementAsync(AuthorizationHandlerContext context,
+           WorkshopEditorRequirement requirement, Workshop workshop)
+       {
+           string? userId = context.User.FindFirstValue(ClaimTypes.NameIdentifier);
+           bool isOwn = userId is not null && workshop.InstructorId == userId;
+           if (isOwn || context.User.IsInRole(RoleNames.Staff))
+           {
+               context.Succeed(requirement);
+           }
+           return Task.CompletedTask;
+       }
+   }
+   ```
+
+   A `userId is not null` nem díszítés: a névtelen látogató azonosítója `null`, és az oktató nélküli foglalkozásé is az. A `null == null` igaz, a gomb mindenkinek megjelenne.
+
+4. Bejegyzés a `Program.cs`-ben, a szabály neve pedig állandó (`Policies.EditWorkshop`):
+
+   ```csharp
+   builder.Services.AddSingleton<IAuthorizationHandler, WorkshopEditorHandler>();
+   builder.Services.AddAuthorizationBuilder()
+       .AddPolicy(Policies.EditWorkshop,
+           policy => policy.AddRequirements(new WorkshopEditorRequirement()));
+   ```
+
+5. A `WorkshopsController` két `Edit` metódusán a szerepkör helyére sima `[Authorize]` kerül. Az attribútum a metódus **előtt** fut, akkor még nincs betöltve a foglalkozás, ezért az adatról nem dönthet:
+
+   ```csharp
+   // Itt már kell a foglalkozás is, ezért nem elég az attribútum.
+   private async Task<bool> CanEditAsync(Workshop workshop)
+   {
+       AuthorizationResult result = await authorization.AuthorizeAsync(
+           User, workshop, Policies.EditWorkshop);
+       return result.Succeeded;
+   }
+   ```
+
+   **Mindkét** `Edit`-ben, a `404` vizsgálata után:
+
+   ```csharp
+   if (!await CanEditAsync(workshop))
+   {
+       return Forbid();
+   }
+   ```
+
+6. A részletek oldalának view modelje kap egy `CanEdit` tulajdonságot, a *Módosítás* gomb pedig ettől függ, nem a szerepkörtől. Ugyanaz a szabály dönt a gombról és a kérésről, így nem csúszhatnak szét.
+
+**Képernyőkép:**
+
+<!-- kép: web_instructor -->
+![Az oktató a saját foglalkozásánál látja a Módosítás gombot, a munkatársi gombokat nem](img/web_instructor.png)
+
+**Ellenőrizd:**
+
+| Mit csinálsz? | Mi az elvárt eredmény? |
+|---|---|
+| Munkatársként oktatónak adod meg egy látogató címét | „Az oktató: Kiss Anna.” |
+| Ismeretlen címmel | „Nincs ilyen felhasználó.” |
+| Az oktató megnyitja a saját foglalkozását | van *Módosítás* gomb, az oldal megnyílik |
+| Az oktató átírja a címsorban a számot | átirányítás a „Nincs jogosultságod” oldalra |
+
+> **Figyeld meg: a gomb elrejtése nem védelem.** Vedd ki a `POST`-os `Edit`-ből a vizsgálatot, és minden kézi próba továbbra is jó lesz: az idegen űrlap meg sem nyílik. Az oktató viszont a **saját** űrlapjának a címét átírja a böngésző fejlesztői eszközében, és elküldi a másikra. A teszt pontosan ezt teszi:
+>
+> ```csharp
+> HttpResponseMessage response = await WorkshopWebFactory.PostFormAsync(
+>     instructor, $"/workshops/edit/{own}", $"/workshops/edit/{other}",
+>     new() { ["Title"] = "Átírva" });
+>
+> AssertDenied(response);
+> ```
+>
+> A nyolc biztonsági tesztből ilyenkor ez az egy lesz piros.
+
+> **Jó tudni: 403 vagy 404?** A `Forbid()` elárulja, hogy a kért elem létezik. A foglalkozásoknál ez nem titok, mindenki látja őket. Más adatánál (jelentkezés, számla) a `404` a jobb, mert különben végigpróbálgatva kiderül, melyik szám létezik. A 10. fejezet `CancelAsync` metódusa ezért keres eleve a felhasználó azonosítójával együtt: amelyik nem az övé, az számára nincs is.
+
+---
+
+## 19.2 Próbálgatás ellen: kizárás és sebességkorlát
+
+**Cél:** a jelszavakat se egy fiókon, se sok fiókon ne lehessen gépi tempóban próbálgatni.
+
+**Új elem:** `AddRateLimiter`, `[EnableRateLimiting]`, `429 Too Many Requests`.
+
+A kizárás (*lockout*) a 9. fejezet óta működik: öt rossz jelszó után öt percig a jó sem jó. Ez **egy fiókot** véd. A támadó viszont fordítva csinálja: egy gyakori jelszót próbál végig tízezer címen, és minden fiókon csak egyszer hibázik (*password spraying*), vagy máshol kiszivárgott párokat tölt be (*credential stuffing*). Ezt a kérések száma árulja el.
+
+**Működés:**
+
+1. A korlát a `SiteOptions`-be kerül, mert a tesztek mind egy címről jönnek, és nekik nagyobb kell:
+
+   ```csharp
+   // Egy címről ennyi belépési kísérlet percenként.
+   [Range(1, 10_000)]
+   public int LoginsPerMinute { get; set; } = 10;
+   ```
+
+2. A `Program.cs`-ben a szabály. Minden IP-cím külön számlálót kap:
+
+   ```csharp
+   builder.Services.AddRateLimiter(options =>
+   {
+       options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+       options.AddPolicy(RateLimits.Login, context =>
+       {
+           SiteOptions site = context.RequestServices
+               .GetRequiredService<IOptionsSnapshot<SiteOptions>>().Value;
+           return RateLimitPartition.GetFixedWindowLimiter(
+               context.Connection.RemoteIpAddress?.ToString() ?? "",
+               _ => new FixedWindowRateLimiterOptions
+               {
+                   PermitLimit = site.LoginsPerMinute,
+                   Window = TimeSpan.FromMinutes(1)
+               });
+       });
+   });
+   ```
+
+3. A láncban az útválasztás után, hogy tudja, melyik action jön:
+
+   ```csharp
+   app.UseRouting();
+   app.UseRateLimiter();
+   ```
+
+4. Az `AccountController` három `POST`-ja kapja meg: `Login`, `Register`, és a következő szakasz `LoginCode` metódusa.
+
+   ```csharp
+   [HttpPost]
+   [EnableRateLimiting(RateLimits.Login)]
+   ```
+
+5. A 15. fejezet hibaoldala egy új sort kap, a többit a `UseStatusCodePagesWithReExecute` elintézi:
+
+   ```csharp
+   429 => ("Túl sok próbálkozás", "Várj egy percet, és próbáld újra."),
+   ```
+
+**Ellenőrizd:** küldj el tizenegyszer egy rossz jelszót egy percen belül. A tizenegyedikre a „Túl sok próbálkozás” oldal jön, `429`-cel. A foglalkozások listája közben ugyanúgy megy.
+
+> **Figyeld meg: ki az az egy cím?** Egy iskola vagy cég mögött száz ember osztozhat egy IP-címen, a korlát tehát nem lehet túl szoros. Ha pedig az alkalmazás fordított proxy vagy terheléselosztó mögött fut, a `RemoteIpAddress` **mindig a proxyé**, és egyetlen támadó mindenki elől elveszi a belépést. A megoldás a 23. fejezetben jön (`UseForwardedHeaders`). A számláló ezenkívül a memóriában él: két szervernél mindkettő külön számol.
+
+> **Jó tudni:** a keretrendszer négy számolási módot ad: rögzített ablak, csúszó ablak, vödör (*token bucket*) és egyidejűség. A rögzített ablak a legegyszerűbb, a hibája pedig, hogy a határán kétszer annyi fér át: tíz kérés az egyik ablak utolsó másodpercében, tíz a következő elsőjében. Belépésnél ez belefér. Egy fizetős API-nál, ahol a kérés pénzbe kerül, a csúszó ablak vagy a vödör való.
+
+---
+
+## 19.3 Kétlépcsős belépés
+
+**Cél:** aki bekapcsolja, annál a jelszó után a telefonja hatjegyű kódja is kell. Ha elveszett a telefon, egy tartalék kóddal is be lehessen lépni.
+
+**Oldalak:** `/twofactor`, `/account/logincode`
+
+> **Elmélet: honnan tudja a telefon a kódot?**
+>
+> Sehonnan nem kapja, **kiszámolja**. Bekapcsoláskor a szerver kitalál egy titkos kulcsot, és egy QR-kódban átadja. Onnantól mindkét fél ugyanazt a képletet számolja: a kulcs és a „hányadik harminc másodpercnél tartunk” sorszám HMAC-lenyomatából hat számjegyet. Ez a **TOTP** (RFC 6238). A telefonnak ezért internet sem kell, csak pontos óra.
+>
+> | Második lépés | Mi ellen véd? | A gyengéje |
+> |---|---|---|
+> | SMS-kód | kiszivárgott jelszó | a telefonszám átvihető másik SIM-re |
+> | TOTP | kiszivárgott jelszó, SIM-csere | egy hamis belépőoldal a kódot is elkéri, és azonnal felhasználja |
+> | passkey (WebAuthn) | az adathalászat is | az elveszett eszközökre gondolni kell |
+>
+> A passkey a webcímhez kötött kulcspár: a hamis oldalon a böngésző elő sem veszi. A .NET 10 Identity már támogatja (`PasskeySignInAsync`), új projektben ezt is érdemes megnézni. A TOTP-t minden cég ismeri, ezért ezt építjük meg.
+
+**Működés:**
+
+1. Az Identity a kulcsok és kódok kezelését már tudja, csak be kell jegyezni a kódellenőrzőket. NuGet: `QRCoder`, a QR-kód rajzolásához.
+
+   ```csharp
+   .AddEntityFrameworkStores<ApplicationDbContext>()
+   .AddDefaultTokenProviders()
+   ```
+
+2. Az új `TwoFactorController` kezdőlapja előveszi vagy elkészíti a kulcsot, és egy szabványos címet tesz a QR-kódba:
+
+   ```csharp
+   private static string CreateQrCode(AppUser user, string key)
+   {
+       string email = Uri.EscapeDataString(user.Email!);
+       string address = $"otpauth://totp/Korong:{email}?secret={key}&issuer=Korong";
+       using QRCodeGenerator generator = new();
+       using QRCodeData data =
+           generator.CreateQrCode(address, QRCodeGenerator.ECCLevel.Q);
+       byte[] image = new PngByteQRCode(data).GetGraphic(5);
+       return $"data:image/png;base64,{Convert.ToBase64String(image)}";
+   }
+   ```
+
+   A képet a szerver rajzolja, és az oldalba ágyazva küldi. Sok mintakód egy külső QR-szolgáltatás címébe írja a kulcsot: azzal a titkot rögtön egy idegennek adnád.
+
+3. A bekapcsolás **csak helyes kód után** történik meg. Aki rosszul olvasta be, különben kizárná magát:
+
+   ```csharp
+   bool isValid = form.Code is not null
+       && await userManager.VerifyTwoFactorTokenAsync(user,
+           TokenOptions.DefaultAuthenticatorProvider, Clean(form.Code));
+   ```
+
+   Ha jó, akkor `SetTwoFactorEnabledAsync(user, true)`, és tíz tartalék kód:
+
+   ```csharp
+   IEnumerable<string>? codes =
+       await userManager.GenerateNewTwoFactorRecoveryCodesAsync(user, 10);
+   return View("RecoveryCodes", codes!.ToList());
+   ```
+
+   Ez a ritka eset, amikor a `POST` nem átirányít, hanem oldalt ad vissza: a kódokat csak most lehet kiírni, `TempData`-ba vagy címbe pedig titok nem való.
+
+4. A `Login` eddig két kimenetet ismert, most jön a harmadik. A jelszó jó volt, de a felhasználó **még nincs belépve**:
+
+   ```csharp
+   if (result.RequiresTwoFactor)
+   {
+       return RedirectToAction(nameof(LoginCode),
+           new { returnUrl, form.RememberMe });
+   }
+   ```
+
+   Hogy ki tart a második lépésnél, azt egy rövid életű, titkosított süti őrzi, nem a cím.
+
+5. A `LoginCode` `POST`-ja előbb az alkalmazás kódjaként, aztán tartalék kódként próbálja:
+
+   ```csharp
+   SignInResult result = await signInManager.TwoFactorAuthenticatorSignInAsync(
+       TwoFactorController.Clean(form.Code!), form.RememberMe,
+       rememberClient: false);
+   if (result.IsLockedOut)
+   {
+       ModelState.AddModelError("", LockedOutMessage);
+       return View(form);
+   }
+   if (!result.Succeeded)
+   {
+       result = await signInManager.TwoFactorRecoveryCodeSignInAsync(
+           form.Code!.Trim());
+   }
+   ```
+
+   A rossz kód ugyanazt a hibaszámlálót növeli, mint a rossz jelszó. Egymillió lehetőség kevés lenne, ha szabadon lehetne próbálgatni.
+
+**Képernyőképek:**
+
+<!-- kép: web_twofactor -->
+![A bekapcsolás oldala a kézzel is beírható kulccsal, a QR-kóddal és a kódmezővel](img/web_twofactor.png)
+
+<!-- kép: web_logincode -->
+![A belépés második lépése: a fejléc szerint a látogató még nincs belépve](img/web_logincode.png)
+
+**Ellenőrizd:**
+
+| Mit csinálsz? | Mi az elvárt eredmény? |
+|---|---|
+| Bekapcsolás rossz kóddal | „Nem jó kód. Pontosan jár a telefonod órája?”, nem kapcsol be |
+| Jó kóddal | tíz tartalék kód |
+| Kilépés, belépés jelszóval | a második lépés oldala; a `/bookings` még a belépésre küld |
+| Az alkalmazás kódja | belépve, a kért oldalon |
+| Egy tartalék kód kétszer | először jó, másodszor „Nem jó kód.” |
+| Öt rossz kód | „Túl sok hibás próbálkozás.” |
+
+> **Figyeld meg: a tesztben telefon is van.** A `SecurityTests` `CreateCode` metódusa tizenöt sorban kiszámolja ugyanazt, amit a hitelesítő alkalmazás. Olvasd végig: a TOTP egy HMAC-ból, egy sorszámból és egy maradékos osztásból áll, nincs benne semmi titkos. Titok csak a kulcs, ezért nem kerülhet naplóba, képernyőképre vagy hibajegybe.
+
+---
+
+## 19.4 Belépés külső fiókkal
+
+**Cél:** aki szeretné, Google-fiókkal lépjen be, új jelszó nélkül.
+
+> **Elmélet: OAuth 2.0 és OpenID Connect**
+>
+> Az **OAuth 2.0** arról szól, hogy egy alkalmazás a te nevedben **elérhessen** valamit (naptár, fájlok), anélkül hogy a jelszavadat megkapná. Az **OpenID Connect** erre épül, és azt is megmondja, **ki vagy**. A folyamat (*authorization code flow*) négy lépés:
+>
+> 1. A mi oldalunk átirányít a szolgáltatóhoz, a mi azonosítónkkal és egy véletlen `state` értékkel.
+> 2. A felhasználó **ott** lép be, a jelszavát mi sosem látjuk.
+> 3. A szolgáltató visszairányít hozzánk egy egyszer használható kóddal. A `state`-et összevetjük a sütiben őrzöttel, hogy idegen ne indíthassa el a folyamatot helyettünk.
+> 4. A **szerverünk** a kódot a titkos kulcsával együtt beváltja, és megkapja a felhasználó azonosítóját, nevét, címét.
+>
+> A céges világban ugyanez a menet, csak a szolgáltató a cég saját rendszere (Microsoft Entra ID, Keycloak). Ott `AddOpenIdConnect` a neve, a többi lépés azonos.
+
+**Működés:**
+
+1. A [Google Cloud Console](https://console.cloud.google.com/)-ban hozz létre egy OAuth-klienst *Web application* típussal. Az engedélyezett visszatérési cím `https://localhost:7170/signin-google` (a port a te projektedé). A kapott két érték a *User Secrets*-be kerül:
+
+   ```json
+   "Google": {
+     "ClientId": "…",
+     "ClientSecret": "…"
+   }
+   ```
+
+2. NuGet: `Microsoft.AspNetCore.Authentication.Google` (10.0.x). A bejegyzés feltételes, így titkok nélkül is elindul a projekt, csak gomb nincs:
+
+   ```csharp
+   // Külső belépés: csak akkor, ha a titkok meg vannak adva.
+   IConfigurationSection google = builder.Configuration.GetSection("Google");
+   if (google["ClientId"] is string clientId)
+   {
+       builder.Services.AddAuthentication().AddGoogle(options =>
+       {
+           options.ClientId = clientId;
+           options.ClientSecret = google["ClientSecret"]!;
+           options.SignInScheme = IdentityConstants.ExternalScheme;
+           // Ha a látogató a Mégse gombot nyomja meg: enélkül 500-as hiba lenne.
+           options.Events.OnRemoteFailure = context =>
+           {
+               context.Response.Redirect("/account/externalcallback");
+               context.HandleResponse();
+               return Task.CompletedTask;
+           };
+       });
+   }
+   ```
+
+3. A `Login.cshtml` végén annyi gomb jelenik meg, ahány szolgáltató be van jegyezve:
+
+   ```cshtml
+   @foreach (AuthenticationScheme scheme in await SignInManager.GetExternalAuthenticationSchemesAsync())
+   {
+       <form asp-action="ExternalLogin" asp-route-returnUrl="@ViewData["ReturnUrl"]" class="mt-3">
+           <button type="submit" name="provider" value="@scheme.Name" class="btn btn-outline-secondary">
+               Belépés ezzel: @scheme.DisplayName
+           </button>
+       </form>
+   }
+   ```
+
+4. A gomb actionje a `Challenge` eredménnyel küld tovább:
+
+   ```csharp
+   string? callback = Url.Action(nameof(ExternalCallback), new { returnUrl });
+   AuthenticationProperties properties = signInManager
+       .ConfigureExternalAuthenticationProperties(provider, callback);
+   return Challenge(properties, provider);
+   ```
+
+5. A visszaérkezés (`ExternalCallback`) három esetet választ szét:
+
+   | Eset | Mit teszünk? |
+   |---|---|
+   | ezzel a külső fiókkal már járt itt | belépés (`ExternalLoginSignInAsync`) |
+   | új, és a címe sem ismert | új `AppUser` jelszó nélkül, `AddLoginAsync`, belépés |
+   | új, de a címével **már van** fiókunk | nem léptetjük be: „Lépj be a jelszavaddal.” |
+
+**Ellenőrizd:** a gomb a Google oldalára visz, sikeres belépés után a neved van a fejlécben. A Google oldalán a *Mégse* után a belépésnél „A külső belépés nem sikerült.” áll. A második belépés ugyanazt a fiókot találja meg: az `AspNetUserLogins` táblában egy sorod van.
+
+> **Figyeld meg: az azonos e-mail-cím nem bizonyíték.** A harmadik esetben csábító lenne automatikusan összekötni a két fiókot. Ha azonban egy szolgáltató ellenőrzés nélkül elfogad bármilyen címet, a támadó regisztrál nála a te címeddel, és belép hozzánk a te fiókodba. Fordítva is baj: a támadó nálunk regisztrál előre a te címeddel, te később a Google-lel jössz, és onnantól ketten használjátok a fiókot. Összekötni csak úgy szabad, ha a felhasználó **már belépett** a meglévő fiókjába.
+
+> **Jó tudni: hogyan teszteled a Google-t?** Sehogy, helyette válaszolsz. Az `ExternalLoginTests` a szerveroldali hívások helyére (`BackchannelHttpHandler`) egy ál-Google-t tesz, amely kiadja a tokent és az adatokat. A `state` ellenőrzése és a süti közben az igazi. A folyamat sütije `Secure`, ezért a teszt kliensének `https://localhost` a címe, `http`-vel minden visszatérés hibás lenne.
+
+---
+
+## 19.5 Biztonsági fejlécek és CSP
+
+**Cél:** ha egyszer mégis bejut egy idegen szkript az oldalba, a böngésző ne futtassa le.
+
+> **Elmélet: a védelem rétegei**
+>
+> Az **XSS** (*cross-site scripting*) az, amikor a támadó szövegéből nálad futó kód lesz: például egy foglalkozás címe `<script>…</script>`. Az első réteg a Razor, amely minden `@` kifejezést kódol. Ezt egyetlen `Html.Raw` vagy a kliensoldalon egy `innerHTML` kikapcsolja (14. fejezet).
+>
+> A **CSP** (*Content Security Policy*) a második réteg. A szerver fejlécben megmondja, honnan jöhet szkript, stílus, kép, és hová mehet űrlap. Ami nincs a listán, azt a böngésző nem tölti be. Az első réteget nem helyettesíti: az a hibát előzi meg, ez a hiba **kárát** csökkenti.
+
+**Működés:**
+
+1. `Middleware/SecurityHeadersMiddleware.cs`, a 15.1 mintájára:
+
+   ```csharp
+   public async Task InvokeAsync(HttpContext context)
+   {
+       IHeaderDictionary headers = context.Response.Headers;
+       headers.ContentSecurityPolicy = policy;
+       headers.XContentTypeOptions = "nosniff";
+       headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
+       await next(context);
+   }
+   ```
+
+   A fejlécek a `next` **elé** kerülnek: utána a válasz már elindulhatott.
+
+2. A szabályok:
+
+   ```csharp
+   List<string> rules =
+   [
+       "default-src 'self'",
+       // A Bootstrap ikonjai a css-be ágyazott képek.
+       "img-src 'self' data:",
+       "object-src 'none'",
+       "base-uri 'self'",
+       "frame-ancestors 'none'",
+       "form-action 'self' https://accounts.google.com"
+   ];
+   ```
+
+   | Szabály | Mit tilt? |
+   |---|---|
+   | `default-src 'self'` | minden idegen forrást **és** minden, a HTML-be írt szkriptet és stílust |
+   | `base-uri 'self'` | hogy egy becsempészett `<base>` elem átirányítsa a relatív címeket |
+   | `frame-ancestors 'none'` | hogy más oldal keretbe tegye a miénket, és rákattintasson (*clickjacking*) |
+   | `form-action` | hogy egy átírt űrlap máshová küldje a jelszót |
+
+   A Google címe azért kell, mert a gombunk űrlapja oda irányít át, és a Chromium az átirányítás célját is vizsgálja. Nélküle a gomb látszólag nem csinál semmit.
+
+3. Fejlesztés közben a Visual Studio frissítője másik porton kapcsolódik, ezért `Development`-ben egy sorral több:
+
+   ```csharp
+   rules.Add("connect-src 'self' ws: wss: http://localhost:*");
+   ```
+
+4. A `Program.cs`-ben a hibakezelő után, a hibaoldalak elé:
+
+   ```csharp
+   app.UseMiddleware<SecurityHeadersMiddleware>();
+   app.UseStatusCodePagesWithReExecute("/error/status/{0}");
+   ```
+
+5. Indítsd el, és a képek szétesnek. A `style="height: 10rem"` is a HTML-be írt stílus, a CSP tehát tiltja. A megoldás nem az `'unsafe-inline'`, hanem egy-egy osztály a `site.css`-ben:
+
+   ```css
+   .workshop-card-image {
+     height: 10rem;
+     object-fit: cover;
+   }
+   ```
+
+**Ellenőrizd:**
+
+| Mit csinálsz? | Mi az elvárt eredmény? |
+|---|---|
+| F12, *Network*, bármelyik kérés | mind a három fejléc ott van, a css-nél is |
+| Végigkattintod az oldalakat nyitott konzollal | nincs „violates … Content Security Policy” |
+| Ideiglenesen `<script>alert(1)</script>` a kezdőlapra | nem fut le, a konzol megmondja, miért |
+| Ugyanez `onclick="alert(1)"` egy gombon | ez sem |
+
+> **Figyeld meg: mi marad ki?** Rontsd el szándékosan az adatbázist, és nézd meg egy `/api/…` cím `500`-as válaszát éles környezetben: nincs rajta a három fejléc. A hibakezelő törli a félkész válasz fejléceit. A HTML-hibaoldal újra végigmegy a láncon, és visszakapja őket, az API JSON-válasza viszont közvetlenül megy ki. JSON-t a böngésző nem futtat, itt ezért nem baj, de jó példa: a „minden válasz” ritkán minden.
+
+> **Jó tudni: hogyan vezeted be egy meglévő oldalon?** Előbb `Content-Security-Policy-Report-Only` néven küldd ki: a böngésző ilyenkor semmit sem tilt, csak jelenti, mit tiltana. Ha elfogytak a jelentések, átnevezed. Ahol elkerülhetetlen a HTML-be írt szkript, ott kérésenként új, véletlen *nonce* engedi át azt az egyet.
+
+---
+
+## 19.6 Az egész egy lapon: OWASP Top 10
+
+Az OWASP néhány évente összegzi a webalkalmazások leggyakoribb hibáit. A 2025-ös lista a Korongra vetítve:
+
+| | Kockázat | Hol védekezünk? |
+|---|---|---|
+| A01 | hibás hozzáférés-védelem | szerepkör: 9.; saját adat: 10. és 19.1; antiforgery: 4. |
+| A02 | hibás beállítás | részletek nélküli hibaoldal: 15.; fejlécek: 19.5; HSTS: a sablonban |
+| A03 | a függőségek gyengéi | figyelmeztetés a sebezhető csomagra: 16. |
+| A04 | gyenge titkosítás | HTTPS; a jelszó lenyomatát az Identity készíti; titkok a kódon kívül |
+| A05 | befecskendezés | paraméterezett SQL: 17.; a Razor kódolása; CSP: 19.5 |
+| A06 | rossz terv | „a túljelentkezés eleve lehetetlen”: zárolás: 10.5 |
+| A07 | hibás hitelesítés | 19.2–19.4 |
+| A08 | sértetlenség | csak ellenőrzött forrásból frissítünk: 16.; aláírt webhook: 21. |
+| A09 | hiányzó napló és riasztás | munkatársi műveletek naplója: 15.; ki mit módosított: 17.; riasztás: 24. |
+| A10 | rosszul kezelt kivétel | közös hibakezelő: 15.; mindent vagy semmit tranzakció: 17. |
+
+Három szabály, amely egyik sorba sem fér be:
+
+- **Ami egyszer a Gitbe került, az kiszivárgott.** A törlő commit nem segít, az előzményekben ott marad. A kulcsot **cserélni** kell, és csak utána törölni.
+- **A hibaüzenet ne segítsen.** A „Hibás e-mail-cím vagy jelszó” nem árulja el, melyik volt rossz. A regisztráció a „már van ilyen fiók” üzenettel igen: ezt a legtöbb oldal vállalja a kényelemért, és a sebességkorlát fékezi. Ahol már a tagság is érzékeny adat, ott mindig ugyanaz a válasz, a részletek pedig e-mailben mennek.
+- **Az elfelejtett jelszó is belépés.** Bármilyen erős a kapu, ha a jelszócsere levele gyengébb nála, azon jönnek be. A levélküldéssel együtt a 20. fejezetben építjük meg.
+
+## Mi a hiba?
+
+**A)** Belépés kell hozzá, mégis bárki lemondhatja bárki jelentkezését. Mi hiányzik?
+
+```csharp
+[HttpPost]
+[Authorize]
+public async Task<IActionResult> Cancel(int id)
+{
+    Booking? booking = await context.Bookings.FindAsync(id);
+    if (booking is null)
+    {
+        return NotFound();
+    }
+    context.Bookings.Remove(booking);
+    await context.SaveChangesAsync();
+    return RedirectToAction("Index");
+}
+```
+
+**B)** A belépés után ez a sor fut. Mire használja a támadó a `https://korong.example/account/login?returnUrl=…` címet?
+
+```csharp
+return Redirect(returnUrl ?? "/");
+```
+
+**C)** A CSP bevezetése után nem működött egy `onclick`, ezért ez lett a szabály. Mi maradt a védelemből?
+
+```text
+default-src 'self'; script-src 'self' 'unsafe-inline'
+```
+
+**D)** Élesítés után tíz perccel senki sem tud belépni, mindenki `429`-et kap. A saját gépeden hibátlan volt. Mi a különbség?
+
+**E)** Miért veszélyes ez a kényelmes megoldás a külső belépésnél?
+
+```csharp
+AppUser? user = await userManager.FindByEmailAsync(email);
+if (user is not null)
+{
+    await userManager.AddLoginAsync(user, info);
+    await signInManager.SignInAsync(user, isPersistent: false);
+}
+```
+
+## Gyakorló feladatok
+
+1. **Kép is.** Az oktató a saját foglalkozásának képét is cserélhesse. Ugyanaz a policy döntsön, és írj rá tesztet a másik foglalkozással.
+2. **Munkatársnak kötelező.** Aki két lépésben lépett be, annak a sütijében ott van az `amr` claim `mfa` értékkel. Készíts policyt, amely az Admin területre csak így enged be, és írd ki, hol lehet bekapcsolni. Hogyan nem zárod ki magadat az első indításkor?
+3. **Kiléptetés mindenhonnan.** A `UpdateSecurityStampAsync` érvényteleníti az összes kiadott sütit. Tedd gombra. Mennyi idő alatt ér oda a másik böngészőhöz, és melyik beállítás szabályozza?
+4. **Jelentés.** Vezess be egy új CSP-szabályt `Report-Only` módban, és fogadd a böngésző jelentéseit egy naplózó végponttal. Mi védi a végpontot attól, hogy teleírják a naplót?
+5. **Nézd át támadóként.** Lépj be látogatóként, és írd össze az összes címet, amelyben szám van. Mindegyiknél próbáld ki a másét, `GET`-tel és `POST`-tal is. Amit találsz, arra előbb teszt készüljön, aztán javítás.
+6. **Fejléc az API hibájára is.** A `Response.OnStarting` a válasz indulásakor fut, a törlés után is. Írd át vele a middleware-t. Miért esik szét ettől a fejlesztői hibaoldal, és mit teszel ellene?
+
+> **Interjún.** A „hogyan véded a módosító oldalt?” kérdésre a kezdő az `[Authorize]`-t mondja, a gyakorlottabb visszakérdez: szerepkör dönt, vagy az adat? Mondd ki az IDOR szót, és azt, hogy a `POST`-on is vizsgálod. Seniornál a rétegek számítanak: mi előzi meg a hibát, mi csökkenti a kárát, és honnan tudod meg, hogy megtörtént.
 
 ---
 
