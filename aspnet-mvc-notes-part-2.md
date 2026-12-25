@@ -46,7 +46,7 @@ Licenc: [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 | 17 | SQL és EF Core mélyebben | junior–medior | lektorálásra vár |
 | 18 | Fájlok: feltöltés, tárolás, export | junior | lektorálásra vár |
 | 19 | Biztonság | medior | lektorálásra vár |
-| 20 | Háttérmunka és e-mail | medior | készül |
+| 20 | Háttérmunka és e-mail | medior | lektorálásra vár |
 | 21 | Külső szolgáltatások | medior | készül |
 | 22 | Élő oldal: SignalR | medior | készül |
 | 23 | Docker és kiadás | medior | készül |
@@ -3363,7 +3363,7 @@ A Korongban eddig két szint volt: aki belépett, és aki munkatárs. A valósá
 > AssertDenied(response);
 > ```
 >
-> A nyolc biztonsági tesztből ilyenkor ez az egy lesz piros.
+> A `SecurityTests` osztályból ilyenkor ez az egy lesz piros.
 
 > **Jó tudni: 403 vagy 404?** A `Forbid()` elárulja, hogy a kért elem létezik. A foglalkozásoknál ez nem titok, mindenki látja őket. Más adatánál (jelentkezés, számla) a `404` a jobb, mert különben végigpróbálgatva kiderül, melyik szám létezik. A 10. fejezet `CancelAsync` metódusa ezért keres eleve a felhasználó azonosítójával együtt: amelyik nem az övé, az számára nincs is.
 
@@ -3478,6 +3478,16 @@ A kizárás (*lockout*) a 9. fejezet óta működik: öt rossz jelszó után öt
    }
    ```
 
+   A kulcs elkészítésénél egy apró sornak nagy a súlya:
+
+   ```csharp
+   await userManager.ResetAuthenticatorKeyAsync(user);
+   // Az új kulcs érvényteleníti a kiadott sütiket: a mostanit megújítjuk.
+   await signInManager.RefreshSignInAsync(user);
+   ```
+
+   Az Identity minden biztonsági változásnál új bélyeget (*security stamp*) ad a felhasználónak, és félóránként összeveti a sütivel. A második sor nélkül a látogató kiesne fél órával azután, hogy csak **megnyitotta** ezt az oldalt. Bekapcsolás és kikapcsolás után ugyanez a sor kell.
+
    A képet a szerver rajzolja, és az oldalba ágyazva küldi. Sok mintakód egy külső QR-szolgáltatás címébe írja a kulcsot: azzal a titkot rögtön egy idegennek adnád.
 
 3. A bekapcsolás **csak helyes kód után** történik meg. Aki rosszul olvasta be, különben kizárná magát:
@@ -3510,25 +3520,20 @@ A kizárás (*lockout*) a 9. fejezet óta működik: öt rossz jelszó után öt
 
    Hogy ki tart a második lépésnél, azt egy rövid életű, titkosított süti őrzi, nem a cím.
 
-5. A `LoginCode` `POST`-ja előbb az alkalmazás kódjaként, aztán tartalék kódként próbálja:
+5. A `LoginCode` `POST`-ja az alakjáról ismeri fel, melyik kódot kapta:
 
    ```csharp
-   SignInResult result = await signInManager.TwoFactorAuthenticatorSignInAsync(
-       TwoFactorController.Clean(form.Code!), form.RememberMe,
-       rememberClient: false);
-   if (result.IsLockedOut)
-   {
-       ModelState.AddModelError("", LockedOutMessage);
-       return View(form);
-   }
-   if (!result.Succeeded)
-   {
-       result = await signInManager.TwoFactorRecoveryCodeSignInAsync(
-           form.Code!.Trim());
-   }
+   // Az alkalmazás kódja hat számjegy, a tartalék kódban kötőjel van.
+   string code = TwoFactorController.Clean(form.Code!);
+   SignInResult result = code.Contains('-')
+       ? await signInManager.TwoFactorRecoveryCodeSignInAsync(code)
+       : await signInManager.TwoFactorAuthenticatorSignInAsync(
+           code, form.RememberMe, rememberClient: false);
    ```
 
-   A rossz kód ugyanazt a hibaszámlálót növeli, mint a rossz jelszó. Egymillió lehetőség kevés lenne, ha szabadon lehetne próbálgatni.
+   A rossz alkalmazáskód ugyanazt a hibaszámlálót növeli, mint a rossz jelszó: egymillió lehetőség kevés lenne, ha szabadon lehetne próbálgatni. A tartalék kód hosszú és véletlen, azt nem számolja. (Ha minden kódot előbb alkalmazáskódként próbálnánk, négy elütés után a **jó** tartalék kód okozná a kizárást.)
+
+> **Figyeld meg: egy kód nem csak harminc másodpercig jó.** A telefon és a szerver órája eltérhet, ezért az Identity az előző és a következő két kódot is elfogadja: egyszerre öt él. Az elhasznált kódot sem jegyzi meg, ugyanaz még egyszer beírva is jó. Aki a vállad fölött leolvassa, annak van rá egy-két perce. Ahol ez számít, ott az utoljára elfogadott sorszámot el kell tárolni, és csak nagyobbat szabad elfogadni.
 
 **Képernyőképek:**
 
@@ -3594,6 +3599,9 @@ A kizárás (*lockout*) a 9. fejezet óta működik: öt rossz jelszó után öt
            // Ha a látogató a Mégse gombot nyomja meg: enélkül 500-as hiba lenne.
            options.Events.OnRemoteFailure = context =>
            {
+               context.HttpContext.RequestServices
+                   .GetRequiredService<ILogger<Program>>()
+                   .LogWarning(context.Failure, "A külső belépés nem sikerült");
                context.Response.Redirect("/account/externalcallback");
                context.HandleResponse();
                return Task.CompletedTask;
@@ -3601,6 +3609,8 @@ A kizárás (*lockout*) a 9. fejezet óta működik: öt rossz jelszó után öt
        });
    }
    ```
+
+   A naplózás nem hagyható el. Ide fut be az elrontott `ClientSecret` is, és a látogató ugyanazt a mondatot kapja, mint a *Mégse* után: a valódi okot csak a napló őrzi.
 
 3. A `Login.cshtml` végén annyi gomb jelenik meg, ahány szolgáltató be van jegyezve:
 
@@ -3624,17 +3634,18 @@ A kizárás (*lockout*) a 9. fejezet óta működik: öt rossz jelszó után öt
    return Challenge(properties, provider);
    ```
 
-5. A visszaérkezés (`ExternalCallback`) három esetet választ szét:
+5. A visszaérkezés (`ExternalCallback`) négy esetet választ szét:
 
    | Eset | Mit teszünk? |
    |---|---|
    | ezzel a külső fiókkal már járt itt | belépés (`ExternalLoginSignInAsync`) |
+   | járt itt, és nálunk kétlépcsős belépése van | `RequiresTwoFactor`: tovább a `LoginCode` oldalra |
    | új, és a címe sem ismert | új `AppUser` jelszó nélkül, `AddLoginAsync`, belépés |
    | új, de a címével **már van** fiókunk | nem léptetjük be: „Lépj be a jelszavaddal.” |
 
 **Ellenőrizd:** a gomb a Google oldalára visz, sikeres belépés után a neved van a fejlécben. A Google oldalán a *Mégse* után a belépésnél „A külső belépés nem sikerült.” áll. A második belépés ugyanazt a fiókot találja meg: az `AspNetUserLogins` táblában egy sorod van.
 
-> **Figyeld meg: az azonos e-mail-cím nem bizonyíték.** A harmadik esetben csábító lenne automatikusan összekötni a két fiókot. Ha azonban egy szolgáltató ellenőrzés nélkül elfogad bármilyen címet, a támadó regisztrál nála a te címeddel, és belép hozzánk a te fiókodba. Fordítva is baj: a támadó nálunk regisztrál előre a te címeddel, te később a Google-lel jössz, és onnantól ketten használjátok a fiókot. Összekötni csak úgy szabad, ha a felhasználó **már belépett** a meglévő fiókjába.
+> **Figyeld meg: az azonos e-mail-cím nem bizonyíték.** Az utolsó esetben csábító lenne automatikusan összekötni a két fiókot. Ha azonban egy szolgáltató ellenőrzés nélkül elfogad bármilyen címet, a támadó regisztrál nála a te címeddel, és belép hozzánk a te fiókodba. Fordítva is baj: a támadó nálunk regisztrál előre a te címeddel, te később a Google-lel jössz, és onnantól ketten használjátok a fiókot. Összekötni csak úgy szabad, ha a felhasználó **már belépett** a meglévő fiókjába. Ugyanez igaz a 19.1-re: az oktatót cím alapján adjuk meg, és hogy a cím valóban az övé, azt egyelőre senki sem ellenőrizte (20. fejezet, 1. feladat).
 
 > **Jó tudni: hogyan teszteled a Google-t?** Sehogy, helyette válaszolsz. Az `ExternalLoginTests` a szerveroldali hívások helyére (`BackchannelHttpHandler`) egy ál-Google-t tesz, amely kiadja a tokent és az adatokat. A `state` ellenőrzése és a süti közben az igazi. A folyamat sütije `Secure`, ezért a teszt kliensének `https://localhost` a címe, `http`-vel minden visszatérés hibás lenne.
 
@@ -3748,7 +3759,7 @@ Az OWASP néhány évente összegzi a webalkalmazások leggyakoribb hibáit. A 2
 Három szabály, amely egyik sorba sem fér be:
 
 - **Ami egyszer a Gitbe került, az kiszivárgott.** A törlő commit nem segít, az előzményekben ott marad. A kulcsot **cserélni** kell, és csak utána törölni.
-- **A hibaüzenet ne segítsen.** A „Hibás e-mail-cím vagy jelszó” nem árulja el, melyik volt rossz. A regisztráció a „már van ilyen fiók” üzenettel igen: ezt a legtöbb oldal vállalja a kényelemért, és a sebességkorlát fékezi. Ahol már a tagság is érzékeny adat, ott mindig ugyanaz a válasz, a részletek pedig e-mailben mennek.
+- **A hibaüzenet ne segítsen.** A „Hibás e-mail-cím vagy jelszó” nem árulja el, melyik volt rossz. A „Túl sok hibás próbálkozás” viszont már igen, mert kizárni csak létező fiókot lehet. A regisztráció a „már van ilyen fiók” üzenettel igen: ezt a legtöbb oldal vállalja a kényelemért, és a sebességkorlát fékezi. Ahol már a tagság is érzékeny adat, ott mindig ugyanaz a válasz, a részletek pedig e-mailben mennek.
 - **Az elfelejtett jelszó is belépés.** Bármilyen erős a kapu, ha a jelszócsere levele gyengébb nála, azon jönnek be. A levélküldéssel együtt a 20. fejezetben építjük meg.
 
 ## Mi a hiba?
@@ -3799,13 +3810,436 @@ if (user is not null)
 ## Gyakorló feladatok
 
 1. **Kép is.** Az oktató a saját foglalkozásának képét is cserélhesse. Ugyanaz a policy döntsön, és írj rá tesztet a másik foglalkozással.
-2. **Munkatársnak kötelező.** Aki két lépésben lépett be, annak a sütijében ott van az `amr` claim `mfa` értékkel. Készíts policyt, amely az Admin területre csak így enged be, és írd ki, hol lehet bekapcsolni. Hogyan nem zárod ki magadat az első indításkor?
+2. **Munkatársnak kötelező.** Aki két lépésben lépett be, annak a sütijében ott van az `amr` claim `mfa` értékkel. Készíts policyt, amely az Admin területre csak így enged be, és írd ki, hol lehet bekapcsolni. Hogyan nem zárod ki magadat az első indításkor? Segítség: a claim a bélyeg félóránkénti ellenőrzésekor elvész, mert a süti az adatbázisból épül újra. Az átmentés helye a `SecurityStampValidatorOptions.OnRefreshingPrincipal`.
 3. **Kiléptetés mindenhonnan.** A `UpdateSecurityStampAsync` érvényteleníti az összes kiadott sütit. Tedd gombra. Mennyi idő alatt ér oda a másik böngészőhöz, és melyik beállítás szabályozza?
 4. **Jelentés.** Vezess be egy új CSP-szabályt `Report-Only` módban, és fogadd a böngésző jelentéseit egy naplózó végponttal. Mi védi a végpontot attól, hogy teleírják a naplót?
 5. **Nézd át támadóként.** Lépj be látogatóként, és írd össze az összes címet, amelyben szám van. Mindegyiknél próbáld ki a másét, `GET`-tel és `POST`-tal is. Amit találsz, arra előbb teszt készüljön, aztán javítás.
 6. **Fejléc az API hibájára is.** A `Response.OnStarting` a válasz indulásakor fut, a törlés után is. Írd át vele a middleware-t. Miért esik szét ettől a fejlesztői hibaoldal, és mit teszel ellene?
 
 > **Interjún.** A „hogyan véded a módosító oldalt?” kérdésre a kezdő az `[Authorize]`-t mondja, a gyakorlottabb visszakérdez: szerepkör dönt, vagy az adat? Mondd ki az IDOR szót, és azt, hogy a `POST`-on is vizsgálod. Seniornál a rétegek számítanak: mi előzi meg a hibát, mi csökkenti a kárát, és honnan tudod meg, hogy megtörtént.
+
+---
+
+# 20 – Háttérmunka és e-mail
+
+| | |
+|---|---|
+| **Témakör** | levélküldés (SMTP, MailKit); kimenő postaláda (*outbox*); `BackgroundService`, `PeriodicTimer`, hatókör a háttérben; újrapróbálás és feladás; idempotencia; időzített feladat; elfelejtett jelszó |
+| **Előfeltétel** | 10., 15. és 19. fejezet |
+| **Emlékeztető** | tranzakció és `UPDLOCK`: 10.5; beállítások típussal: 15.2; szolgáltatások élettartama: 8. fejezet |
+| **Becsült idő** | 1,5 hét (kb. 7 óra) |
+
+A jelentkező visszaigazolást vár, a foglalkozás előtti napon emlékeztetőt, és néha elfelejti a jelszavát. Mindhárom egy levél. A levél elküldése tíz sor, a nehéz rész a többi: mi történik, ha a levelezőszerver áll, ha közben újraindul a gép, vagy ha két szerver ugyanazt a levelet veszi elő.
+
+**Olvasnivaló a fejezethez:** [Background tasks with hosted services](https://learn.microsoft.com/aspnet/core/fundamentals/host/hosted-services?view=aspnetcore-10.0) (Microsoft Learn) és [Transactional outbox](https://microservices.io/patterns/data/transactional-outbox.html) (angolul).
+
+> **Elmélet: miért nem a controllerben küldöd el?**
+>
+> | Ha a kérés közben küldöd … | A következmény |
+> |---|---|
+> | a mentés **után**, és a szerver nem válaszol | a jelentkezés megvan, a látogató hibaoldalt kap, és újra megpróbálja |
+> | a mentés **előtt**, és a mentés nem sikerül | levél ment egy jelentkezésről, ami nincs |
+> | `_ = SendAsync(…)`, megvárás nélkül | a kérés végén megszűnik a hatóköre, és a hibáról senki sem értesül |
+> | minden jól megy | a látogató két másodpercig nézi a homokórát |
+>
+> Az adatbázis és a levelezőszerver két külön rendszer, közös tranzakciójuk nincs. A megoldás, hogy a kérés csak az **egyikkel** beszél: a levelet is az adatbázisba írja, ugyanabban a tranzakcióban. A küldés egy másik, ráérő folyamat dolga. Ez a **kimenő postaláda** (*transactional outbox*).
+
+---
+
+## 20.1 Levélküldés, szerver nélkül is
+
+**Cél:** egy szolgáltatás, amely levelet küld. Fejlesztés közben fájlba ír, élesben SMTP-n küld.
+
+**Működés:**
+
+1. NuGet: `MailKit`. A keretrendszer saját `SmtpClient` osztályát a Microsoft új kódhoz nem ajánlja. A beállítások a 15.2 mintájára, `Mail/MailOptions.cs`:
+
+   ```csharp
+   // Üresen fájlba írunk: csak fejlesztés közben szabad.
+   public string? Host { get; set; }
+   public int Port { get; set; } = 587;
+   public string? User { get; set; }
+   public string? Password { get; set; }
+   ```
+
+   A jelszó a *User Secrets*-be, élesben környezeti változóba kerül.
+2. Az `IMailSender` egyetlen metódus, és két megvalósítása van. Az éles:
+
+   ```csharp
+   // Jelszót csak titkosított kapcsolaton küldünk.
+   SecureSocketOptions security = mail.User is null
+       ? SecureSocketOptions.Auto
+       : SecureSocketOptions.StartTls;
+   await client.ConnectAsync(mail.Host!, mail.Port, security, cancellationToken);
+   if (mail.User is not null)
+   {
+       await client.AuthenticateAsync(
+           mail.User, mail.Password ?? "", cancellationToken);
+   }
+   await client.SendAsync(message, cancellationToken);
+   await client.DisconnectAsync(quit: true, cancellationToken);
+   ```
+
+   A fejlesztői (`FileMailSender`) az `App_Data/Mail` mappába ír `.eml` fájlt, amelyet bármelyik levelezőprogram megnyit.
+3. A `Program.cs` dönt, és élesben el sem indul levelezőszerver nélkül:
+
+   ```csharp
+   builder.Services.AddOptions<MailOptions>()
+       .BindConfiguration("Mail")
+       .ValidateDataAnnotations()
+       .Validate(mail => mail.Host is not null || builder.Environment.IsDevelopment(),
+           "Élesben meg kell adni a levelezőszervert (Mail:Host).")
+       .ValidateOnStart();
+   if (builder.Configuration["Mail:Host"] is null)
+   {
+       builder.Services.AddSingleton<IMailSender, FileMailSender>();
+   }
+   else
+   {
+       builder.Services.AddSingleton<IMailSender, SmtpMailSender>();
+   }
+   ```
+
+> **Figyeld meg: a néma kényelem.** A `Validate` nélkül az éles oldal hiba nélkül elindulna, és minden levelet egy mappába írna, amelyet senki sem néz. A fejlesztői pótlék akkor jó, ha élesben **hangosan** nem működik.
+
+> **Jó tudni:** ha az SMTP-t is ki szeretnéd próbálni, indíts helyi próbaszervert: `dotnet tool install -g Rnwood.Smtp4dev`, majd `smtp4dev`. Minden levelet elfogad, egyet sem továbbít, és egy weboldalon megmutatja őket. A `Mail:Host` ilyenkor `localhost`, a portot induláskor kiírja.
+
+---
+
+## 20.2 A kimenő postaláda
+
+**Cél:** a jelentkezés és a visszaigazoló levele együtt kerüljön az adatbázisba, vagy egyik se.
+
+**Új elem:** szűrt index, egyedi kulcs mint idempotencia.
+
+**Működés:**
+
+1. `Models/OutboxMessage.cs`: címzett, tárgy, törzs, és ami a küldéshez kell:
+
+   ```csharp
+   // null, ha már elment: a levélben jelszócsere-hivatkozás is lehet.
+   public string? Body { get; set; }
+
+   // Amiből csak egy lehet (például emlékeztető), annak a neve.
+   [MaxLength(100)]
+   public string? UniqueKey { get; set; }
+
+   public DateTime CreatedAt { get; set; }
+   public DateTime NextAttemptAt { get; set; }
+   public DateTime? SentAt { get; set; }
+   public int Attempts { get; set; }
+   ```
+
+2. Az `ApplicationDbContext`-ben szűrt index. A tábla nőni fog, a várakozó levelek száma nem:
+
+   ```csharp
+   // Csak a várakozó levelek vannak benne, ezért mindig kicsi marad.
+   modelBuilder.Entity<OutboxMessage>()
+       .HasIndex(m => m.NextAttemptAt)
+       .HasFilter("[SentAt] IS NULL");
+   ```
+
+   `Add-Migration AddOutbox`, `Update-Database`.
+3. A `Mail/Outbox.cs` egyetlen metódusa **nem ment**, csak a contextbe tesz:
+
+   ```csharp
+   // Csak a contextbe teszi. A hívó mentésével együtt kerül az adatbázisba,
+   // vagy ha az nem sikerül, azzal együtt vész el.
+   public void Add(string recipient, string subject, string body,
+       string? uniqueKey = null)
+   ```
+
+4. A `BookingService.BookAsync`-ban a jelentkezés és a mentés közé kerül:
+
+   ```csharp
+   AppUser user = await context.Users.SingleAsync(u => u.Id == userId);
+   outbox.Add(user.Email!, $"Várunk: {workshop.Title}",
+       $"""
+       Kedves {user.FullName}!
+
+       Megkaptuk a jelentkezésedet: {workshop.Title}, {seats} fő.
+       Kezdés: {workshop.StartsAt:yyyy. MM. dd. HH:mm}.
+       """);
+   // Egy mentés, egy tranzakció: a jelentkezés és a levele együtt él vagy hal.
+   await context.SaveChangesAsync();
+   ```
+
+**Ellenőrizd:** jelentkezz egy foglalkozásra. Az oldal azonnal válaszol, az `OutboxMessages` táblában egy sor várakozik. Betelt foglalkozásnál nincs új sor.
+
+> **Jó tudni: az óra is függőség.** Az `Outbox` nem a `DateTime.Now`-t hívja, hanem a `TimeProvider`-t kapja meg, amely a .NET beépített órája (`AddSingleton(TimeProvider.System)`). A teszt így előreállíthatja az időt, és nem kell két percet várnia. Új kódban ez legyen az alap, ahol az idő **dönt** valamiről.
+
+---
+
+## 20.3 A háttérmunkás
+
+**Cél:** tíz másodpercenként elküldi, ami vár. Ha a levelezőszerver nem válaszol, később újra próbálja, egyre ritkábban, végül feladja.
+
+> **Új elem: `BackgroundService`**
+>
+> Olyan osztály, amelynek `ExecuteAsync` metódusa az alkalmazással együtt indul és áll le. Egypéldányos, ezért scoped szolgáltatást (például `DbContext`-et) **nem kaphat a konstruktorában**. Minden munkadarabhoz maga nyit hatókört az `IServiceScopeFactory`-val, ahogy a webkiszolgáló is kérésenként teszi.
+
+**Működés:**
+
+1. Egy levél elküldése (`Mail/OutboxSender.cs`). Az első kérdés, hogy kié a levél:
+
+   ```csharp
+   // UPDLOCK: a levél a tranzakció végéig a miénk.
+   // READPAST: amit másik példány fog, azt nem várjuk meg, hanem átlépjük.
+   OutboxMessage? message = await context.OutboxMessages
+       .FromSql($"""
+           SELECT TOP (1) * FROM OutboxMessages WITH (UPDLOCK, READPAST)
+           WHERE SentAt IS NULL AND Attempts < {MaxAttempts}
+               AND NextAttemptAt <= {now}
+           ORDER BY NextAttemptAt
+           """)
+       .FirstOrDefaultAsync(cancellationToken);
+   ```
+
+   Az `UPDLOCK`-ot a 10.5-ből ismered. A `READPAST` párja: a zárolt sort nem várja meg, hanem úgy tesz, mintha nem lenne ott. Ettől lesz egy táblából valódi munkasor.
+2. Utána a küldés, két lehetséges véggel:
+
+   ```csharp
+   try
+   {
+       await mailSender.SendAsync(message.Recipient, message.Subject,
+           message.Body ?? "", cancellationToken);
+       message.SentAt = now;
+       message.Body = null;
+   }
+   catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
+   {
+       message.Attempts++;
+       // 2, 4, 8, 16 … perc: a beteg szervert nem ostromoljuk.
+       message.NextAttemptAt = now.AddMinutes(Math.Pow(2, message.Attempts));
+       message.LastError = exception.Message[..Math.Min(500, exception.Message.Length)];
+       logger.LogWarning(exception, "A(z) {Id}. levél {Attempts}. küldése nem sikerült",
+           message.Id, message.Attempts);
+   }
+
+   // Leálláskor sem szakítjuk meg: a levél már elment, ezt le kell írni.
+   await context.SaveChangesAsync(CancellationToken.None);
+   await transaction.CommitAsync(CancellationToken.None);
+   ```
+
+   Nyolc próba után (kb. négy óra) feladja. A sor megmarad a hibával együtt, a munkatárs megnézheti.
+3. Az ismétlés (`Mail/OutboxWorker.cs`):
+
+   ```csharp
+   protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+   {
+       using PeriodicTimer timer = new(TimeSpan.FromSeconds(10));
+       while (await timer.WaitForNextTickAsync(stoppingToken))
+       {
+           try
+           {
+               while (await SendNextAsync(stoppingToken))
+               {
+               }
+           }
+           catch (Exception exception) when (!stoppingToken.IsCancellationRequested)
+           {
+               // Például nem elérhető az adatbázis. Tíz másodperc múlva újra.
+               logger.LogError(exception, "A levélküldő kör megszakadt");
+           }
+       }
+   }
+   ```
+
+   ```csharp
+   // Levelenként új hatókör: új context, tiszta változáskövetés.
+   private async Task<bool> SendNextAsync(CancellationToken stoppingToken)
+   {
+       await using AsyncServiceScope scope = scopes.CreateAsyncScope();
+       OutboxSender sender = scope.ServiceProvider.GetRequiredService<OutboxSender>();
+       return await sender.SendNextAsync(stoppingToken);
+   }
+   ```
+
+   A `stoppingToken` mindenhová továbbmegy. Leálláskor a keretrendszer ezen jelez, és harminc másodpercig vár. Aki nem figyel rá, azt utána félbeszakítja.
+4. Bejegyzés: `builder.Services.AddHostedService<OutboxWorker>();`
+
+**Ellenőrizd:**
+
+| Mit csinálsz? | Mi az elvárt eredmény? |
+|---|---|
+| Jelentkezés, majd legfeljebb tíz másodperc | új `.eml` az `App_Data/Mail` mappában |
+| `Mail:Host` egy nem létező szerverre | figyelmeztetés a naplóban, `Attempts` 1, a következő próba két perc múlva |
+| A szerver visszajön | a következő próbánál elmegy, a `Body` kiürül |
+| Leállítod az adatbázist egy percre | hiba a naplóban, az oldal utána magától folytatja |
+
+> **Figyeld meg: egy elkapatlan kivétel az egész oldalt leállítja.** Vedd ki a `try`–`catch`-et, és kapcsold le az adatbázist fél percre. A naplóban `Application is shutting down...` áll, és utána már a kezdőlap sem válaszol. A .NET 6 óta ez az alapviselkedés: egy némán elhalt háttérmunka rosszabb lenne. A ciklus belsejébe ezért mindig kell `catch`, és mindig kell bele naplózás.
+
+> **Figyeld meg: a levél kétszer is elmehet.** Ha a gép a küldés és a `Commit` között áll meg, a levél elment, de erről senki sem tud, és újraindulás után még egyszer elküldi. Ez nem hiba, hanem választás. Két külön rendszer között csak kettő közül lehet választani: **legfeljebb egyszer** (elveszhet) vagy **legalább egyszer** (ismétlődhet). A „pontosan egyszer” úgy áll össze, hogy a legalább egyszer mellé a **fogadó** ismeri fel az ismétlést. Az ilyen műveletet hívjuk **idempotensnek**: másodszor lefuttatva már nem változtat semmin.
+
+> **Jó tudni: tranzakció hálózati hívás körül.** A levél sorát a küldés idejére zárolva tartjuk, és ezzel egy adatbázis-kapcsolatot is. Néhány munkásnál és pár másodperces küldésnél ez rendben van. Hosszabb munkánál inkább bérletet (*lease*) használnak: egy `LockedUntil` oszlopba beírják, meddig az övék, azonnal véglegesítik, és ha a gép közben meghal, a bérlet lejár.
+
+---
+
+## 20.4 Emlékeztető a holnapi foglalkozásra
+
+**Cél:** aki holnapra jelentkezett, kapjon egy emlékeztetőt. Egyet.
+
+**Működés:**
+
+1. A `ReminderWorker` negyedóránként meghívja a `ReminderService.QueueAsync` metódust. Nem időpontra vár, hanem mindig ugyanazt kérdezi: *kinek kellett volna már kapnia, és még nem kapott?*
+
+   ```csharp
+   DateTime tomorrow = time.GetLocalNow().Date.AddDays(1);
+   List<Booking> bookings = await context.Bookings
+       .Include(b => b.User)
+       .Include(b => b.Workshop)
+       .Where(b => b.Workshop.StartsAt >= tomorrow
+           && b.Workshop.StartsAt < tomorrow.AddDays(1)
+           && !context.OutboxMessages.Any(m => m.UniqueKey == "reminder-" + b.Id))
+       .ToListAsync(cancellationToken);
+   ```
+
+2. A levél a kulcsával kerül a postaládába: `uniqueKey: $"reminder-{booking.Id}"`.
+
+**Ellenőrizd:** vegyél fel egy holnapi foglalkozást, jelentkezz rá, és indítsd újra az alkalmazást. Egy emlékeztető megy ki. Indítsd újra még kétszer: több nem.
+
+> **Figyeld meg: kétféle „csak egyszer”.** A lekérdezés feltétele a szokásos esetet intézi: a második futás már nem talál semmit. Ha azonban két szerver **egyszerre** kérdez, mindkettő üresnek látja a postaládát, és mindkettő ír. Ekkor az egyedi index dönt: a másodiknak a mentése hibázik, a köre megszakad, és negyedóra múlva már ő sem talál semmit. A feltétel a kényelem, az index a garancia.
+
+> **Jó tudni: miért nem „minden nap 18:00-kor”?** Ha a gép 17:59-kor frissül és 18:01-kor indul, az aznapi emlékeztető kimarad. Az állapotra kérdező feladatnak mindegy, mikor fut, és mindegy, hányszor. Ha mégis pontos ütemezés, kézi újraindítás és kezelőfelület kell, ne magad írd meg: a **Hangfire** és a **Quartz.NET** erre való.
+
+---
+
+## 20.5 Elfelejtett jelszó
+
+**Cél:** aki elfelejtette a jelszavát, levélben kapjon egy órán át élő, egyszer használható hivatkozást.
+
+**Oldalak:** `/password/forgot`, `/password/reset`
+
+**Működés:**
+
+1. A hivatkozás élettartama alapból egy nap, ez sok:
+
+   ```csharp
+   builder.Services.Configure<DataProtectionTokenProviderOptions>(
+       options => options.TokenLifespan = TimeSpan.FromHours(1));
+   ```
+
+2. Az új `PasswordController` kérő oldala, sebességkorláttal (19.2):
+
+   ```csharp
+   AppUser? user = await userManager.FindByEmailAsync(form.Email!);
+   if (user is not null)
+   {
+       string token = await userManager.GeneratePasswordResetTokenAsync(user);
+       string? path = Url.Action(nameof(Reset), new { email = user.Email, token });
+       outbox.Add(user.Email!, "Új jelszó a Korongban",
+           $"""
+           Kedves {user.FullName}!
+
+           Itt adhatsz meg új jelszót, egy órán belül:
+           {options.Value.BaseUrl}{path}
+
+           Ha nem te kérted, nincs teendőd, a jelszavad nem változott.
+           """);
+       await unitOfWork.SaveAsync();
+   }
+   // Ugyanaz a válasz, akár van ilyen fiók, akár nincs.
+   return RedirectToAction(nameof(Sent));
+   ```
+
+3. A `Reset` oldal a címből rejtett mezőkbe teszi a címet és a tokent, a `POST` pedig:
+
+   ```csharp
+   AppUser? user = await userManager.FindByEmailAsync(form.Email ?? "");
+   IdentityResult result = user is null
+       ? IdentityResult.Failed(userManager.ErrorDescriber.InvalidToken())
+       : await userManager.ResetPasswordAsync(
+           user, form.Token ?? "", form.Password!);
+   ```
+
+   Ismeretlen címnél ugyanaz a hiba jön, mint rossz tokennél. Az `InvalidToken` szövege a `HungarianIdentityErrors` osztályba kerül.
+
+**Képernyőkép:**
+
+<!-- kép: web_reset -->
+![Az új jelszó oldala, a levélben kapott hivatkozásról megnyitva](img/web_reset.png)
+
+**Ellenőrizd:**
+
+| Mit csinálsz? | Mi az elvárt eredmény? |
+|---|---|
+| Kérés a saját címedre | „Nézd meg a leveleidet”, tíz másodpercen belül levél |
+| Kérés egy nem létező címre | ugyanez az oldal, levél nincs |
+| A hivatkozás, új jelszó | „Az új jelszavad él, lépj be vele.” |
+| Ugyanaz a hivatkozás még egyszer | „Ez a hivatkozás lejárt, vagy már felhasználtad.” |
+
+Hogy a második próba miért hibás, az nem a mi kódunkban van: a token a biztonsági bélyegből (19.3) készül, és a jelszócsere új bélyeget ad. Ugyanez lépteti ki fél órán belül a többi eszközt is.
+
+> **Figyeld meg: honnan tudja a levél a saját címünket?** Kézenfekvő lenne a `Url.Action(…, protocol: Request.Scheme)`: teljes címet ad, beállítás nélkül. A gép nevét azonban a kérés `Host` fejlécéből veszi, és azt a **küldő írja**. A támadó az áldozat címével és `Host: gonosz.example` fejléccel kér jelszócserét. Az áldozat tőlünk kap valódi levelet, benne egy valódi tokennel, amely a támadó oldalára mutat. Egy kattintás, és a fiók az övé. Ezért jön a cím a `Site:BaseUrl` beállításból. A `Forgot_ForgedHost_IsNotInTheMail` teszt ezt őrzi.
+>
+> A másik védelem az `appsettings.json` `AllowedHosts` sora. A sablonban `*`, élesben a saját neved való oda.
+
+---
+
+## 20.6 Mikor kevés ez?
+
+| Megoldás | Mire jó? | Mi az ára? |
+|---|---|---|
+| `Channel<T>` a memóriában | gyors, elveszíthető munka (gyorsítótár melegítése) | újraindításnál elvész, ami benne volt |
+| tábla + `BackgroundService` (ez a fejezet) | levél, értesítés, percenként néhány száz tétel | lekérdezés tíz másodpercenként, saját kód |
+| Hangfire, Quartz.NET | ütemezett és hosszú feladatok, kezelőfelülettel | újabb csomag és táblák |
+| üzenetsor (RabbitMQ, Azure Service Bus) | több alkalmazás beszél egymással, nagy forgalom | újabb szerver, amelyet üzemeltetni kell |
+
+A postaláda az üzenetsor mellett is megmarad: a „mentettem, de az üzenet nem ment el” hiba ott ugyanaz.
+
+Ha a háttérmunka sok processzort eszik, a weboldalt lassítja. Ilyenkor külön programba kerül (*Worker Service* sablon), ugyanezekkel az osztályokkal. A konstruktorok nem változnak, csak a `Program.cs`.
+
+## Mi a hiba?
+
+**A)** Az alkalmazás el sem indul: *Cannot consume scoped service … from singleton*. Miért, és mi a javítás?
+
+```csharp
+public class CleanupWorker(ApplicationDbContext context) : BackgroundService
+```
+
+**B)** Minden kiadásnál fél percig áll az oldal, mert a régi példány nem akar leállni. Mit nem vesz észre a ciklus?
+
+```csharp
+protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+{
+    while (true)
+    {
+        await CleanUpAsync();
+        await Task.Delay(TimeSpan.FromSeconds(10));
+    }
+}
+```
+
+**C)** Két nap után a munkás már percekig dolgozik egy levélen, és több száz megabájtot foglal. Mi nő benne?
+
+```csharp
+await using AsyncServiceScope scope = scopes.CreateAsyncScope();
+OutboxSender sender = scope.ServiceProvider.GetRequiredService<OutboxSender>();
+while (await timer.WaitForNextTickAsync(stoppingToken))
+{
+    await sender.SendNextAsync(stoppingToken);
+}
+```
+
+**D)** Betelt foglalkozásnál is megérkezik a „Várunk!” levél. Hol a hiba a sorrendben?
+
+```csharp
+await mailSender.SendAsync(user.Email!, "Várunk!", text, default);
+await context.SaveChangesAsync();
+```
+
+**E)** A jelszócsere levele a látogató jelszavát is elküldi, „hogy meglegyen”. Sorolj fel három bajt.
+
+## Gyakorló feladatok
+
+1. **Cím megerősítése.** Regisztráció után küldj megerősítő levelet (`GenerateEmailConfirmationTokenAsync`), és oktató csak megerősített című felhasználó lehessen.
+2. **Beragadt levelek.** Készíts oldalt a munkatársnak a feladott levelekkel, a hiba szövegével és egy *Újra* gombbal. Mit kell a gombnak átírnia a sorban?
+3. **Lemondás.** A lemondásról is menjen levél, és ha a foglalkozás tele volt, a várólista első embere kapjon értesítést. Egy tranzakció legyen.
+4. **Azonnal.** Tíz másodperc a jelszócserénél hosszú. Egy egypéldányos `Channel<bool>` ébressze fel a munkást minden új levélnél, az óra pedig maradjon meg tartaléknak. Miért kell a tartalék?
+5. **HTML-levél.** A visszaigazolás legyen szép is: sima szöveg **és** HTML egy levélben (`BodyBuilder`). A foglalkozás címét a HTML-ben miért kell kódolni?
+6. **Takarítás.** Harmadik munkásként törölje a kilencven napnál régebbi, elküldött leveleket, ezresével (`ExecuteDeleteAsync`). Miért nem egyszerre?
+
+> **Interjún.** „Hogyan küldenél visszaigazoló e-mailt rendelés után?” Ez a kérdés szintet mér. A kezdő a `SmtpClient`-et mondja, a középhaladó a háttérmunkát, a haladó azt, hogy mi történik, ha a mentés és a küldés között megáll a gép. Ha kimondod, hogy *outbox*, *legalább egyszer* és *idempotens*, és mindhármat egy mondatban meg is tudod magyarázni, túl vagy rajta.
 
 ---
 
