@@ -2018,7 +2018,7 @@ Eddig egyedül dolgoztál: ami nálad lefordult, az kész volt. Egy munkahelyen 
 
 **Működés:**
 
-1. Az `.editorconfig` a formázás és a kódstílus szabálya. A Visual Studio is ebből dolgozik, amikor behúz vagy kódot generál. (*Add → New Item… → editorconfig File*, vagy kézzel.) A lényege:
+1. Az `.editorconfig` a formázás és a kódstílus szabálya. A Visual Studio is ebből dolgozik, amikor behúz vagy kódot generál. (*Add → New Item… → editorconfig File*, vagy kézzel.) Az első szakasz minden fájlra szól:
 
    ```ini
    root = true
@@ -2029,7 +2029,11 @@ Eddig egyedül dolgoztál: ami nálad lefordult, az kész volt. Egy munkahelyen 
    indent_size = 4
    insert_final_newline = true
    trim_trailing_whitespace = true
+   ```
 
+   A C#-fájloknak külön szabályai vannak:
+
+   ```ini
    [*.cs]
    # Fájl szintű névtér, using sorok felül
    csharp_style_namespace_declarations = file_scoped:warning
@@ -2754,7 +2758,7 @@ A 15.4 szűrője azt jegyzi fel, hogy volt módosítás. Azt, hogy **mi** válto
 **Képernyőkép:**
 
 <!-- kép: web_history -->
-![Egy foglalkozás adatlapja munkatársként, alul az előzményekkel: Price, 9500 → 9900](img/web_history.png)
+<p class="figure"><img class="shot" src="img/web_history.png" alt="Egy foglalkozás adatlapja munkatársként, alul az előzményekkel: Price, 9500 → 9900" width="560"></p>
 
 **Ellenőrizd:**
 
@@ -2814,7 +2818,7 @@ A havi összeg LINQ-kel is megy. A „futó összeg” és az „előző sor” 
 **Képernyőkép:**
 
 <!-- kép: web_income -->
-![Havi bevétel-kimutatás 2025-ről: jelentkezések, fő, bevétel, összesen az év elejétől, változás](img/web_income.png)
+<p class="figure"><img class="shot" src="img/web_income.png" alt="Havi bevétel-kimutatás 2025-ről: jelentkezések, fő, bevétel, összesen az év elejétől, változás" width="560"></p>
 
 **Ellenőrizd:**
 
@@ -2997,7 +3001,7 @@ A Korong foglalkozásaihoz képek kellenek, a könyvelő pedig Excelben kéri a 
 **Képernyőkép:**
 
 <!-- kép: web_image -->
-![Egy foglalkozás adatlapja a feltöltött képpel és az „A képet elmentettük” üzenettel](img/web_image.png)
+<p class="figure"><img class="shot" src="img/web_image.png" alt="Egy foglalkozás adatlapja a feltöltött képpel és az „A képet elmentettük” üzenettel" width="560"></p>
 
 **Ellenőrizd:**
 
@@ -4929,7 +4933,11 @@ A látogató megnyitja a foglalkozást, látja, hogy van még két hely, és elm
            })
            .build();
    }
+   ```
 
+   Az `onreconnected` csak a megszakadás **utáni** csatlakozást jelzi, az elsőt nekünk kell kivárni:
+
+   ```typescript
    // Addig próbálja, amíg nem sikerül. Az onConnected minden csatlakozás után lefut,
    // az elsőnél és a megszakadás utániaknál is.
    export async function start(

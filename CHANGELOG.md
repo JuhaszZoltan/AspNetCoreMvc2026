@@ -4,9 +4,13 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/) ajánlását köve
 
 ## [Kiadatlan]
 
+## [0.30] – 2026-12-25
+
+A jegyzet második része: tizennyolc új fejezet és három függelék arról, ami a munkahelyen vár. Lektorálásra vár az egész.
+
 ### Hozzáadva
 
-- **II. rész** külön fájlban, az I. rész alkalmazásának folytatása, 18 fejezet, lektorálásra vár.
+- **II. rész** külön fájlban, az I. rész alkalmazásának folytatása.
   - 13–15. fejezet: repository és unit of work; API-ra épülő nézetek TypeScripttel; middleware, szűrők, beállítások.
   - 16–18. fejezet: pull request, code review, GitHub Actions; indexek, lekérdezési tervek, nagy adatmennyiség; feltöltés, tárolás, export.
   - 19–22. fejezet: biztonság; háttérmunka és e-mail; külső szolgáltatások hibatűréssel; élő oldal SignalR-rel.
@@ -23,6 +27,7 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/) ajánlását köve
 - 7.3: a javaslatok lekérése hibás válasznál nem dob kivételt.
 - 9.1: magyar hibaüzenet az ékezetes betűt tartalmazó e-mail-címre is.
 - 3.1: a parancsok száma egyezik a táblázattal.
+- PDF: a hosszú lépések a kódblokkok között törhetnek, ezért kevesebb a félig üres oldal.
 
 ## [0.12] – 2026-12-25
 
@@ -38,5 +43,6 @@ Az első kiadás: mind a tizenkét fejezet és a függelék kész, lektorálásr
 - Függelék: a régi ASP.NET MVC és a mai megfelelői, hibaelhárítás, MySQL és MariaDB, puska.
 - `data`: a 03. fejezet két kezdőadat-fájlja, a kiadás mellől egy zipben is letölthető.
 
-[Kiadatlan]: https://github.com/JuhaszZoltan/AspNetCoreMvc2026/compare/v0.12...HEAD
+[Kiadatlan]: https://github.com/JuhaszZoltan/AspNetCoreMvc2026/compare/v0.30...HEAD
+[0.30]: https://github.com/JuhaszZoltan/AspNetCoreMvc2026/compare/v0.12...v0.30
 [0.12]: https://github.com/JuhaszZoltan/AspNetCoreMvc2026/releases/tag/v0.12

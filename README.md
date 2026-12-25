@@ -4,7 +4,7 @@ Jegyzet és feladatgyűjtemény a szerveroldali webfejlesztéshez: teljes webalk
 
 A jegyzet két részből áll. Az **I. rész** a tanórák anyaga: egy működő, tesztelt, közzétehető alkalmazás. A **II. rész** ugyanezt az alkalmazást viszi tovább oda, ahol egy munkahelyi projekt tart; annak szól, aki fejlesztőként ASP.NET-es csapathoz szeretne csatlakozni.
 
-**Verzió:** [0.12](https://github.com/JuhaszZoltan/AspNetCoreMvc2026/releases/tag/v0.12) (lásd [CHANGELOG.md](CHANGELOG.md)) · **Licenc:** [CC BY-NC-SA 4.0](LICENSE)
+**Verzió:** [0.30](https://github.com/JuhaszZoltan/AspNetCoreMvc2026/releases/tag/v0.30) (lásd [CHANGELOG.md](CHANGELOG.md)) · **Licenc:** [CC BY-NC-SA 4.0](LICENSE)
 
 **Legfrissebb verzió:** <https://github.com/JuhaszZoltan/AspNetCoreMvc2026/releases/latest> (a jegyzet PDF-ben, a feladatok fájljai egy zipben)
 
@@ -97,7 +97,7 @@ Az eredmény az `aspnet-mvc-notes.pdf` és az `aspnet-mvc-notes-part-2.pdf`, ame
 A verziószám a [Semantic Versioning](https://semver.org/lang/hu/) szerkezetét követi (MAJOR.MINOR.PATCH), egy jegyzetre alkalmazva:
 
 - **MAJOR:** az 1.0 akkor jelenik meg, amikor mindkét rész minden fejezete és függeléke lektorált. Utána akkor nő, ha a jegyzet felépítése alapjaiban változik.
-- **MINOR:** az 1.0 előtt az elkészült fejezetek száma (tizenkét fejezet: 0.12, huszonhat: 0.26); utána új fejezet vagy feladat, illetve olyan átrendezés, amely megváltoztatja a feladatok számozását.
+- **MINOR:** az 1.0 előtt az elkészült fejezetek száma (tizenkét fejezet: 0.12, harminc: 0.30); utána új fejezet vagy feladat, illetve olyan átrendezés, amely megváltoztatja a feladatok számozását.
 - **PATCH:** javítás, pontosítás, tördelés, új feladat és átszámozás nélkül.
 
 A változások részletei a [CHANGELOG.md](CHANGELOG.md) fájlban vannak.

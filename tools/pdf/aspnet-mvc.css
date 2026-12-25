@@ -14,3 +14,6 @@ p.figure img.shot { max-width: 100%; border: 1px solid #c8c8c8; }
 .cover-school a { color: inherit; text-decoration-thickness: 0.6pt; text-underline-offset: 1.5pt; }
 /* A képernyőkép felirata, képe és jelmagyarázata egy oldalra kerül. */
 .figure-block { break-inside: avoid; }
+/* Több kódblokkos lépés: a kódblokkok és a bekezdések között törhet, a kód előtti mondat a kódjával marad. */
+li:has(> div.sourceCode), li:has(> pre) { break-inside: auto; }
+li > p:has(+ div.sourceCode), li > p:has(+ pre) { break-inside: avoid; }

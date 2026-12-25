@@ -361,6 +361,11 @@ A fejezet végére áll a Korong Kézművesház weboldalának váza: kezdőlap, 
                <th class="text-end">Ár (Ft)</th>
            </tr>
        </thead>
+   ```
+
+   A táblázat törzsében minden foglalkozás egy sor:
+
+   ```cshtml
        <tbody>
            @foreach (Workshop workshop in Model)
            {
@@ -2457,6 +2462,11 @@ Tizenhárom foglalkozás még elfér egy oldalon, ezerháromszáz már nem. A va
                <option value="">Mind</option>
            </select>
        </div>
+   ```
+
+   Az űrlap vége a legmagasabb ár, a jelölőnégyzet és a két gomb:
+
+   ```cshtml
        @* maxPrice: type="number", col-md-2 *@
        <div class="col-md-3">
            <div class="form-check">
