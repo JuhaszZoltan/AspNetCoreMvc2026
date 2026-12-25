@@ -1,0 +1,19 @@
+@{
+    ViewBag.Title = "Utalvány ellenőrzése";
+}
+<h2>Utalvány ellenőrzése</h2>
+@using (Html.BeginForm("Ellenorzes", "Utalvany", FormMethod.Get))
+{
+    @Html.Label("kod", "Kód:")
+    @Html.TextBox("kod", (string)ViewBag.Kod)
+    <input type="submit" value="Ellenőrzés" />
+}
+<p id="uzenet">@ViewBag.Uzenet</p>
+@if (ViewBag.Maradek != null)
+{
+    <table>
+        <tr><th>Felhasználható</th><td id="maradek">@ViewBag.Maradek Ft</td></tr>
+        <tr><th>Lejárat</th><td id="lejar">@ViewBag.Lejar.ToString("yyyy.MM.dd")</td></tr>
+    </table>
+}
+@Html.ActionLink("Vissza", "Index")

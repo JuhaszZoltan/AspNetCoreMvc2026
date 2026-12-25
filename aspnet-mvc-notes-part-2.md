@@ -52,7 +52,7 @@ Licenc: [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 | 23 | Docker és kiadás | medior | lektorálásra vár |
 | 24 | Üzemeltetés | medior–senior | lektorálásra vár |
 | 25 | Architektúra | senior | lektorálásra vár |
-| 26 | Régi rendszer átvétele | senior | készül |
+| 26 | Régi rendszer átvétele | senior | lektorálásra vár |
 | E | Függelék: TypeScript C#-osoknak | junior | lektorálásra vár |
 | F | Függelék: interjúra készülve | minden szint | készül |
 | G | Függelék: merre tovább? | minden szint | készül |
@@ -6206,6 +6206,10 @@ A `Models` a legbelső, rá mindenki mutathat, ő senkire: ez jó. A `Data → S
        [InlineData("Features", "Controllers|Services|Repositories")]
        public void Folder_DoesNotDependOn(string folder, string forbidden)
        {
+           // Egy elírt tiltott név csendben semmit nem tiltana.
+           Assert.All(forbidden.Split('|'), name => Assert.Contains(app.Types,
+               t => $"{t.Namespace.FullName}.".StartsWith($"WorkshopWeb.{name}.")));
+
            IArchRule rule = Types().That()
                .ResideInNamespaceMatching($@"^WorkshopWeb\.{folder}(\.|$)")
                .Should().NotDependOnAny(Types().That()
@@ -6223,7 +6227,7 @@ A `Models` a legbelső, rá mindenki mutathat, ő senkire: ez jó. A `Data → S
 WorkshopWeb.Data.AuditInterceptor does depend on "WorkshopWeb.Services.ICurrentUser"
 ```
 
-> **Figyeld meg: a lefordított kódot nézi, nem a `using` sorokat.** Egy teljes névvel leírt hivatkozás egy metódus közepén is lebukik. Az a szabály viszont, amely egyetlen típust sem talál (elírt mappanév), szintén piros lesz. Ez fontos: egy ellenőrzés, amely csendben semmit nem ellenőriz, rosszabb, mint a semmi.
+> **Figyeld meg: a lefordított kódot nézi, nem a `using` sorokat.** Egy teljes névvel leírt hivatkozás egy metódus közepén is lebukik. (A `const` és a `nameof` nem, mert azokat a fordító az értékükre cseréli.) Ha a vizsgált mappa neve van elírva, a teszt piros lesz, mert nem talál típust. Ha a **tiltotté**, akkor viszont magától zöld lenne, valódi szabálysértés mellett is: ezért áll az elején az a két sor. Egy ellenőrzés, amely csendben semmit nem ellenőriz, rosszabb, mint a semmi.
 
 ---
 
@@ -6350,7 +6354,7 @@ Features/
 
    A `Features` mappának saját `_ViewImports.cshtml` kell, a `Views` mappáé ide nem ér el.
 
-4. Bekötés, két sor a szeleten kívül. A `Program.cs`-ben `builder.Services.AddWaitlist();`, a `_Booking.cshtml` „már nem lehet jelentkezni” ágában pedig:
+4. Bekötés, két sor a szeleten kívül. A `Program.cs`-ben `builder.Services.AddWaitlist();`, a `_Booking.cshtml` „már nem lehet jelentkezni” ágában pedig, a 22. fejezet „Felszabadult egy hely!” üzenete alatt (ott már csak a még el nem kezdett foglalkozás jut el):
 
    ```html
    @if (User.Identity?.IsAuthenticated == true)
@@ -6375,7 +6379,7 @@ Features/
    }
    ```
 
-**Ellenőrizd:** töröld (próbából) a mappát, a `Program.cs` két sorát, és fordíts. A többi kód hibátlanul lefordul. A táblát a következő `Add-Migration` dobja el.
+**Ellenőrizd:** töröld (próbából) a mappát, a `Program.cs` két sorát, és fordíts. A webprojekt hibátlanul lefordul, a tesztek közül csak a várólistáéit kell kivenni. A táblát a következő `Add-Migration` dobja el.
 
 > **Figyeld meg: a nézet nem szólt.** A próba után a `<vc:waitlist …>` ott maradt a `_Booking.cshtml`-ben, és a fordító nem jelzett: az ismeretlen címkét sima HTML-ként kiírja. A Razor címkéinél a fordító nem véd meg, keress rá a névre.
 
@@ -6384,6 +6388,8 @@ Features/
 > A *command–query responsibility segregation* annyit mond: az **írás** és az **olvasás** külön úton jár, mert mást kívánnak. Az írásnak szabály, zár és tranzakció kell, az olvasásnak gyors, laposra vetített sor. Nálunk már a 17. fejezet óta így van: a `Queries` mappa csak olvas, `Select`-tel, követés nélkül, a `BookingService` csak ír. A `JoinWaitlist` ennek a formálisabb alakja. **Nem** kell hozzá két adatbázis, eseménytár vagy külső csomag; azok a nagyobb rendszerek további lépései.
 
 > **Jó tudni: MediatR.** Sok projektben a controller nem a handlert kapja meg, hanem egy közvetítőt: `await mediator.Send(new JoinWaitlist(id, userId))`. Az előnye a **csővezeték**: naplózás, ellenőrzés, tranzakció minden kérés köré egyszer megírva. Az ára, hogy a „Go to Definition” nem visz el a végrehajtó kódhoz. A legismertebb csomag, a **MediatR** a 13-as verziótól kereskedelmi licencű (a 12.5 még Apache 2.0). Meglévő projektben gyakran találkozol vele, újban előbb kérdezd meg, kell-e.
+
+> **Elmélet: réteg vagy szelet?** A két kérdés más. A réteg (25.2) a kódot **fajta** szerint vágja, és a csatolást csökkenti: a szabály ne tudjon az adatbázisról. A szelet **funkció** szerint vág, és az összetartást növeli: ami együtt változik, legyen egymás mellett. Nem zárják ki egymást: négy projektnél a szeletek az `Application` projekten **belül** laknak. A mi szeletünk viszont közvetlenül a `DbContext`-et használja, amit a Clean Architecture tiltana. Ez tudatos engedmény: egy ötven soros funkciónál az interfész csak egy újabb fájl volna.
 
 ---
 
@@ -6481,7 +6487,8 @@ A kézenfekvő megoldás a `CancelAsync` végén egy `await waitlist.NotifyAsync
 | Betelt foglalkozás, belépve | „Szóljatok, ha felszabadul egy hely” gomb |
 | Megnyomod | „Várólistán vagy” felirat, a második kattintás nem ront a helyeden |
 | Valaki lemond egy helyet | a sorban **első** levele a postaládában, a többi vár tovább |
-| Kiveszed az `AddScoped<IEventHandler…` sort | a lemondás ugyanúgy működik, levél nincs |
+| Kiveszed az `AddScoped<IEventHandler…` sort (és a fölöslegessé vált `using`-ot) | a lemondás ugyanúgy működik, levél nincs |
+| A munkatárs megemeli a férőhelyet | **nem** megy levél: onnan még senki nem küld eseményt (2. feladat) |
 
 > **Figyeld meg: a zár nélkül két ember kapott tíz levelet.** Tíz egyszerre érkező lemondás, tizenketten a várólistán. A `LockWorkshopAsync` sora nélkül a próbán tíz helyett **két** különböző ember kapta mind a tíz levelet, mert a lemondások egyszerre olvasták ki ugyanazt az „első várakozót”. A sorzárral tízen kaptak egyet-egyet. Ez a hiba egyesével kattintgatva soha nem jön elő, ezért teszt őrzi (`Cancel_TenAtOnce_NotifiesTenPeople`).
 
@@ -6605,13 +6612,444 @@ public class AddPoints(WorkshopWeb.Features.Waitlist.JoinWaitlistHandler waitlis
 ## Gyakorló feladatok
 
 1. **Leiratkozás.** Legyen a várólistáról „Mégsem kérem” gomb. Hány fájlhoz nyúltál a szeleten kívül? Ha nem nullához, miért?
-2. **Második figyelő.** A `SeatsFreed` eseményre kapjon értesítést a munkatársi oldal is (22.4). Melyik mappába kerül az új figyelő, és mit szól hozzá az `ArchitectureTests`?
-3. **Elcsúszott határ.** A `WorkshopService.GetCategoryItemsAsync` `SelectListItem`-et ad vissza, vagyis a szolgáltatás tud az MVC legördülő listájáról. Tiltsd meg egy szerkezeti teszttel a `Microsoft.AspNetCore.Mvc` névteret a `Services` mappában, és javítsd ki, amit talál.
-4. **Gazdag modell.** Írd át próbából a jelentkezést a 25.2 `TryBook` metódusára, és írj hozzá három tesztet adatbázis nélkül. Mi lett jobb, és mi történik egy kétszáz fős rendezvénynél?
-5. **Átszervezés.** Tedd át a hónap végi CSV-exportot (18.3) a `Features/Export` mappába úgy, hogy a tesztek változatlanul zöldek maradjanak. Külön pull request legyen, és abban semmi más.
+2. **Második küldő.** A férőhely emelése is helyet szabadít fel. Küldj onnan is `SeatsFreed` eseményt. Hol a tranzakció, és hány sort kellett a várólista mappájában átírnod?
+3. **Második figyelő.** A munkatársi oldal (22.4) is szóljon, ha lemondás történt. Megírhatod figyelőként? Gondold végig, mikor fut a figyelő, és mi lesz az üzenettel, ha utána valami visszagördíti a lemondást (22.3).
+4. **Elcsúszott határ.** A `WorkshopService.GetCategoryItemsAsync` `SelectListItem`-et ad vissza, vagyis a szolgáltatás tud az MVC legördülő listájáról. Tiltsd meg egy szerkezeti teszttel a `Microsoft.AspNetCore.Mvc` névteret a `Services` mappában, és javítsd ki, amit talál.
+5. **Gazdag modell.** Írd át próbából a jelentkezést a 25.2 `TryBook` metódusára, és írj hozzá három tesztet adatbázis nélkül. Mi lett jobb, és mi történik egy kétszáz fős rendezvénynél?
 6. **Írd meg.** Fogalmazz ADR-t a saját projekted egyik döntéséről: miért ez az adatbázis, miért nem SPA. Legalább két **hátrányt** írj bele.
 
 > **Interjún.** „Milyen architektúrát választanál?” Aki rögtön nevet mond, az elvérzett. A jó válasz kérdéssel kezdődik: hányan dolgoznak rajta, meddig él, mi változik benne gyakran, van-e második kliens. Utána jöhet egy konkrét döntés az árával együtt: „egy projektnél maradtunk, mert ketten voltunk; az lett a hátránya, hogy…”. A medior ismeri a mintákat. A senior azt is el tudja mondani, mikor **nem** használta őket.
+
+---
+
+# 26 – Régi rendszer átvétele
+
+| | |
+|---|---|
+| **Témakör** | ismeretlen kód olvasása; ASP.NET MVC 5; továbbítás egy új alkalmazás mögé (*strangler fig*); régi és új összevetése; rögzítő (karakterizáló) tesztek; biztonságos beavatkozás a régi kódba; átírás vagy fokozatos csere |
+| **Előfeltétel** | 11., 17., 19. és 25. fejezet |
+| **Emlékeztető** | régi és mai nevek: I. rész, A függelék; SQL-injekció: 17.5; CSP: 19.5; szelet: 25.3 |
+| **Becsült idő** | 1,5 hét (kb. 7 óra) |
+
+Az első munkahelyeden jó eséllyel nem üres projekttel kezdesz. Kapsz egy tízéves alkalmazást, amelynek a szerzője már nem dolgozik ott, leírás nincs, teszt nincs, és minden nap pénzt keres. Ebben a fejezetben a Korong előkeresi a 2013-as utalványkezelőjét, és mi átvesszük: előbb megértjük, aztán elé állunk, végül oldalanként kiváltjuk. Közben egy percre sem áll le.
+
+**Olvasnivaló a fejezethez:** [Migrate from ASP.NET Framework to ASP.NET Core](https://learn.microsoft.com/aspnet/core/migration/fx-to-core/?view=aspnetcore-10.0) (Microsoft Learn, angolul). Könyv: Michael Feathers, *Working Effectively with Legacy Code*.
+
+> **Elmélet: mitől „régi” egy kód?**
+>
+> Nem a korától. Feathers meghatározása szerint az a *legacy* kód, amelyhez **nincs teszt**: nem tudod megmondani, hogy a változtatásod után is ugyanazt csinálja-e. Egy tavaly írt projekt is lehet az.
+>
+> A tisztelet viszont jár neki. A csúnya sorok egy része tíz év tapasztalata: egy panaszos ügyfél, egy jogszabály, egy karácsonyi roham. Aki „ez hülyeség” felkiáltással törli, az egyenként fogja újra felfedezni őket, éles rendszeren.
+
+---
+
+## 26.1 Az első nap: olvasás
+
+**Cél:** fut nálad a régi oldal, és tudod, miből áll.
+
+**Működés:** ez a rész csak Windowson megy, mert a régi ASP.NET az IIS-hez kötődik.
+
+1. A Visual Studio Installerben az *ASP.NET and web development* csomagnál jelöld be a *.NET Framework project and item templates* elemet.
+2. Új projekt: *ASP.NET Web Application (.NET Framework)*, C#, neve `UtalvanyWeb`, *.NET Framework 4.8*, sablon: *MVC*.
+3. A jegyzet mellett, a `data/ch26-legacy` mappában megvan a régi kód. Az `UtalvanyController.cs` a `Controllers`, a három `.cshtml` a `Views/Utalvany` mappába kerül. Az `utalvany.sql` létrehozza a `KorongRegi` adatbázist 240 kitalált utalvánnyal.
+4. A `Web.config` `<configuration>` eleme alá:
+
+   ```xml
+   <connectionStrings>
+     <add name="Regi" providerName="System.Data.SqlClient"
+          connectionString="Server=(localdb)\MSSQLLocalDB;Database=KorongRegi;Trusted_Connection=True" />
+   </connectionStrings>
+   ```
+
+5. Indítás, `/Utalvany/Ellenorzes?kod=U00074`.
+
+**Honnan olvasd?** Ne az első fájltól az utolsóig. Kívülről befelé:
+
+| Mit nézz? | Mit tudsz meg belőle? |
+|---|---|
+| `Web.config` | adatbázisok, levelező, külső címek, ki léphet be |
+| `Global.asax`, `App_Start` | útvonalak, globális szűrők |
+| `packages.config` | mire épül, és mennyire elavult |
+| a táblák, soraik száma, az utolsó módosítás dátuma | melyik funkciót használják még |
+| a webszerver naplója, egy hónapra | melyik **oldalt** hívják, és melyiket soha |
+| ütemezett feladatok, SQL Agent | ami a kódból nem látszik, mégis éjszakánként fut |
+| `git log -S "730"` | mikor és milyen üzenettel került be egy furcsa szám |
+
+Az eredmény egy fél oldalas leltár: oldalak, táblák, külső kapcsolatok, és mindegyik mellett, hogy **kell-e még**. Egy ilyen rendszer harmadát gyakran senki nem használja. Azt a legkönnyebb átvinni.
+
+**Az ellenőrző oldal** lényege, változtatás nélkül:
+
+```text
+// 2014.03.02. KJ: sokan O betűt írnak nulla helyett
+kod = kod.Trim().ToUpper().Replace("O", "0");
+…
+SqlCommand cmd = new SqlCommand("SELECT * FROM Utalvany WHERE Kod = '" + kod + "'", c);
+…
+DateTime lejar = kiallitva.AddYears(1);
+if (tipus == "C")
+    lejar = kiallitva.AddDays(730);
+if (tipus == "K")
+    lejar = new DateTime(kiallitva.Year + 2, 1, 31);
+
+if (maradek < 500)
+    maradek = 0;
+if (DateTime.Now > lejar)
+{
+    // türelmi idő
+    if (DateTime.Now < lejar.AddDays(30))
+        maradek = maradek - maradek / 10;
+    else
+        maradek = 0;
+}
+```
+
+Egyetlen action, benne az adatbázis, a szabály és a megjelenítés előkészítése. Nincs `using`, a kapcsolatot kézzel zárja, és kivételnél nyitva marad. Mielőtt bármit „kijavítanál”: hány szabályt számoltál össze?
+
+---
+
+## 26.2 Ami nem várhat
+
+Írd be a kód mezőbe:
+
+```text
+x'; UPDATE Utalvany SET Felhasznalt = 0 --
+```
+
+Az oldal annyit mond, hogy „Nincs ilyen utalvány”. Az adatbázisban viszont **mind a 240 utalvány újra teljes értékű**. (Az `utalvany.sql` újbóli futtatása visszaállítja.)
+
+> **Figyeld meg: a véletlen nem védelem.** A közismert `' OR 1=1 --` itt nem működik: a program minden O betűt nullára cserél, és a `0R` hibás SQL. Aki ezzel az eggyel próbálkozik, azt hiszi, az oldal védett. A fenti utasításban egyetlen O betű sincs.
+
+Ezt **ma** kell javítani, a régi kódban, két sorral, és nem az átállás végén:
+
+```text
+SqlCommand cmd = new SqlCommand("SELECT * FROM Utalvany WHERE Kod = @kod", c);
+cmd.Parameters.AddWithValue("@kod", kod);
+```
+
+A sorrend átvételkor mindig ez: előbb a nyitott biztonsági hibák, a mentés (visszaállítva is, 24.5) és a hozzáférések, aztán a szépség.
+
+---
+
+## 26.3 Elé állunk
+
+**Cél:** a látogató már az új alkalmazáshoz érkezik, de amit még nem vettünk át, azt a régi szolgálja ki. Egyetlen cím, két rendszer.
+
+> **Új elem: strangler fig**
+>
+> A fojtófüge egy álló fa köré nő, és mire a fa elkorhad, a füge megáll magában. Szoftverben: az új rendszer a régi **elé** kerül, és eleinte mindent továbbít. Aztán egyenként átvesz egy-egy oldalt. Minden lépés kiadható, minden lépés visszavonható, és a munka bármikor abbahagyható úgy, hogy nem veszett kárba.
+
+**Működés:** NuGet a `WorkshopWeb`-be: `Yarp.ReverseProxy`, a Microsoft továbbítója.
+
+1. Új szelet: `Features/Vouchers`, benne `VouchersSetup.cs`:
+
+   ```csharp
+   public static void AddVouchers(this WebApplicationBuilder builder)
+   {
+       builder.Services.AddHttpForwarder();
+       builder.Services.AddDbContext<LegacyContext>(options => options.UseSqlServer(
+           builder.Configuration.GetConnectionString("Legacy")));
+   }
+
+   public static void MapLegacyVouchers(this WebApplication app)
+   {
+       if (app.Configuration["Legacy:Url"] is not string legacyUrl)
+       {
+           return;
+       }
+       // A régi lista bárkinek megnyílt. Itt már nem.
+       app.MapForwarder("/utalvany/lista", legacyUrl, AllowInlineScripts)
+           .RequireAuthorization(policy => policy.RequireRole(RoleNames.Staff));
+       // Minden más, amit még nem vettünk át.
+       app.MapForwarder("/utalvany/{**rest}", legacyUrl, AllowInlineScripts);
+   }
+   ```
+
+2. A `Program.cs`-ben `builder.AddVouchers();`, a végén pedig `app.MapLegacyVouchers();`. A két beállítás User Secretsbe kerül: `Legacy:Url` (a régi oldal címe, például `http://localhost:51234`) és `ConnectionStrings:Legacy`. Az `AddDbContext` már a következő lépésé.
+
+**Ellenőrizd:**
+
+| Cím az **új** oldalon | Mit kapsz? |
+|---|---|
+| `/Utalvany` | a régi oldal, a mi címünkön |
+| `/Utalvany/Lista`, belépés nélkül | a **mi** belépőoldalunk |
+| `/Utalvany/Lista`, munkatársként | a régi lista |
+
+A régi lista tíz éve bárkinek megnyílt, aki tudta a címét. A kódjához nem nyúltunk, mégis védett. Feltéve, hogy a régi szerver **csak az újtól** fogad kérést: a tűzfalon ezt is be kell állítani.
+
+> **Figyeld meg: a Nyomtatás gomb elhallgatott.** Az első változatban a régi lista gombja nem csinált semmit. A konzolon ott volt az ok: a 19.5 CSP-je a továbbított oldalra is rákerült, és az tiltja az `onclick`-et. A régi oldalak tele vannak beágyazott szkripttel, ezért rájuk lazább szabály vonatkozik, a többire marad a szigorú:
+>
+> ```csharp
+> // A régi oldalak tele vannak onclick-kel: rájuk lazább szabály vonatkozik (19.5).
+> private static void AllowInlineScripts(TransformBuilderContext context)
+> {
+>     context.AddResponseHeader("Content-Security-Policy",
+>         "default-src 'self'; script-src 'self' 'unsafe-inline'", append: false);
+> }
+> ```
+
+> **Jó tudni:** a továbbítás ára egy gépen belül két-három ezredmásodperc volt kérésenként. A régi oldal `/` címre mutató hivatkozásai viszont mostantól a **mi** főoldalunkra visznek. Átállás előtt keress rá a régi nézetekben a `/` jellel kezdődő címekre.
+
+---
+
+## 26.4 Az első oldal
+
+**Cél:** az ellenőrzés az új alkalmazásból jöjjön, és **ugyanazt** mondja, mint a régi.
+
+A legkisebb, sokat használt, csak olvasó oldallal kezdj. A pénz beváltása maradjon a végére.
+
+**Működés:**
+
+1. A régi tábla a mi neveinkkel. A `Kod`, az `Osszeg` és a többi régi név ezen az egy fájlon kívül sehol nem fordul elő:
+
+   ```csharp
+   // A régi tábla, a mi neveinkkel. A régi nevek ebben a fájlban maradnak.
+   [Table("Utalvany")]
+   public class Voucher
+   {
+       public int Id { get; set; }
+
+       [Column("Kod"), MaxLength(20), Unicode(false)]
+       public string Code { get; set; } = "";
+
+       [Column("Tipus", TypeName = "char(1)")]
+       public string Kind { get; set; } = "";
+   ```
+
+   ```csharp
+   // Külön adatbázis, külön context. Migráció nincs hozzá: a táblák a régi rendszeréi.
+   public class LegacyContext(DbContextOptions<LegacyContext> options) : DbContext(options)
+   {
+       public DbSet<Voucher> Vouchers { get; set; }
+   }
+   ```
+
+   Sok táblánál a `Scaffold-DbContext` írja meg a kiindulást.
+
+2. A szabályok külön, adatbázis nélküli osztályba kerülnek. Elsőre azt írjuk bele, amit a **megrendelő** mond: „az utalvány egy évig jó, és ami rajta maradt, az elkölthető”.
+
+   ```text
+   DateTime expiresAt = voucher.IssuedAt.AddYears(1);
+   int balance = now > expiresAt ? 0 : voucher.Amount - voucher.Spent;
+   ```
+
+3. A controller a **régi címen**, mert a kinyomtatott utalványokon az a QR-kód áll:
+
+   ```csharp
+   public class VouchersController(LegacyContext context, TimeProvider time) : Controller
+   {
+       // A régi címen, mert a kinyomtatott utalványokon ez a QR-kód.
+       [HttpGet("/utalvany/ellenorzes")]
+       public async Task<IActionResult> Check([FromQuery(Name = "kod")] string? code)
+   ```
+
+   A nézete (`Check.cshtml`) az első teljes oldal a `Features` mappában, ezért oda is kell egy `_ViewStart.cshtml`. A lényeg benne a három azonosító, ezeket olvassa majd az összevetés:
+
+   ```cshtml
+   <p id="message">@Model.Message</p>
+   @if (Model.State is VoucherState state)
+   {
+       <dl class="row">
+           <dt class="col-sm-3">Felhasználható</dt>
+           <dd class="col-sm-9" id="balance">@state.Balance.ToString("N0") Ft</dd>
+           <dt class="col-sm-3">Lejárat</dt>
+           <dd class="col-sm-9" id="expires">@state.ExpiresAt.ToString("yyyy. MM. dd.")</dd>
+       </dl>
+   }
+   ```
+
+   Az átvételhez ennyi elég. A pontosabb útvonal erősebb, mint a `{**rest}`, ezért a kérés mostantól ide jön. Ha baj van, egyetlen attribútum törlése visszaadja a régit.
+
+4. És most a lényeg: `tools/compare.cs`. A .NET 10 egyetlen fájlt is lefuttat, projekt nélkül. Ugyanazt kéri a régitől és az újtól, és kiírja, ahol a válasz eltér:
+
+   ```csharp
+   foreach (string code in codes)
+   {
+       string path = $"/Utalvany/Ellenorzes?kod={Uri.EscapeDataString(code)}";
+       string oldPage = await client.GetStringAsync(args[0] + path);
+       string newPage = await client.GetStringAsync(args[1] + path);
+       string oldText = string.Join(" | ", fields.Select(f => Read(oldPage, f.Old)));
+       string newText = string.Join(" | ", fields.Select(f => Read(newPage, f.New)));
+       if (oldText != newText)
+       {
+           different++;
+           Console.WriteLine($"„{code}”: régi: {oldText}, új: {newText}");
+       }
+   }
+   ```
+
+   ```text
+   dotnet run tools/compare.cs http://localhost:51234 https://localhost:7170
+   ```
+
+**Mérve.** Mind a 240 kód, és öt szándékosan rosszul írt. (A dátumok a mai naphoz igazodnak, ezért nálad egy-kettővel más lehet.)
+
+| Kör | Eltérés | Mi derült ki? |
+|---|---|---|
+| 1. a megrendelő szabálya | **128** a 245-ből | a céges két évig, a karácsonyi a második január végéig jó |
+| 2. a típusok | 11 | 500 Ft alatti maradék elvész; két utalványon **többet** költöttek, mint amennyit ért |
+| 3. a kis maradék | 6 | lejárat után harminc napig még elfogadjuk, tíz százalék levonással |
+| 4. a türelmi idő | 1 | az O betű nullának számít |
+| 5. a javított kód | **0** | – |
+
+Öt szabály, amelyről a megrendelő nem tudott, vagy elfelejtette. A régi rendszer nem csak kód: ez az **egyetlen pontos leírása** annak, hogyan működik a cég. A végeredmény:
+
+```csharp
+public static VoucherState Check(Voucher voucher, DateTime now)
+{
+    DateTime expiresAt = GetExpiry(voucher);
+    int balance = voucher.Amount - voucher.Spent;
+    if (balance < SmallestBalance || now >= expiresAt.AddDays(GraceDays))
+    {
+        balance = 0;
+    }
+    else if (now > expiresAt)
+    {
+        // Türelmi idő: még elfogadjuk, tíz százalék levonással.
+        balance -= balance / 10;
+    }
+    return new VoucherState(balance, expiresAt);
+}
+```
+
+<!-- kép: web_voucher_new -->
+![Az új ellenőrző oldal a Korong fejlécével: a u00074 kódra 7 360 Ft felhasználható, a lejárat 2028. 12. 16.](img/web_voucher_new.png)
+
+> **Figyeld meg: a nulla eltérés mit jelent.** Azt, hogy **ezen a 245 kérésen** egyezik. A mi adataink minden kiállítása éjfélre esik, ezért a lejárat napjának délelőttje nem került elő. Pedig a régi kód a `DateTime.Now > lejar` feltétellel a „2027.01.31-ig érvényes” utalványt 31-én reggel kilenckor már lejártnak veszi. Ezt az összevetés nem találta meg, csak az olvasás. A kettő együtt kell.
+
+> **Jó tudni: élesben, árnyékban.** Nagyobb kockázatnál az új kód eleinte csak **mellette** fut: a látogató a régi választ kapja, az új eredménye pedig a naplóba kerül, ha eltér. Két hét valódi forgalom olyan eseteket is hoz, amelyekre senki nem gondolt. Csak olvasó oldalnál ez ártalmatlan, írásnál nem.
+
+---
+
+## 26.5 Hiba vagy szabály?
+
+Most már tudod, mit csinál a régi. A következő kérdés nem a tiéd: **jól** csinálja-e?
+
+| Amit találtunk | Hiba vagy szabály? | Ki döntött? |
+|---|---|---|
+| karácsonyi: a második január végéig | szabály, az akció ezt hirdette | megrendelő |
+| türelmi idő, tíz százalék | szabály | megrendelő |
+| 500 Ft alatt elvész | „ezt ki találta ki?”; marad, amíg a könyvelő nem felel | könyvelő |
+| céges: 730 nap, szökőévnél egy nappal kevesebb | hiba, de senkinek nem fáj | marad |
+| a lejárat napján már nem teljes értékű | hiba, javítjuk, **külön kiadásban** | megrendelő |
+
+> **Elmélet: rögzítő teszt**
+>
+> A rendes teszt azt írja le, minek **kellene** történnie. A **rögzítő** (*characterization*) teszt azt, mi történik **most**, akkor is, ha furcsa. Nem ítél, csak szól, ha megváltozott. Így írod: hívd meg a kódot, nézd meg, mit ad, és azt írd be elvárt értéknek.
+
+```csharp
+// Ezt csinálta a régi rendszer 2026 decemberében. Nem biztos, hogy ez a helyes:
+// ha egy sor változik, az döntés, nem hibajavítás.
+public class VoucherRulesTests
+```
+
+```csharp
+[Theory]
+[InlineData("2026-03-10T00:00", 5555)]
+// A lejárat napján, nyitás után: már levonással!
+[InlineData("2026-03-10T09:00", 5000)]
+[InlineData("2026-04-08T23:59", 5000)]
+[InlineData("2026-04-09T00:00", 0)]
+public void Check_AroundExpiry_GraceThenNothing(string now, int expected)
+{
+    VoucherState state = VoucherRules.Check(Create("N", "2025-03-10", 5555), At(now));
+
+    Assert.Equal(expected, state.Balance);
+}
+```
+
+> **Figyeld meg: egyszerre egy dolog.** Nagy a kísértés, hogy átvétel közben a lejárat napját is kijavítsd. Ha így teszel, az összevetés eltérést mutat, és nem tudod, melyik a szándékos. Előbb **ugyanaz**, aztán egy külön kiadásban a jobb: egy sor a kódban, egy sor a tesztben, egy mondat a megrendelőtől.
+
+---
+
+## 26.6 Ha a régi kódba kell írnod
+
+A régi oldalak többsége még évekig élni fog, és közben új igények jönnek. Nem kell hozzá az egészet rendbe tenni.
+
+| Fogás | Mit jelent? |
+|---|---|
+| **Hajtás** (*sprout*) | az új szabály új, tesztelt osztályba kerül, a régi action egyetlen sorral hívja |
+| **Varrat** (*seam*) | egy hely, ahol a viselkedés a kód átírása nélkül cserélhető: egy paraméter, egy `virtual` metódus, egy interfész |
+| **Burkolás** (*wrap*) | a régi metódus új nevet kap, a régi néven egy új hívja, előtte-utána a többlettel |
+| **Cserkészszabály** | ahol jártál, hagyd kicsit rendesebben; ahol nem jártál, ahhoz ne nyúlj |
+
+A mi actionünk legolcsóbb varrata: a számolás kiemelése egy `static` metódusba, amely az **időt is** paraméterként kapja. A Visual Studio *Extract Method* művelete ezt gépiesen, hibázás nélkül megcsinálja, és onnantól a régi kód is tesztelhető.
+
+**Mit vihetsz át változtatás nélkül?**
+
+| Rész | Átvihető? |
+|---|---|
+| Üzleti osztályok, `System.Web` nélkül | igen; ha mindkét oldal használja, *.NET Standard 2.0* könyvtárba |
+| Entity Framework **6** | igen, a 6.3-as változattól a mai .NET-en is fut; az EF Core-ra váltás külön lépés |
+| Razor nézetek | többnyire; `@Html.Action`, `@helper` és a csomagolt css, js kivételével (A függelék) |
+| `HttpContext.Current`, `Session` | nem; átmenetre a Microsoft *System.Web Adapters* csomagja ad hasonlót, és a belépést is meg tudja osztani a két alkalmazás között |
+| Web Forms (`.aspx`), WCF-szolgáltatás | nem, ezeket újra kell írni |
+
+> **Jó tudni: gép is segít.** A Visual Studio 2026 *GitHub Copilot modernization* eszköze felméri a projektet, tervet ír, és lépésenként commitol. (Az elődje, a .NET Upgrade Assistant, megszűnt.) Az unalmas részén sokat gyorsít. Az öt rejtett szabályt viszont nem tudja megmondani, melyik hiba: a 26.4 összevetése és a 26.5 kérdései ugyanúgy a tieid.
+
+---
+
+## 26.7 Írjuk át az egészet?
+
+Minden fejlesztő ezt javasolná az első héten. A legtöbbször nem jó ötlet:
+
+- A régi közben is változik. Mire az új utoléri, két év telt el, **két** rendszert tartottatok karban, és a megrendelő közben semmi újat nem kapott.
+- Az utolsó tíz százalék (a ritka esetek, az öt szabály) a munka fele.
+- Az átállás egyetlen nap, amelyet nem lehet kipróbálni, és nehéz visszavonni.
+
+Fokozatosan az első átvett oldal két hét múlva él. Az egészben újraírás akkor jogos, ha a régi kicsi, ha a futtatókörnyezete már nem kap javítást, vagy ha maga a cég működése változik meg annyira, hogy a régi szabályok nem kellenek.
+
+> **Figyeld meg: a régi nem „veszélyes”, csak megállt.** A .NET Framework 4.8.1 a Windows része, és azzal együtt kap biztonsági javítást. Az MVC 5 is működik tovább. Új képesség viszont nem kerül bele, és egyre nehezebb embert találni hozzá. „Lejárt” érvvel ne ijesztgesd a megrendelőt. A valódi érvek: mennyi ideig tart egy változtatás, mennyibe kerül a szervere, ki ért hozzá.
+
+**A végén kapcsold is le.** Az átállások fele 95 százaléknál megáll, és onnantól örökre két rendszer van. Írd fel az elején, mi a kész: a `/utalvany/{**rest}` továbbításon egy hónapja nem jött kérés, a régi szerver kikapcsolva, a `Yarp` csomag törölve, az adatbázisa archiválva.
+
+**A tesztekben:** a `VoucherRulesTests` a régi szabályokat rögzíti, adatbázis nélkül. A `LegacyForwarderTests` egy egymondatos hamis „régi rendszert” indít, és azt nézi, hogy a továbbítás működik, az átvett oldal a miénk, a lista pedig belépést kér.
+
+## Mi a hiba?
+
+**A)** Pull request, a címe „Utalvány ellenőrzésének átvétele”. Melyik sort kérnéd vissza, és miért?
+
+```csharp
+// Két év az két év, a 730 nap elírás lehetett.
+"C" => voucher.IssuedAt.AddYears(2),
+```
+
+**B)** „Az összevetés zöld, mehet ki.” Mit kérdezel?
+
+```csharp
+string[] codes = ["U00037", "U00074", "U00111"];
+```
+
+**C)** Az új kód után piros lett egy teszt. A kolléga így oldotta meg. Mi történt valójában?
+
+```text
+-    [InlineData(499, 0)]
++    [InlineData(499, 499)]
+```
+
+**D)** A listához belépés kell, valaki mégis megnyitotta otthonról, belépés nélkül, a `http://regi.korong.example/Utalvany/Lista` címen. Hol a hiba?
+
+```csharp
+app.MapForwarder("/utalvany/lista", "http://regi.korong.example")
+    .RequireAuthorization(policy => policy.RequireRole(RoleNames.Staff));
+```
+
+**E)** Most csak hibát ad, mert a tábla már létezik. Miért nem szabad mégsem szokássá tenni?
+
+```text
+Add-Migration Init -Context LegacyContext
+Update-Database -Context LegacyContext
+```
+
+## Gyakorló feladatok
+
+1. **A második oldal.** Vedd át a listát is: lapozva, a mi elrendezésünkkel. Bővítsd vele a `compare.cs`-t. Mi az, amiben szándékosan eltér, és hogyan hagyod figyelmen kívül?
+2. **Nyitva maradt.** Karbantartás módban (15.3) a továbbított oldalak tovább működnek. Miért? Zárd be azokat is, a `MaintenanceMiddleware` egy feltételével.
+3. **Hajtás.** Új típus jön: „élményutalvány”, fél évig jó, türelmi idő nélkül. Tedd be a **régi** rendszerbe úgy, hogy az actionben csak egy sor változzon, és az új osztályodra legyen teszt.
+4. **Régészet.** Klónozz egy tízéves, nyílt forrású projektet, keress benne egy furcsa számot vagy feltételt, és a `git log -S`, a `git blame` és a hozzá tartozó hibajegy alapján derítsd ki, miért van ott.
+5. **A döntés.** A megrendelő kéri, hogy a lejárat napja még teljes értékű legyen. Írd meg a változtatást, a tesztet, és hozzá egy ADR-t (25.6). Mit mond ezután a `compare.cs`, és hogyan különbözteted meg a szándékos eltérést?
+6. **Leltár.** Vedd elő az egy évvel ezelőtti saját projektedet, mintha idegené volna, és írd meg róla a 26.1 fél oldalas leltárát. Hány kérdésre nem tudtad a választ?
+
+> **Interjún.** „Van egy tizenkét éves MVC 5-ös rendszerünk, teszt nélkül. Mi az első heted?” Aki rögtön átírná .NET 10-re, az még nem csinált ilyet. A jó sorrend: elindítom, leltárt írok, megnézem a mentést és a biztonsági hibákat, rögzítő teszteket írok arra a részre, amelyhez hozzá kell nyúlni, és egy kis, látható darabbal kezdek. És egy mondat, amely sokat ér: „megkérdezném, melyik az a része, amelyiktől mindenki fél”.
 
 ---
 

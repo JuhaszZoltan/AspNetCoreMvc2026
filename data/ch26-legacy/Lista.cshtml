@@ -1,0 +1,12 @@
+@model List<string>
+@{
+    ViewBag.Title = "Utalványok listája";
+}
+<h2>Utalványok listája</h2>
+<button onclick="window.print()">Nyomtatás</button>
+<ul>
+    @foreach (string sor in Model)
+    {
+        <li>@sor</li>
+    }
+</ul>
