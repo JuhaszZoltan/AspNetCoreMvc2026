@@ -49,7 +49,7 @@ Licenc: [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 | 20 | Háttérmunka és e-mail | medior | lektorálásra vár |
 | 21 | Külső szolgáltatások | medior | lektorálásra vár |
 | 22 | Élő oldal: SignalR | medior | lektorálásra vár |
-| 23 | Docker és kiadás | medior | készül |
+| 23 | Docker és kiadás | medior | lektorálásra vár |
 | 24 | Üzemeltetés | medior–senior | készül |
 | 25 | Architektúra | senior | készül |
 | 26 | Régi rendszer átvétele | senior | készül |
@@ -4630,7 +4630,7 @@ A fizetés **indítása** szolgáltatónként más (SimplePay, Barion, Stripe), 
 
 6. A titok a *User Secrets*-be: `"External": { "PaymentSecret": "proba-titok-fejleszteshez" }`. Az `ExternalOptions`-ban `[MinLength(16)]` őrzi: üres titokkal bárki alá tudna írni, ezért inkább el se induljon az alkalmazás.
 
-**Kipróbálás:** a szolgáltatót egy tízsoros program játssza el, a megoldás gyökerében: `tools/send-payment.cs`. A .NET 10 óta egyetlen `.cs` fájl is futtatható, projekt nélkül.
+**Kipróbálás:** a szolgáltatót egy húszsoros program játssza el, a megoldás gyökerében: `tools/send-payment.cs`. A .NET 10 óta egyetlen `.cs` fájl is futtatható, projekt nélkül.
 
 ```csharp
 using System.Security.Cryptography;
@@ -4843,7 +4843,7 @@ A látogató megnyitja a foglalkozást, látja, hogy van még két hely, és elm
    }
 
    // Amit a böngésző hív a szerveren. Bárki csatlakozhat, belépés nélkül is.
-   public class SeatsHub(BookingService bookingService) : Hub<ISeatsClient>
+   public class SeatsHub(BookingQueries queries) : Hub<ISeatsClient>
    {
        public static string GroupOf(int workshopId) => $"workshop-{workshopId}";
 
@@ -4851,14 +4851,14 @@ A látogató megnyitja a foglalkozást, látja, hogy van még két hely, és elm
        public async Task<int?> Watch(int workshopId)
        {
            // Előbb a feliratkozás, aztán az olvasás: így a kettő közötti
-           // változás sem vész el, legfeljebb kétszer érkezik meg.
+           // változás sem vész el.
            await Groups.AddToGroupAsync(Context.ConnectionId, GroupOf(workshopId));
-           return await bookingService.CountFreeSeatsAsync(workshopId);
+           return await queries.CountFreeSeatsAsync(workshopId);
        }
    }
    ```
 
-2. A `CountFreeSeatsAsync` egy lekérdezés a `BookingService`-ben: a férőhely mínusz a jelentkezések összege, `null`, ha nincs ilyen foglalkozás.
+2. A `CountFreeSeatsAsync` egy új lekérdezés a `BookingQueries`-ben (17.1): a férőhely mínusz a jelentkezések összege, `null`, ha nincs ilyen foglalkozás.
 3. `Program.cs`, NuGet-csomag nem kell hozzá:
 
    ```csharp
@@ -4960,17 +4960,25 @@ A látogató megnyitja a foglalkozást, látja, hogy van még két hely, és elm
 
    ```typescript
    const connection = createConnection("/hubs/seats");
-   connection.on("SeatsChanged", show);
+   let changes = 0;
+   connection.on("SeatsChanged", (seats: number) => {
+       changes++;
+       show(seats);
+   });
    connection.onreconnecting(() => { status.hidden = false; });
 
    await start(connection, async () => {
+       const before = changes;
        const seats = await connection.invoke<number | null>("Watch", workshopId);
-       if (seats !== null) {
+       // Ha a válaszra várva változás is érkezett, akkor az a frissebb.
+       if (seats !== null && changes === before) {
            show(seats);
        }
        status.hidden = true;
    });
    ```
+
+   A `changes` egy ritka esetet zár ki: a szerver kiolvassa a 10-et, közben valaki jelentkezik, kimegy a 9, és a `Watch` válasza csak **utána** ér ide. Nélküle a képernyőn a régi 10 maradna.
 
    A `show` kiírja a számot, az űrlap mezőjének `max` értékét is átírja, és nulla helynél letiltja a gombot. Ha az oldal betelt foglalkozással nyílt meg, és közben felszabadul egy hely, egy addig rejtett sor jelenik meg: „Felszabadult egy hely!”. A szerver ettől függetlenül ugyanúgy ellenőriz, ahogy a 10. fejezet óta mindig.
 
@@ -4991,24 +4999,33 @@ A jelentkezés a `BookingService`-ben születik, tehát onnan kell szólni. A sz
    // az oldal újratöltése akkor is a valódi állapotot mutatja.
    public interface ILiveUpdates
    {
-       Task SeatsChangedAsync(int workshopId, int freeSeats);
-       Task BookingArrivedAsync(BookingNotice notice);
+       Task SeatsChangedAsync(int workshopId);
+       Task BookingArrivedAsync(int workshopId, string userId);
    }
    ```
 
-2. A `Live/LiveUpdates.cs` valósítja meg. Hubon kívülről az `IHubContext` küld:
+2. A `Live/LiveUpdates.cs` valósítja meg. A hubon kívülről az `IHubContext` küld:
 
    ```csharp
-   public async Task SeatsChangedAsync(int workshopId, int freeSeats)
+   // Mindig a teljes számot küldjük, nem a különbséget: egy elveszett
+   // vagy kétszer megjött üzenet így nem rontja el a többit.
+   public async Task SeatsChangedAsync(int workshopId)
    {
-       await TrySendAsync(() => seatsHub.Clients
-           .Group(SeatsHub.GroupOf(workshopId)).SeatsChanged(freeSeats));
+       await TryAsync(async () =>
+       {
+           if (await queries.CountFreeSeatsAsync(workshopId) is int freeSeats)
+           {
+               await seatsHub.Clients.Group(SeatsHub.GroupOf(workshopId))
+                   .SeatsChanged(freeSeats);
+           }
+       });
    }
    ```
 
    ```csharp
-   // A jelentkezés már megvan: egy elmaradt értesítés miatt ne legyen hibaoldal.
-   private async Task TrySendAsync(Func<Task> send)
+   // A jelentkezés már megvan: ha az értesítés vagy a hozzá való
+   // lekérdezés nem sikerül, attól még ne legyen hibaoldal.
+   private async Task TryAsync(Func<Task> send)
    {
        try
        {
@@ -5021,19 +5038,19 @@ A jelentkezés a `BookingService`-ben születik, tehát onnan kell szólni. A sz
    }
    ```
 
-3. A `BookAsync` és a `CancelAsync` a siker **után** hívja, a `WorkshopService.UpdateAsync` is, mert a férőhely is változhat:
+   ```csharp
+   builder.Services.AddScoped<ILiveUpdates, LiveUpdates>();
+   ```
+
+3. A `BookingService` a siker **után** hívja, a tranzakción kívül:
 
    ```csharp
-   // Mindig a teljes számot küldjük, nem a különbséget: egy elveszett
-   // vagy kétszer megjött üzenet így nem rontja el a többit.
-   private async Task SendSeatsAsync(int workshopId)
-   {
-       if (await CountFreeSeatsAsync(workshopId) is int freeSeats)
-       {
-           await live.SeatsChangedAsync(workshopId, freeSeats);
-       }
-   }
+   // Csak a véglegesítés után: amit kiküldtünk, azt nem lehet visszavonni.
+   await live.SeatsChangedAsync(workshopId);
+   await live.BookingArrivedAsync(workshopId, userId);
    ```
+
+   A `CancelAsync` és a `WorkshopService.UpdateAsync` csak az elsőt: lemondásnál több hely lesz, szerkesztésnél a férőhely is változhat.
 
 **Ellenőrizd:**
 
@@ -5068,7 +5085,7 @@ A jelentkezés a `BookingService`-ben születik, tehát onnan kell szólni. A sz
    app.MapHub<StaffHub>("/hubs/staff");
    ```
 
-2. Az üzenet a `BookingNotice` rekord: a foglalkozás azonosítója és címe, a jelentkező neve, a létszám. A `LiveUpdates` mindenkinek küldi, aki ezen a hubon van (`Clients.All`).
+2. Az üzenet a `BookingNotice` rekord: a foglalkozás azonosítója és címe, a jelentkező neve, a létszám. A `LiveUpdates` lekérdezi, és mindenkinek küldi, aki ezen a hubon van (`Clients.All`).
 3. A `_Layout.cshtml` csak munkatársnak tölti be a `_StaffNotices.cshtml` részleges nézetet: egy Bootstrap *toast* mintája `<template>` elemben (14.3), és a `staff-live.ts`:
 
    ```typescript
@@ -5109,9 +5126,14 @@ Két dolog a korábbi fejezetekből is igazítást kér:
    ```csharp
    // Az élő kapcsolat percekig nyitva van, attól még nem lassú.
    bool isLive = context.GetEndpoint()?.Metadata.GetMetadata<HubMetadata>() is not null;
+   if (elapsed > options.CurrentValue.SlowRequestMs && !isLive)
    ```
 
+   A sor a `finally` ágba kerül, a `next` **után**. Ez a middleware az útválasztás előtt áll, ott a `GetEndpoint()` még `null`.
+
 2. **A tartalombiztonsági szabály (19.5).** A `default-src 'self'` a saját címre menő WebSocketet is engedi, itt nem kell semmit bővíteni. Ha a hub másik gépen lenne, a `connect-src` szabályba kerülne a címe.
+
+> **Jó tudni: a hub hívásait senki sem számolja.** A 19.2 sebességkorlátja a kérést látja, vagyis a csatlakozást, az utána jövő hívásokat nem. Egyetlen névtelen kapcsolatból tízezer `Watch` futott le fél percen belül, mindegyik egy adatbázis-lekérdezés. Nyilvános hubnál korlátozd, hányszor hívhat egy kapcsolat (számláló a `Context.Items`-ben), vagy tedd a választ egy-két másodpercre gyorsítótárba.
 
 > **Jó tudni: idegen oldal is nyithat WebSocketet.** A böngésző a `fetch` válaszát nem adja oda egy másik oldal szkriptjének, a WebSocketre viszont ez a védelem nem vonatkozik. Ami megvéd: a belépési süti `SameSite=Lax`, ezért idegen oldalról nem megy el, és a `StaffHub` `401`-et ad. Kipróbáltuk: egy másik cím alól a `SeatsHub` megnyílt, a `StaffHub` nem. Ugyanannak a domainnek egy másik aldomainje vagy portja azonban **nem számít idegennek**. Ha ott más is futtat oldalt, sorold fel az engedett címeket: `app.UseWebSockets` és `AllowedOrigins`.
 
@@ -5129,9 +5151,9 @@ builder.Services.AddSignalR().AddStackExchangeRedis("localhost:6379");
 
 Ezzel a másik oldalon is változott. Még egy dolog kell hozzá: a terheléselosztó ugyanazt a böngészőt mindig ugyanahhoz a példányhoz küldje (*sticky session*), mert a kapcsolat több kérésből épül fel. A felhőben mindkettőt leveszi rólad az Azure SignalR Service.
 
-> **Figyeld meg: a Redis is külső szolgáltatás.** Leállítottuk, és jelentkeztünk. A jelentkezés a `TrySendAsync` miatt sikerült, de az oldal **tíz másodpercig** töltött: a két üzenet egyenként öt másodpercig várt a kapcsolatra. Egy szervernél a küldés memóriában zajlik, ezért várhattunk rá. Redisszel már ez is a 20. fejezet háttérmunkájába való, vagy rövid időkorlát kell köré.
+> **Figyeld meg: a Redis is külső szolgáltatás.** Leállítottuk, és jelentkeztünk. A jelentkezés a `TryAsync` miatt sikerült, de az oldal **tíz másodpercig** töltött: a két üzenet egyenként öt másodpercig várt a kapcsolatra. Egy szervernél a küldés memóriában zajlik, ezért várhattunk rá. Redisszel már ez is a 20. fejezet háttérmunkájába való, vagy rövid időkorlát kell köré.
 
-**A tesztekben:** a `BookingService` új függősége egy hamis `ILiveUpdates`, amely csak feljegyzi, mit kapott. A hubot valódi kliens próbálja (NuGet: `Microsoft.AspNetCore.SignalR.Client`, 10-es főverzió), amely a tesztszerver memóriájába küldi a kéréseit:
+**A tesztekben:** a `BookingService` új függősége egy hamis `ILiveUpdates`, amely csak feljegyzi, mit hívtak rajta. A hubot valódi kliens próbálja (NuGet: `Microsoft.AspNetCore.SignalR.Client`, 10-es főverzió), amely a tesztszerver memóriájába küldi a kéréseit:
 
 ```csharp
 .WithUrl(new Uri(factory.Server.BaseAddress, url), options =>
@@ -5207,6 +5229,489 @@ public class AttendeesHub : Hub
 6. **Zárd be.** Ha a munkatárs kilép, a többi lapján is szakadjon meg a kapcsolat. Tipp: `Context.Abort()`, és egy szolgáltatás, amely tudja, kinek melyik kapcsolata él.
 
 > **Interjún.** A „dolgoztál már valós idejű funkcióval?” kérdésnél a jó válasz azzal kezdődik, mikor **nem** kell. Utána három dolgot várnak: hogy az újracsatlakozás után pótolod, ami kimaradt, hogy a hub metódusát ugyanúgy véded, mint egy végpontot, és hogy tudod, miért nem elég két szervernél ugyanez a kód.
+
+---
+
+# 23 – Docker és kiadás
+
+| | |
+|---|---|
+| **Témakör** | image, konténer, kötet; többlépcsős `Dockerfile`; `docker compose`; migrációk kiadáskor; adatvédelmi kulcsok; fordított proxy, HTTPS, továbbított fejlécek; böngészős teszt (Playwright); kiadás címkéből, visszaállás |
+| **Előfeltétel** | 12., 16. és 19–22. fejezet |
+| **Emlékeztető** | beállítások környezeti változóból: 12.3; GitHub Actions: 16.2; sebességkorlát: 19.2; élő kapcsolat: 22. |
+| **Becsült idő** | 2 hét (kb. 9 óra) |
+
+A 12. fejezetben mappát másoltál a szerverre, ahol már ott volt a futtatókörnyezet, az adatbázis és minden beállítás. Mire a harmadik szervert telepíted így, a három nem lesz egyforma. Ebben a fejezetben az egész rendszer leírása a repóba kerül, és egy paranccsal elindul bármelyik gépen.
+
+**Olvasnivaló a fejezethez:** [Containerize a .NET app](https://learn.microsoft.com/dotnet/core/docker/build-container) és [Configure ASP.NET Core to work with proxy servers](https://learn.microsoft.com/aspnet/core/host-and-deploy/proxy-load-balancer?view=aspnetcore-10.0) (Microsoft Learn, angolul).
+
+**Kell hozzá:** Docker Desktop (Windowson WSL 2-vel). Az oktatási és a személyes használata ingyenes, nagyobb cégnél előfizetés kell hozzá.
+
+> **Elmélet: mi van a dobozban?**
+>
+> | Fogalom | Mi ez? | Hasonlat |
+> |---|---|---|
+> | **image** | az alkalmazás és minden, ami a futásához kell; nem változik | osztály |
+> | **konténer** | egy futó példány belőle, saját fájlrendszerrel és hálózattal | objektum |
+> | **réteg** | az image egy lépésnyi változása; ami nem változott, azt nem kell újra építeni és letölteni | – |
+> | **kötet** (*volume*) | mappa a konténeren kívül, túléli őt | adatbázis |
+>
+> A konténer nem virtuális gép: a gazdagép kernelét használja, ezért másodperc alatt indul. És ami a legfontosabb: **eldobható**. Frissíteni nem úgy kell, hogy belépsz és átírsz valamit, hanem az új image-ből új konténert indítasz, a régi pedig a benne lévő fájlokkal együtt megszűnik. Ez a fejezet nagyrészt arról szól, mit kell emiatt máshová tenni.
+
+---
+
+## 23.1 Az image
+
+**Cél:** egyetlen fájl leírja, hogyan lesz a forráskódból futtatható image.
+
+**Működés:**
+
+1. A megoldás gyökerébe kerül a `.dockerignore`. Ami itt szerepel, azt a Docker meg sem kapja. A géped `obj` mappája Windowsra készült, a `.env`-ben pedig jelszavak lesznek:
+
+   ```text
+   **/bin
+   **/obj
+   **/App_Data
+   **/wwwroot/dist
+   .git
+   .env
+   ```
+
+2. Mellé a `Dockerfile`. Minden `FROM` új lépcső, és a végén csak az utolsó marad meg:
+
+   ```dockerfile
+   # 1. Építés: itt van fordító, a kész image-be nem kerül bele.
+   FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+   WORKDIR /src
+
+   # Előbb csak a csomagok listája: amíg ez nem változik, a letöltés gyorsítótárból jön.
+   COPY global.json Directory.Build.props ./
+   COPY WorkshopWeb/WorkshopWeb.csproj WorkshopWeb/
+   RUN dotnet restore WorkshopWeb --use-current-runtime
+
+   COPY WorkshopWeb/ WorkshopWeb/
+
+   # 2. Közzététel, csak erre a rendszerre.
+   FROM build AS publish
+   RUN dotnet publish WorkshopWeb --use-current-runtime --no-restore -c Release -o /app
+
+   # 3. Az összes migráció egyetlen futtatható fájlban.
+   FROM build AS bundle
+   RUN dotnet tool install dotnet-ef --version 10.0.16 --tool-path /tools
+   RUN /tools/dotnet-ef migrations bundle --project WorkshopWeb \
+       --configuration Release --output /bundle/migrate
+
+   # 4. Egyszer lefut, aztán kilép.
+   FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS migrate
+   WORKDIR /app
+   COPY --from=bundle /bundle/migrate /src/WorkshopWeb/appsettings.json ./
+   # Enélkül fejlesztői környezetben futna, és a mintaadatokat is feltöltené.
+   ENV ASPNETCORE_ENVIRONMENT=Production
+   USER $APP_UID
+   ENTRYPOINT ["./migrate"]
+
+   # 5. Ami élesben fut.
+   FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS web
+   WORKDIR /app
+   COPY --from=publish /app ./
+   # A kötet innen örökli a gazdáját: enélkül a rendszergazdáé lenne.
+   RUN mkdir /data && chown $APP_UID /data
+   USER $APP_UID
+   ENTRYPOINT ["dotnet", "WorkshopWeb.dll"]
+   ```
+
+3. Próba: `docker build --target web -t korong-web .`
+
+Amit a sorrend és a lépcsők adnak:
+
+| Döntés | Miért? |
+|---|---|
+| `sdk` az építéshez, `aspnet` a futáshoz | a kész image-ben nincs fordító és forráskód: kisebb, és kevesebb benne a támadható dolog |
+| külön `COPY` a projektfájlnak | ha csak egy `.cs` változik, a csomagokat nem tölti le újra |
+| `USER $APP_UID` | az alkalmazás nem rendszergazdaként fut; a saját programfájljait sem tudja átírni |
+| `ENTRYPOINT` tömbként | a leállító jel közvetlenül az alkalmazáshoz ér, és rendesen leáll |
+
+> **Figyeld meg: ránéztél az image méretére?** Az első változatunkból kimaradt a `--use-current-runtime`, és minden működött. Az image 1,13 GB lett. Az SQL-kliens és a képkezelő (18.1) natív fájljai ugyanis minden rendszerre bekerülnek: Windowsra háromféle, Macre, tucatnyi Linuxra, 537 MB. A kapcsolóval 459 MB maradt, és ebből csak 87 MB a mi alkalmazásunk. Az image méretét ugyanúgy nézd meg, mint a lekérdezések számát: `docker images`, `docker history korong-web`.
+
+> **Jó tudni: `Dockerfile` nélkül is megy.** A .NET SDK maga is tud image-et készíteni: `dotnet publish --os linux --arch x64 /t:PublishContainer`. Nálunk ugyanakkora lett. Egy alkalmazáshoz kényelmes, de a migrációk és a `/data` mappa miatt nekünk több beállítás kell, és a `Dockerfile`-t bármelyik nyelven dolgozó kolléga el tudja olvasni.
+
+---
+
+## 23.2 Az egész rendszer egy fájlban
+
+**Cél:** `docker compose up`, és fut az adatbázis, a levelező, a proxy és az alkalmazás.
+
+**Működés:**
+
+1. A `compose.yaml` szolgáltatásokat ír le. A nevük egyben a gépnevük is: az alkalmazás a `db` címen éri el az adatbázist.
+
+   ```yaml
+   services:
+     db:
+       image: mcr.microsoft.com/mssql/server:2022-latest
+       environment:
+         ACCEPT_EULA: "Y"
+         # Az alapértelmezett Developer kiadás élesben nem használható.
+         MSSQL_PID: Express
+         MSSQL_SA_PASSWORD: ${SA_PASSWORD}
+         TZ: Europe/Budapest
+       volumes:
+         - db:/var/opt/mssql
+       healthcheck:
+         test: /opt/mssql-tools18/bin/sqlcmd -C -U sa -P "$$MSSQL_SA_PASSWORD" -Q "SELECT 1"
+         interval: 5s
+         retries: 20
+       restart: unless-stopped
+
+     migrate:
+       image: ${IMAGE:-korong}-migrate:${VERSION:-dev}
+       build:
+         context: .
+         target: migrate
+       environment:
+         ConnectionStrings__DefaultConnection: &connection >-
+           Server=db;Database=Workshop;User Id=sa;Password=${SA_PASSWORD};TrustServerCertificate=True
+       depends_on:
+         db:
+           condition: service_healthy
+   ```
+
+   A `depends_on` a lényeg: a migráció megvárja, amíg az adatbázis **válaszol**, nem csak elindul. Az alkalmazás pedig azt várja meg, hogy a migráció **sikerrel véget érjen**. Ha a migráció elbukik, az új változat el sem indul. Az Express kiadás ingyenes, adatbázisonként 10 GB-ig.
+2. Az alkalmazás:
+
+   ```yaml
+     web:
+       image: ${IMAGE:-korong}-web:${VERSION:-dev}
+       build:
+         context: .
+         target: web
+       environment:
+         TZ: Europe/Budapest
+         ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+         ConnectionStrings__DefaultConnection: *connection
+         Site__BaseUrl: https://${DOMAIN}
+         Site__UploadFolder: /data/uploads
+         Site__KeysFolder: /data/keys
+         Mail__Host: mail
+         Mail__Port: 2525
+         Staff__Email: ${STAFF_EMAIL}
+         Staff__Password: ${STAFF_PASSWORD}
+       volumes:
+         - data:/data
+       depends_on:
+         migrate:
+           condition: service_completed_successfully
+       stop_grace_period: 35s
+       restart: unless-stopped
+   ```
+
+3. A titkok a `.env` fájlban vannak a `compose.yaml` mellett. A `.gitignore`-ban a helye, a repóba egy `.env.example` kerül, kitalált értékekkel:
+
+   ```text
+   DOMAIN=localhost
+   SA_PASSWORD=Csere1d-le-ezt
+   STAFF_EMAIL=munkatars@example.com
+   STAFF_PASSWORD=csereld2le
+   ```
+
+4. Próbához egy levelező is jár hozzá. Az `smtp4dev` minden levelet elfogad, és semmit nem küld tovább, hanem megmutatja a `http://localhost:5080` címen:
+
+   ```yaml
+     mail:
+       image: rnwood/smtp4dev:v3
+       environment:
+         ServerOptions__Port: 2525
+       ports:
+         - 127.0.0.1:5080:80
+   ```
+
+> **Figyeld meg: a mintaadat az éles adatbázisban.** Az első indításnál tizenhárom foglalkozás fogadott minket, pedig a 12.3 szerint a `UseSeeding` élesben nem fut. A **szkriptből** valóban kimarad. A migrációs csomag viszont magát az `UpdateDatabase`-t futtatja, és ha nem mondod meg neki a környezetet, **fejlesztőinek** hiszi magát. Két helyen javítottuk: a `Dockerfile`-ban ott az `ASPNETCORE_ENVIRONMENT=Production`, a `Program.cs`-ben pedig a feltöltés feltételes:
+>
+> ```csharp
+> // Mintaadat csak a fejlesztő gépére kell.
+> if (builder.Environment.IsDevelopment())
+> {
+>     options.UseSeeding((context, _) =>
+>         SeedData.Fill((ApplicationDbContext)context));
+> }
+> ```
+
+> **Jó tudni: miért nem az alkalmazás migrál induláskor?** A `context.Database.Migrate()` a `Program.cs`-ben kényelmes, és egyetlen példánynál működik. De az alkalmazás felhasználójának ilyenkor táblát is szabad létrehoznia és törölnie, a hibás migráció az oldalt is magával rántja, és nincs pillanat, amikor a mentés elkészülhetne. Külön lépésként mindhárom megoldódik. Ugyanezért nem jó élesben a `sa` fiók: hozz létre egyet a migrációnak, és egy másikat, csak olvasási és írási joggal, az alkalmazásnak.
+
+---
+
+## 23.3 Ami nem veszhet el a konténerrel
+
+| Mi? | Hová kerül? | Mi történik nélküle? |
+|---|---|---|
+| az adatbázis fájljai | `db` kötet | minden adat elvész |
+| a feltöltött képek (18. fejezet) | `data` kötet, `/data/uploads` | frissítés után törött képek |
+| az adatvédelmi kulcsok | `data` kötet, `/data/keys` | frissítés után mindenki kilép |
+| a napló | a konzolra | – (24. fejezet) |
+
+A harmadik a legtöbbeket meglepi. A belépési sütit, az antiforgery tokent és a jelszócsere hivatkozását az alkalmazás titkosítja, a kulcsait pedig alapból a felhasználó saját mappájába menti. A konténerben ez a mappa a konténerrel együtt megszűnik.
+
+```csharp
+// Konténerben a kulcsok a konténerrel együtt vesznének el, velük minden belépés.
+if (builder.Configuration["Site:KeysFolder"] is string keysFolder)
+{
+    builder.Services.AddDataProtection()
+        .PersistKeysToFileSystem(new DirectoryInfo(keysFolder));
+}
+```
+
+**Ellenőrizd:** lépj be, tölts fel egy képet, majd `docker compose rm -sf web` és `docker compose up -d web`. Az új konténerben is be vagy lépve, és a kép is ott van. Vedd ki a `Site__KeysFolder` sort, és próbáld újra.
+
+Két szervernél ugyanez a mappa közös kell hogy legyen: különben amit az egyik titkosít, azt a másik nem tudja elolvasni.
+
+> **Figyeld meg: a `TZ` két helyen van.** A konténer órája alapból UTC szerint jár. Az emlékeztető (20.4) reggel nyolc helyett kilenckor vagy tízkor menne ki, és a már elkezdődött foglalkozásra még egy óráig lehetne jelentkezni. A 12.3 óta tudod azt is, hogy az adatbázis `GETDATE()`-je külön óra. Mindkét szolgáltatás megkapja az időzónát, és `docker compose exec web date` igazolja.
+
+> **Jó tudni: a kötet nem mentés.** A gép leégésétől és egy hibás `DELETE`-től nem véd. Az adatbázis mentése a 24. fejezetben jön. A `docker compose down -v` pedig a köteteket is **törli**. A `-v`-t szerveren soha.
+
+---
+
+## 23.4 HTTPS és fordított proxy
+
+**Cél:** a látogató `https` címen jöjjön, az alkalmazásnak pedig ne kelljen tanúsítvánnyal foglalkoznia.
+
+> **Új elem: fordított proxy**
+>
+> A **fordított proxy** egy webszerver a tieid előtt: ő fogadja a kapcsolatot, kezeli a tanúsítványt, és továbbadja a kérést. Ugyanezt teszi az IIS, az nginx és a felhőszolgáltató terheléselosztója. Mi a **Caddy**-t használjuk, mert a tanúsítványt magától kéri és újítja meg.
+
+**Működés:**
+
+1. `Caddyfile` a gyökérben:
+
+   ```text
+   {$DOMAIN} {
+   	encode
+   	reverse_proxy web:8080 {
+   		# Csere közben nem hibát ad, hanem megvárja az új konténert.
+   		lb_try_duration 20s
+   	}
+   }
+   ```
+
+2. A szolgáltatás. Kifelé **csak** ez nyit portot, a `web` és a `db` szándékosan nem:
+
+   ```yaml
+     proxy:
+       image: caddy:2-alpine
+       environment:
+         DOMAIN: ${DOMAIN}
+       ports:
+         - 80:80
+         - 443:443
+       volumes:
+         - ./Caddyfile:/etc/caddy/Caddyfile:ro
+         - caddy:/data
+       depends_on:
+         - web
+       restart: unless-stopped
+
+   volumes:
+     db:
+     data:
+     caddy:
+   ```
+
+3. `docker compose up -d --build`, és nyisd meg a `https://localhost` címet. A `localhost`-hoz a Caddy saját tanúsítványt ad, ezért a böngésző figyelmeztet. Valódi domainnél a Let's Encrypt állítja ki, és nincs figyelmeztetés.
+
+A proxy mögött az alkalmazás **minden** kérést a proxytól kap, `http`-n. A látogató valódi címét és a `https`-t két fejléc hozza: `X-Forwarded-For` és `X-Forwarded-Proto`. Az `ASPNETCORE_FORWARDEDHEADERS_ENABLED` erre tanítja meg.
+
+**Mérve:** két külön gépről próbáltunk tizenkétszer belépni, a 19.2 percenként tíz kísérletes korlátja mellett.
+
+| | „A” gép | „B” gép |
+|---|---|---|
+| továbbított fejlécekkel | 10 átmegy, 2 elutasítva | 10 átmegy, 2 elutasítva |
+| nélkülük | 10 átmegy, 2 elutasítva | **mind a 12 elutasítva** |
+
+Beállítás nélkül tehát egyetlen támadó az egész világot kizárja a belépésből, hiszen a korlát mindenkit a proxy címén tart számon. Hibaüzenet nincs, a naplóban sem.
+
+> **Figyeld meg: kinek hisszük el a fejlécet?** Az `X-Forwarded-For` csak szöveg, bárki elküldheti. A proxyn át hiába hamisítottuk, a Caddy lecseréli a valódira. Amikor viszont a belső hálózatról **közvetlenül** a `web:8080` címet hívtuk, tizennégyből tizennégy belépési kísérlet átment, mindig új hamis címmel. Ez az egy sor ezért csak akkor biztonságos, ha az alkalmazás portja kívülről nem érhető el. A `web` alatt ezért nincs `ports`. Ha nem tudod ezt garantálni, sorold fel a megbízható proxykat (`ForwardedHeadersOptions`, `KnownProxies`).
+
+---
+
+## 23.5 Teszt valódi böngészővel
+
+A 11. fejezet tesztjei a HTML-t nézik, a szkripteket senki. A 22. fejezet élő száma viszont csak akkor működik, ha a hub, a TypeScript, a tartalombiztonsági szabály és az oldal egyszerre jó.
+
+**Működés:** NuGet a tesztprojektbe: `Microsoft.Playwright`. A böngészőt egyszer le kell tölteni: `pwsh WorkshopWeb.Tests/bin/Debug/net10.0/playwright.ps1 install chromium`.
+
+1. A böngésző nem éri el a memóriában futó tesztszervert, neki valódi port kell. A .NET 10 `WebApplicationFactory`-ja ezt is tudja, a hamis levélküldő és a tesztadatbázis közben megmarad:
+
+   ```csharp
+   // A böngésző nem éri el a memóriában futó tesztszervert.
+   Factory.UseKestrel(0);
+   Factory.StartServer();
+   playwright = await Playwright.CreateAsync();
+   browser = await playwright.Chromium.LaunchAsync();
+   ```
+
+2. A teszt két ablakkal játssza el, amit a 22.3-ban kézzel tettél:
+
+   ```csharp
+   await visitor.GotoAsync(url);
+   await visitor.GetByLabel("Hány fő?").FillAsync("2");
+   await visitor.GetByRole(AriaRole.Button, new() { Name = "Jelentkezem" }).ClickAsync();
+
+   await Assertions.Expect(visitor.GetByText("Sikerült, várunk!")).ToBeVisibleAsync();
+   // Vár, amíg teljesül: nem kell találgatni, mennyi idő alatt ér oda.
+   await Assertions.Expect(watcher.Locator("#freeSeats")).ToHaveTextAsync("3");
+   ```
+
+   A `GetByLabel` és a `GetByRole` úgy keres, ahogy az ember és a képernyőolvasó. Ha egy mezőnek nincs címkéje, a teszt sem találja meg.
+3. A `BrowserTests` osztályon `[Trait("Category", "Browser")]` van, így külön is futtatható: `dotnet test --filter "Category!=Browser"` a gyors kör. A build-szerveren mind lefut, a 16.2 munkafolyamatába ehhez a tesztek elé egy lépés kerül:
+
+   ```yaml
+   - name: Böngésző a tesztekhez
+     run: pwsh WorkshopWeb.Tests/bin/Release/net10.0/playwright.ps1 install --with-deps chromium
+   ```
+
+> **Figyeld meg: miért csak egy ilyen teszt van?** Mert ez a leglassabb és a legtörékenyebb fajta: egy átírt felirat is eltöri. A szabályok tesztje ezredmásodperc, az oldalé tized-, a böngészőé több másodperc. Alul legyen sok, fölül kevés: ez a **tesztpiramis**. Böngészővel azt a két-három utat érdemes őrizni, amelynek a leállása pénzbe kerül. Nálunk ilyen a jelentkezés.
+
+> **Jó tudni: Testcontainers.** Akinek nincs LocalDB-je, annak a teszt maga is indíthat SQL Servert. A `Testcontainers.MsSql` csomaggal ez két sor: egy `MsSqlBuilder`, és a `GetConnectionString()`. Nálunk kilenc másodperc volt, mire elindult, és a teszt végén magától eltűnik.
+
+---
+
+## 23.6 Kiadás
+
+**Cél:** egy `v1.1.0` címkéből magától image lesz, a szerver két paranccsal frissül, és két paranccsal vissza is állítható.
+
+**Működés:**
+
+1. `.github/workflows/release.yml`. A 16.2 munkafolyamata minden pull requestet ellenőriz, ez csak a címkére indul:
+
+   ```yaml
+   name: Kiadás
+
+   on:
+     push:
+       tags: ["v*"]
+
+   permissions:
+     contents: read
+     packages: write
+
+   env:
+     # Csupa kisbetűvel: az image nevében nagybetű nem lehet.
+     IMAGE: ghcr.io/felhasznalonev/korong
+
+   jobs:
+     images:
+       runs-on: ubuntu-latest
+       timeout-minutes: 20
+       strategy:
+         matrix:
+           target: [web, migrate]
+
+       steps:
+         - uses: actions/checkout@v7
+
+         - uses: docker/setup-buildx-action@v4
+
+         - uses: docker/login-action@v4
+           with:
+             registry: ghcr.io
+             username: ${{ github.actor }}
+             password: ${{ secrets.GITHUB_TOKEN }}
+
+         - uses: docker/build-push-action@v7
+           with:
+             context: .
+             target: ${{ matrix.target }}
+             push: true
+             tags: ${{ env.IMAGE }}-${{ matrix.target }}:${{ github.ref_name }}
+             cache-from: type=gha,scope=${{ matrix.target }}
+             cache-to: type=gha,scope=${{ matrix.target }},mode=max
+   ```
+
+2. A szerveren **nincs forráskód**, csak három fájl: `compose.yaml`, `Caddyfile`, `.env`. Az utóbbiban két új sor: `IMAGE` és `VERSION`.
+3. Frissítés: írd át a `VERSION` értékét, aztán
+
+   ```text
+   docker compose pull
+   docker compose up -d --no-build
+   ```
+
+4. Visszaállás: a `VERSION` a régi értékre, és ugyanez a két parancs.
+
+**Mérve**, saját image-tárolóval: a csere alatt az alkalmazás hat másodpercig nem volt elérhető. A `lb_try_duration` nélkül közben tizenhét kérés kapott `502`-t. Vele egyetlen kérés sem hibázott, csak egy látogató várt 5,9 másodpercet.
+
+> **Elmélet: a visszaállás az adatbázison múlik.**
+>
+> Az image egy perc alatt visszacserélhető, a lefutott migráció nem. Ha az új változat **átnevezett** egy oszlopot, a régi kód az új adatbázissal azonnal elszáll. A csere közben ráadásul néhány másodpercig mindkettő futhat. A szabály: minden migráció után az **előző** kód is működjön. Az átnevezés ezért három kiadás:
+>
+> | Kiadás | Adatbázis | Kód |
+> |---|---|---|
+> | 1. bővít | új oszlop is van, az adat átmásolva | mindkettőbe ír, a régiből olvas |
+> | 2. átáll | – | csak az újat használja |
+> | 3. szűkít | a régi oszlop törölve | – |
+>
+> A neve *expand and contract*. Új, üresen hagyható oszlophoz elég egy lépés, és a legtöbb migráció ilyen. Átnevezni, törölni, kötelezővé tenni: ehhez kell a három.
+
+> **Figyeld meg: `latest` nincs.** Az image minden kiadásnál a verziószámát kapja, és azt a címkét többé senki nem mozdítja. Így a `docker compose ps` pontosan megmondja, mi fut, és van **mire** visszaállni. A `latest` csak annyit mond: „amit utoljára feltöltöttek”.
+
+> **Jó tudni: hol fusson?** Egy bérelt Linux-gépen (VPS) ez a leírás elejétől végéig elég, havi néhány ezer forintból. A felhőben az Azure App Service vagy a Container Apps ugyanezt az image-et futtatja, az adatbázis pedig külön szolgáltatás, mentéssel együtt. A Kubernetesre akkor lesz szükség, amikor sok gépen sok alkalmazás fut, és van, aki csak ezzel foglalkozik. Interjún elég tudnod, mire való.
+
+## Mi a hiba?
+
+**A)** Egy vessző átírása után is minden csomagot újra letölt. Mit másolnál be előbb?
+
+```dockerfile
+WORKDIR /src
+COPY . .
+RUN dotnet restore
+RUN dotnet publish -c Release -o /app
+```
+
+**B)** A tegnapi frissítés óta minden feltöltött kép törött. Mi hiányzik?
+
+```yaml
+web:
+  image: korong-web:v1.1.0
+  environment:
+    Site__UploadFolder: /data/uploads
+```
+
+**C)** A legelső indításkor az alkalmazás nem éri el az adatbázist, és leáll. Másodszorra elindul. Mire nem várt?
+
+```yaml
+web:
+  depends_on:
+    - db
+```
+
+**D)** Egy lelkes kolléga megkönnyítette a hibakeresést. Mit nyitott ki vele?
+
+```yaml
+web:
+  environment:
+    ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+  ports:
+    - 8080:8080
+db:
+  ports:
+    - 1433:1433
+```
+
+**E)** A jelszó két commit óta nincs a `Dockerfile`-ban, de aki letölti az image-et, mégis kiolvassa. Honnan?
+
+```dockerfile
+COPY .env ./
+RUN ./setup.sh && rm .env
+```
+
+## Gyakorló feladatok
+
+1. **Saját gépen elejétől végéig.** Indítsd el, állítsd be a munkatárs fiókját, jelentkezz látogatóként, és nézd meg a levelet az smtp4devben. Utána `docker compose down` (`-v` nélkül!) és `up`: mi maradt meg?
+2. **Két fiók.** Írj egy SQL-szkriptet, amely az alkalmazásnak külön belépést ad, csak a `db_datareader` és a `db_datawriter` szerepkörrel. Mi az első dolog, ami így nem megy?
+3. **Átnevezés három lépésben.** A `Workshop.Title` legyen `Name`. Írd meg a három kiadás migrációját, és minden lépés után futtasd az **előző** kódot is.
+4. **Két példány.** Indíts két `web` konténert (`docker compose up -d --scale web=2`). Mi az, ami azonnal elromlik, és melyik fejezet mondta meg előre?
+5. **Második böngészős teszt.** A munkatárs az API-s szerkesztőben (14.4) átír egy árat, és a listában az új érték jelenik meg.
+6. **Próbakiadás.** Készíts egy `v0.1.0` címkét a saját repódban, és nézd végig a munkafolyamatot. Az image-et a GitHub-profilod *Packages* fülén találod.
+
+> **Interjún.** A „hogyan kerül élesbe a kódod?” kérdésre egy út a válasz, nem egy eszköz neve: pull request, zöld tesztek, címke, image, migráció, csere. A második kérdés mindig ugyanaz: „és ha rossz?”. Itt számít, hogy tudod, miért nem elég visszatenni a régi image-et.
 
 ---
 
