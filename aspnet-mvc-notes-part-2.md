@@ -40,7 +40,7 @@ Licenc: [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 | Fejezet | Téma | Szint | Állapot |
 |---|---|---|---|
 | 13 | Repository és unit of work | junior | lektorálásra vár |
-| 14 | API-ra épülő nézetek, TypeScripttel | junior | készül |
+| 14 | API-ra épülő nézetek, TypeScripttel | junior | lektorálásra vár |
 | 15 | A kérés útja belülről: middleware, szűrők, beállítások | junior | készül |
 | 16 | Csapatban dolgozni: pull request, code review, GitHub Actions | junior | készül |
 | 17 | SQL és EF Core mélyebben | junior–medior | készül |
@@ -53,7 +53,7 @@ Licenc: [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 | 24 | Üzemeltetés | medior–senior | készül |
 | 25 | Architektúra | senior | készül |
 | 26 | Régi rendszer átvétele | senior | készül |
-| E | Függelék: TypeScript C#-osoknak | junior | készül |
+| E | Függelék: TypeScript C#-osoknak | junior | lektorálásra vár |
 | F | Függelék: interjúra készülve | minden szint | készül |
 | G | Függelék: merre tovább? | minden szint | készül |
 
@@ -209,7 +209,7 @@ A 8. fejezetben a controllerből kikerült az adatbázis, és a szolgáltatásba
    }
    ```
 
-   A rendezés itt a memóriában történik, néhány sornál ez rendben van. A `CheckAsync` a 8.1 mintájára készül: `categories.AnyAsync(c => c.Name == form.Name && c.Id != ownId)` esetén „Ilyen nevű kategória már van.” hiba.
+   A rendezés itt a memóriában történik, néhány sornál ez rendben van. A `CheckAsync` a 8.1 mintájára készül: `categories.AnyAsync(c => c.Name == form.Name && c.Id != ownId)` esetén „Ilyen nevű kategória már van.” hiba. A módosításhoz és a törléshez egy `FindAsync(int id)` is kell, amely a repository azonos nevű metódusát adja tovább.
 6. A `CategoryFormViewModel` egyetlen mezője a név (kötelező, 2–50 karakter). Az `Areas/Admin` területen `CategoriesController` és négy nézet készül a 4. fejezet mintájára: lista, felvétel, módosítás és a közös `_CategoryForm`. Törléskor egyelőre a listában lévő gomb küld `POST`-ot.
 7. A menüben az eddigi *Felhasználók* mellé egy második admin oldal is került, ezért a kettőt lenyíló menübe tesszük:
 
@@ -460,6 +460,8 @@ A művelet két táblát érint: a foglalkozások másik kategóriát kapnak, a 
 
 > **Elmélet: honnan tudják a repositoryk, hogy egy csapatban vannak?** Onnan, hogy mindegyik ugyanazt az `ApplicationDbContext` példányt kapta. Az `AddDbContext` scoped élettartammal jegyzi be, tehát egy kérésen belül egy van belőle (8.1). A `workshops`, a `categories` és az `unitOfWork` három külön objektum, a változásaik mégis egy helyen gyűlnek. Ha a context véletlenül *transient* lenne, mindhárom sajátot kapna, és a mentés semmit sem találna.
 
+> **Figyeld meg: ami a `catch` mellett elcsúszik.** Ha a betöltés és a mentés között valaki **új** foglalkozást vesz fel ebbe a kategóriába, az nincs benne az `affected` listában. Az adatbázis ilyenkor nem engedi a törlést, és `DbUpdateException` jön (az idegen kulcs miatt), nem `SaveConflictException`: a munkatárs hibaoldalt lát. Az adat viszont ép marad, mert az egész mentés egyetlen tranzakció volt, és visszagördült. A kivétel kezelését a 2. gyakorló feladatban te oldod meg.
+
 ---
 
 ## 13.4 Tesztek adatbázis nélkül
@@ -667,3 +669,896 @@ await unitOfWork.SaveAsync();
 5. **Jelentkezések.** Készíts `IBookingRepository`-t a `BookingService` olvasó metódusaihoz. A `BookAsync` maradjon a contextnél, vagy menjen az is? Írd le két-három mondatban, mi szól mellette és ellene.
 
 > **Interjún.** Erre a mintára könnyű rákérdezni, mert vita van róla. Jó válasz: mi a célja (határ, egy helyen lévő lekérdezések, tesztelhetőség), mi az ára (több kód, elrejtett EF-képességek), és hogy a `DbContext` maga is ilyen. Aki csak annyit mond, hogy „mindig kell” vagy „soha nem kell”, az a kérdés felére válaszolt.
+
+---
+
+# 14 – API-ra épülő nézetek
+
+| | |
+|---|---|
+| **Témakör** | REST API az MVC-projektben, `[ApiController]`, DTO, `ProblemDetails`; TypeScript a build részeként; lista és szerkesztő `fetch`-csel; hibák a kliensen; API-tesztek; külön futó API hívása `HttpClient`-tel |
+| **Előfeltétel** | 07., 09. és 13. fejezet |
+| **Emlékeztető** | REST, állapotkódok, DTO részletesen: [Web API-jegyzet](https://github.com/JuhaszZoltan/AspNetCoreWebApi2026), 1–4. fejezet; TypeScript C#-osoknak: E függelék |
+| **Becsült idő** | 2 hét (kb. 9 óra) |
+
+Eddig a szerver kész HTML-t küldött. A fejezetben egy másik munkamegosztást építünk fel: a Razor-nézet csak a keretet adja, a sorokat, az űrlap adatait és a mentést egy REST API szolgálja ki, a kettőt TypeScript köti össze. A munkatársak karbantartó oldala így egyetlen betöltéssel tud listázni, felvenni, módosítani és törölni.
+
+**Olvasnivaló a fejezethez:** [Create web APIs with ASP.NET Core](https://learn.microsoft.com/aspnet/core/web-api/?view=aspnetcore-10.0) (Microsoft Learn) és a [TypeScript kézikönyv](https://www.typescriptlang.org/docs/handbook/intro.html) első fejezetei, mindkettő angolul.
+
+> **Elmélet: ki rakja össze az oldalt?**
+>
+> | | Szerveroldali nézet (1–12. fejezet) | API-ra épülő nézet |
+> |---|---|---|
+> | Mit küld a szerver? | kész HTML-t | JSON-t, a keret csak egyszer jön |
+> | Hol van a megjelenítés kódja? | a nézetben (`.cshtml`) | a böngészőben futó szkriptben |
+> | Mi történik egy kattintásra? | új oldal töltődik | egy kérés megy el, az oldal helyben marad |
+> | Mi kell hozzá? | böngésző | böngésző és működő JavaScript |
+> | Ki használhatja még az adatot? | csak ez az oldal | mobilapp, másik rendszer, külön frontend |
+>
+> Az MVC szerepei nem tűnnek el. A **modell** és a szolgáltatás ugyanaz. A **controller** most is kérést fogad és választ ad, csak nézet helyett adatot. A **nézet** az, ami átköltözik a böngészőbe. Ha a szerver már egyetlen oldalt sem rajzol, és a keretet is a szkript adja, akkor *single-page application*-ről (SPA) beszélünk: ezt építik Angularral, Reacttel vagy Vue-val.
+
+---
+
+## 14.1 Az API
+
+**Cél:** a foglalkozások JSON-ban is elérhetők: listázás, egy darab, felvétel, módosítás, törlés.
+
+**Végpontok:**
+
+| Kérés | Ki hívhatja? | Válasz |
+|---|---|---|
+| `GET /api/workshops?search=fest&pageNumber=2` | bárki | `200`, egy lap a találatokból |
+| `GET /api/workshops/3` | bárki | `200`, vagy `404` |
+| `POST /api/workshops` | munkatárs | `201`, vagy `400` a hibás mezőkkel |
+| `PUT /api/workshops/3` | munkatárs | `204`, vagy `400`, `404`, `409` |
+| `DELETE /api/workshops/3` | munkatárs | `204`, vagy `404`, `409` |
+
+> **Új elem: `[ApiController]`**
+>
+> Az attribútum az API-hoz illő viselkedést kapcsolja be:
+>
+> - a JSON-törzsből (`[FromBody]`) olvassa az összetett paramétert, nem az űrlapmezőkből;
+> - hibás modellnél az action el sem indul, magától `400`-at küld a hibalistával;
+> - az üres hibaválaszokból (`NotFound()`) egységes JSON lesz: ez a `ProblemDetails`;
+> - süti hiányában `401`-et ad, jog hiányában `403`-at, nem irányít át a belépő oldalra.
+
+**Működés:**
+
+1. Új mappa: `Dtos`. A választ saját típus írja le, nem az egyed:
+
+   ```csharp
+   // Ami a szerkesztőhöz kell. A jelentkezők és a kategória objektuma nincs benne.
+   public record WorkshopDto(
+       int Id,
+       string Title,
+       string Description,
+       int CategoryId,
+       DateTime StartsAt,
+       decimal DurationHours,
+       int Capacity,
+       int Price,
+       bool IsForBeginners,
+       byte[] Version)
+   {
+       public static WorkshopDto From(Workshop workshop)
+       {
+           return new WorkshopDto(workshop.Id, workshop.Title, workshop.Description,
+               workshop.CategoryId, workshop.StartsAt, workshop.DurationHours,
+               workshop.Capacity, workshop.Price, workshop.IsForBeginners,
+               workshop.Version);
+       }
+   }
+   ```
+
+   A `Workshop` egyedet visszaadni azért rossz ötlet, mert a navigációs tulajdonságai körbeérnek (foglalkozás → kategória → foglalkozások), és egyszer valaki betölti a jelentkezőket is, a nevükkel együtt.
+2. `Controllers/Api/WorkshopsApiController.cs`. A szolgáltatás ugyanaz, mint a nézeteké, egyetlen szabályt sem írunk meg kétszer:
+
+   ```csharp
+   [ApiController]
+   [Route("api/workshops")]
+   [SkipStatusCodePages]
+   public class WorkshopsApiController(WorkshopService workshopService) : ControllerBase
+   {
+       // GET: /api/workshops?search=fest&pageNumber=2
+       [HttpGet]
+       public async Task<ActionResult<WorkshopPage>> GetPage(
+           [FromQuery] WorkshopFilter filter)
+       {
+           return await workshopService.SearchAsync(filter);
+       }
+
+       // GET: /api/workshops/3
+       [HttpGet("{id:int}")]
+       public async Task<ActionResult<WorkshopDto>> GetOne(int id)
+       {
+           Workshop? workshop = await workshopService.FindAsync(id);
+           if (workshop is null)
+           {
+               return NotFound();
+           }
+           return WorkshopDto.From(workshop);
+       }
+   ```
+
+   A `SearchAsync` a szolgáltatás új, egysoros metódusa: a repository azonos nevű metódusát hívja a `PageSize`-zal, és a `GetListAsync` is ezt használja. A `[FromQuery]` kell, mert az `[ApiController]` az összetett típust alapból a törzsben keresné.
+3. Felvétel és módosítás. A bemenet a 4. fejezet űrlapmodellje, a validációs szabályaival együtt:
+
+   ```csharp
+   // POST: /api/workshops
+   [HttpPost]
+   [Authorize(Roles = RoleNames.Staff)]
+   public async Task<ActionResult<WorkshopDto>> Create(WorkshopFormViewModel form)
+   {
+       AddErrors(await workshopService.CheckAsync(form));
+       if (!ModelState.IsValid)
+       {
+           return ValidationProblem();
+       }
+       Workshop workshop = await workshopService.CreateAsync(form);
+       return CreatedAtAction(nameof(GetOne), new { id = workshop.Id },
+           WorkshopDto.From(workshop));
+   }
+   ```
+
+   ```csharp
+       if (!await workshopService.UpdateAsync(workshop, form))
+       {
+           return Problem(statusCode: StatusCodes.Status409Conflict,
+               detail: "Közben valaki más is módosította. Nyisd meg újra.");
+       }
+       return NoContent();
+   ```
+
+   Az `AddErrors` ugyanaz, mint a nézetes controllerben. A `DELETE` a 7.1 `Remove` metódusának mintájára készül, `409`-nél szintén `Problem`-mel.
+
+**Ellenőrizd** (böngészőben, illetve egy [`.http` fájlból](https://learn.microsoft.com/aspnet/core/test/http-files?view=aspnetcore-10.0)):
+
+| Mit csinálsz? | Mi az elvárt eredmény? |
+|---|---|
+| `/api/workshops?search=fest` | két foglalkozás JSON-ban: `items`, `totalCount`, `pageNumber`, `pageCount` |
+| `/api/workshops/999` | `404`, a törzsben `"title":"Not Found"` és `"status":404` |
+| `DELETE /api/workshops/1` belépés nélkül | `401`, üres törzs, nincs átirányítás |
+
+> **Figyeld meg: két controller, kétféle válasz.** Ugyanaz az `[Authorize]` és ugyanaz a süti a `/workshops/create` címen `302`-t ad, és a belépő oldalra visz (9.3), az `/api/workshops` címen `401`-et. A .NET 10 óta a süti-hitelesítés felismeri az `[ApiController]`-t. Régebbi projektben az API is átirányít, és a `fetch` a belépő oldal HTML-jét kapja `200`-zal.
+
+> **Jó tudni:** a `[SkipStatusCodePages]` nélkül a 8.2 hibaoldala az API üres hibaválaszait is kitöltené, HTML-lel. Olyan címen, amelyhez nincs végpont (`/api/semmi`), továbbra is a hibaoldal jön. A kliensnek ezért nem szabad feltételeznie, hogy minden hiba JSON.
+
+> **Jó tudni:** az osztály neve szándékosan nem `WorkshopsController`. Akkor az `asp-controller="Workshops" asp-action="Create"` link mindkettőre illene, és a menüpont egyszer csak az `/api/workshops` címre vinne.
+
+---
+
+## 14.2 TypeScript a projektben
+
+**Cél:** a `Scripts` mappa `.ts` fájljaiból fordításkor böngészőben futó JavaScript lesz.
+
+> **Új elem: TypeScript**
+>
+> A TypeScript a JavaScript típusokkal. A böngésző nem érti, ezért a build része egy fordítás, amely a típusokat ellenőrzi, majd elhagyja őket. Pont azért éri meg itt, mert a szkript most már a szerver adataival dolgozik: ha elgépelsz egy mezőnevet, a build szól, nem a felhasználó. A nyelvhez szükséges elemek az E függelékben vannak, C#-pal összevetve.
+
+**Működés:**
+
+1. *Manage NuGet Packages*: `Microsoft.TypeScript.MSBuild`. A csomag tartalmazza a fordítót is, Node.js nem kell hozzá. (A 7-es változat óta van így.)
+2. A projekt gyökerében `tsconfig.json`:
+
+   ```json
+   {
+     "compilerOptions": {
+       "strict": true,
+       "target": "ES2022",
+       "module": "ES2022",
+       "moduleResolution": "bundler",
+       "rootDir": "Scripts",
+       "outDir": "wwwroot/dist",
+       "sourceMap": true,
+       "noEmitOnError": true
+     },
+     "include": [ "Scripts" ]
+   }
+   ```
+
+   A `strict` nélkül a TypeScript elnézi a `null`-okat, és a haszna nagy része elvész. A `sourceMap` miatt a böngésző hibakeresőjében (F12, *Sources*) az eredeti `.ts` látszik, abban teheted le a töréspontot.
+3. A projektfájl (`.csproj`) végére:
+
+   ```xml
+   <!-- A TypeScript előbb forduljon le, mint ahogy a wwwroot tartalma összegyűlik. -->
+   <Target Name="CompileScriptsFirst" BeforeTargets="ResolveProjectStaticWebAssets"
+           DependsOnTargets="SetTscExecutable;RunTscCompile">
+     <ItemGroup>
+       <Content Include="wwwroot\dist\**" Exclude="@(Content)" />
+     </ItemGroup>
+   </Target>
+   ```
+
+4. A `.gitignore`-ba kerül egy sor: `wwwroot/dist/`. A fordítás eredményét nem tesszük verziókezelésbe, bárki elő tudja állítani a forrásból.
+5. Az első modul: `Scripts/dom.ts`.
+
+   ```ts
+   // Megkeres egy elemet. Ha nincs ott, azonnal szól, nem később egy null miatt.
+   export function find<T extends Element>(
+       selector: string, root: ParentNode = document): T {
+       const element = root.querySelector<T>(selector);
+       if (element === null) {
+           throw new Error(`Nincs ilyen elem az oldalon: ${selector}`);
+       }
+       return element;
+   }
+   ```
+
+   A `showMessage` a 7.1-ből kerül ide, típusokkal: `showMessage(text: string, type: "success" | "danger" = "success"): void`. A `type` két szöveg egyike lehet, minden mást visszautasít a fordító.
+
+**Ellenőrizd:**
+
+| Mit csinálsz? | Mi az elvárt eredmény? |
+|---|---|
+| *Build* | létrejön a `wwwroot/dist/dom.js` |
+| A `dom.ts`-ben `document.querySelektor` | a build hibát jelez, a futó oldalt el sem indítja |
+
+> **Figyeld meg: „nálam működik”.** A 3. lépés nélkül is minden rendben van a gépeden, mert a `dist` mappa az előző fordításból már ott van. Egy friss klónból készített `dotnet publish` viszont előbb gyűjti össze a `wwwroot` fájljait, és csak utána fordítja le a TypeScriptet: a szkriptek kimaradnak a jegyzékből, és élesben `404` jön rájuk. Az ilyen hiba tipikusan a kiadást végző gépen bukik ki. Ezért ellenőrizzük tiszta mappából.
+
+---
+
+## 14.3 A lista
+
+**Cél:** a munkatársak karbantartó oldala a sorokat az API-tól kéri: keresés, lapozás, törlés, oldalbetöltés nélkül.
+
+**Oldalak:**
+
+| Cím | Mit mutat? |
+|---|---|
+| `/admin/workshops` | a keret: keresőmező, üres táblázat, lapozó, rejtett szerkesztő |
+
+**Működés:**
+
+1. A szerveroldali rész egyetlen action az Admin területen. A lenyíló kategórialistát a keret hozza magával, mert ritkán változik:
+
+   ```csharp
+   // GET: /admin/workshops: csak a keret, az adatokat a böngésző kéri le
+   public async Task<IActionResult> Index()
+   {
+       return View(new WorkshopFormViewModel
+       {
+           Categories = await workshopService.GetCategoryItemsAsync()
+       });
+   }
+   ```
+
+2. A nézetben a táblázat törzse üres, a sor mintája pedig egy `<template>` elemben áll. A böngésző ezt nem jeleníti meg, a szkript másolja:
+
+   ```html
+   <tbody id="rows"></tbody>
+   ```
+
+   ```html
+   <template id="rowTemplate">
+       <tr>
+           <td data-field="title"></td>
+           <td data-field="categoryName"></td>
+           <td data-field="startsAt"></td>
+           <td data-field="price" class="text-end"></td>
+           <td data-field="freeSeats" class="text-end"></td>
+           <td class="text-end text-nowrap">
+               <button type="button" data-action="edit"
+                       class="btn btn-outline-primary btn-sm">Módosítás</button>
+               <button type="button" data-action="delete"
+                       class="btn btn-outline-danger btn-sm">Törlés</button>
+           </td>
+       </tr>
+   </template>
+   ```
+
+   Az oldalon van még egy `#search` mező, `#new`, `#previous` és `#next` gomb, a `#pageInfo` szövege, az `@Html.AntiForgeryToken()` és egy `<noscript>` üzenet. A szkript betöltése:
+
+   ```html
+   <script type="module" src="~/dist/admin-workshops.js" asp-append-version="true"></script>
+   ```
+
+3. A kérések közös kódja: `Scripts/api.ts`. A `fetch` csak akkor dob kivételt, ha válasz sem érkezett. A `404` és az `500` neki siker, ezért a hibát mi készítjük el belőle:
+
+   ```ts
+   // Az ASP.NET Core hibaválasza (RFC 9457).
+   interface ProblemDetails {
+       detail?: string;
+       errors?: Record<string, string[]>;
+   }
+
+   export class ApiError extends Error {
+       readonly status: number;
+       readonly fields: Record<string, string[]>;
+
+       constructor(status: number, problem: ProblemDetails) {
+           super(problem.detail ?? statusMessages[status] ?? `A szerver válasza: ${status}.`);
+           this.status = status;
+           this.fields = problem.errors ?? {};
+       }
+   }
+   ```
+
+   ```ts
+   async function request(url: string, options: RequestInit): Promise<Response> {
+       let response: Response;
+       try {
+           response = await fetch(url, options);
+       } catch (error) {
+           if (error instanceof DOMException && error.name === "AbortError") {
+               throw error;
+           }
+           throw new ApiError(0, { detail: "A szerver nem érhető el. Próbáld meg később." });
+       }
+       if (response.ok) {
+           return response;
+       }
+       const type = response.headers.get("Content-Type") ?? "";
+       // Hiba esetén nem biztos, hogy JSON jön: lehet üres vagy HTML is.
+       const problem = type.includes("json") ? await response.json() as ProblemDetails : {};
+       throw new ApiError(response.status, problem);
+   }
+   ```
+
+   A `statusMessages` magyar üzenetet ad a törzs nélküli válaszokhoz: `401: "Lejárt a belépésed. …"`, `403`, `404`.
+4. Erre két rövid függvény épül:
+
+   ```ts
+   export async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> {
+       const response = await request(url, { signal });
+       return await response.json() as T;
+   }
+
+   export async function send(
+       method: "POST" | "PUT" | "DELETE", url: string, body?: unknown): Promise<void> {
+       const token = find<HTMLInputElement>("[name=__RequestVerificationToken]").value;
+       await request(url, {
+           method,
+           headers: {
+               "Content-Type": "application/json",
+               RequestVerificationToken: token
+           },
+           body: body === undefined ? undefined : JSON.stringify(body)
+       });
+   }
+   ```
+
+   A token itt is kell: a belépést süti igazolja, azt pedig a böngésző egy idegen oldalról indított kéréshez is odateszi (4.2). A globális `AutoValidateAntiforgeryToken` szűrő az API-ra is érvényes.
+5. `Scripts/admin-workshops.ts`. A szerver válaszainak alakját interfész írja le:
+
+   ```ts
+   interface WorkshopListItem {
+       id: number;
+       title: string;
+       categoryName: string;
+       startsAt: string;
+       price: number;
+       freeSeats: number;
+   }
+
+   interface WorkshopPage {
+       items: WorkshopListItem[];
+       totalCount: number;
+       pageNumber: number;
+       pageCount: number;
+   }
+   ```
+
+   A JSON-ban nincs dátumtípus, ezért a `startsAt` szöveg. A nevek kisbetűvel kezdődnek, az ASP.NET Core így írja ki őket.
+6. Egy lap betöltése:
+
+   ```ts
+   let request = new AbortController();
+
+   async function loadPage(): Promise<void> {
+       // Az előző, még úton lévő kérés válasza már nem érdekel.
+       request.abort();
+       request = new AbortController();
+       const query = new URLSearchParams({
+           search: search.value,
+           pageNumber: String(pageNumber)
+       });
+       const page = await getJson<WorkshopPage>(`${apiUrl}?${query}`, request.signal);
+       pageNumber = page.pageNumber;
+       find("#rows").replaceChildren(...page.items.map(createRow));
+       find("#pageInfo").textContent =
+           `${page.pageNumber}. oldal, összesen ${page.pageCount} (${page.totalCount} találat)`;
+       find<HTMLButtonElement>("#previous").disabled = page.pageNumber === 1;
+       find<HTMLButtonElement>("#next").disabled = page.pageNumber === page.pageCount;
+   }
+   ```
+
+7. Egy sor elkészítése. Minden érték `textContent`-be kerül:
+
+   ```ts
+   function createRow(item: WorkshopListItem): DocumentFragment {
+       const row = template.content.cloneNode(true) as DocumentFragment;
+       const setText = (field: string, text: string) => {
+           find(`[data-field=${field}]`, row).textContent = text;
+       };
+       setText("title", item.title);
+       setText("categoryName", item.categoryName);
+       setText("startsAt", new Date(item.startsAt).toLocaleString("hu-HU",
+           { dateStyle: "medium", timeStyle: "short" }));
+       setText("price", item.price.toLocaleString("hu-HU", { useGrouping: true }));
+       setText("freeSeats", item.freeSeats > 0 ? String(item.freeSeats) : "Betelt");
+       find("[data-action=edit]", row).addEventListener("click",
+           () => run(() => openEditor(item.id)));
+       find("[data-action=delete]", row).addEventListener("click",
+           () => run(() => remove(item)));
+       return row;
+   }
+   ```
+
+8. Minden művelet a `run` függvényen át indul, így egyetlen hiba sem marad néma:
+
+   ```ts
+   async function run(action: () => Promise<void>): Promise<void> {
+       try {
+           await action();
+       } catch (error) {
+           if (error instanceof ApiError) {
+               showMessage(error.message, "danger");
+           } else if (!(error instanceof DOMException && error.name === "AbortError")) {
+               // Ez már a mi hibánk: a részletek a konzolon.
+               console.error(error);
+               showMessage("Váratlan hiba történt.", "danger");
+           }
+       }
+   }
+   ```
+
+   A keresőmező eseménye a 7.2 időzítőjével hívja a `run(loadPage)`-et, a két lapozógomb pedig a `pageNumber`-t lépteti előtte. A törlés: `confirm`, `send("DELETE", …)`, üzenet, újratöltés.
+
+**Képernyőkép:**
+
+<p class="figure"><img class="shot" src="img/web_api_list.png" alt="A foglalkozások karbantartó oldala: kereső, táblázat, lapozó" width="560"></p>
+
+**Ellenőrizd:**
+
+| Mit csinálsz? | Mi az elvárt eredmény? |
+|---|---|
+| F12, *Network*, lapozás | egyetlen kérés: `/api/workshops?search=&pageNumber=2`, az oldal nem töltődik újra |
+| Gyors gépelés a keresőbe | az elavult kérések mellett `(canceled)` áll |
+| Egy másik lapon kilépsz, itt törölni próbálsz | „Lejárt a belépésed. …” |
+| *Network*, *Offline*, majd keresés | „A szerver nem érhető el. …” |
+| Az oldal forrása (`Ctrl+U`) | a foglalkozások nincsenek benne |
+
+> **Figyeld meg: a `textContent`.** Vegyél fel egy foglalkozást `<b>Gyertya</b>` címmel. A Razor eddig magától kódolta az ilyet, itt ez a te dolgod (7.3). Ha `innerHTML`-lel, összefűzött szövegből készítenéd a sort, a cím HTML-ként futna le, egy ügyesebb címmel akár egy szkript is. A `textContent` mindig szöveg marad.
+
+> **Figyeld meg: a típus ígéret, nem ellenőrzés.** Az `as T` azt mondja a fordítónak, hogy higgye el, ilyen alakú válasz jön. Futás közben senki nem nézi meg. Próbáld ki: a `WorkshopListItem` osztályban a `FreeSeats` fölé írd oda, hogy `[JsonPropertyName("seatsLeft")]`. A TypeScript hiba nélkül lefordul, az oldalon pedig **minden foglalkozás „Betelt”**, mert az `undefined > 0` hamis. Ha egy Razor-nézetben használt tulajdonságot nevezel át, a projekt le sem fordul. Az API és a kliens közötti szerződést ezért teszt őrzi (14.5), nagyobb projektben pedig az OpenAPI-leírásból generálják a TypeScript-típusokat.
+
+---
+
+## 14.4 A szerkesztő
+
+**Cél:** új foglalkozás és módosítás ugyanazon az oldalon, felugró űrlapban. A hibák a mezők mellett jelennek meg.
+
+**Működés:**
+
+1. Az űrlap egy `<dialog>` elemben van, a mezőket a 4. fejezet részleges nézete adja:
+
+   ```html
+   <dialog id="editor" class="border rounded p-4">
+       <form id="editorForm" novalidate>
+           <h2 id="editorTitle" class="h4"></h2>
+           <p id="formError" class="alert alert-danger" hidden></p>
+           <partial name="~/Views/Workshops/_WorkshopForm.cshtml" />
+           <input type="hidden" asp-for="Version" />
+           <button type="submit" class="btn btn-primary">Mentés</button>
+           <button type="button" id="cancel" class="btn btn-link">Mégse</button>
+       </form>
+   </dialog>
+   ```
+
+   A `showModal()` nyitja, a `close()` zárja, az `Esc` és a fókusz kezelését a böngésző intézi.
+2. Módosításkor az űrlap adatai frissen jönnek az API-tól, nem a táblázat sorából. A sor lehet, hogy percekkel ezelőtti, a `version` pedig nincs is benne:
+
+   ```ts
+   const workshop = await getJson<WorkshopDto>(`${apiUrl}/${id}`);
+   setValue("title", workshop.title);
+   setValue("description", workshop.description);
+   setValue("categoryId", String(workshop.categoryId));
+   ```
+
+   ```ts
+   function setValue(name: keyof WorkshopDto, value: string): void {
+       // A mezők neve nagybetűs: a Razor a C#-tulajdonságból készítette.
+       const field = name[0].toUpperCase() + name.slice(1);
+       find<HTMLInputElement>(`[name=${field}]`, form).value = value;
+   }
+   ```
+
+   A `keyof WorkshopDto` az interfész mezőneveinek listája típusként: a `setValue("titel", …)` nem fordul le.
+3. Az űrlapból objektum lesz. Az üres mező `null`, nem `0`:
+
+   ```ts
+   function readForm() {
+       const data = new FormData(form);
+       const text = (name: string) => String(data.get(name) ?? "").trim() || null;
+       const number = (name: string) => text(name) === null ? null : Number(text(name));
+       return {
+           title: text("Title"),
+           description: text("Description"),
+           categoryId: number("CategoryId"),
+           startsAt: text("StartsAt"),
+           durationHours: number("DurationHours"),
+           capacity: number("Capacity"),
+           price: number("Price"),
+           isForBeginners: data.get("IsForBeginners") === "true",
+           version: text("Version")
+       };
+   }
+   ```
+
+4. Mentés. Ha az API visszautasítja, az űrlap nyitva marad:
+
+   ```ts
+   async function save(): Promise<void> {
+       try {
+           if (editedId === null) {
+               await send("POST", apiUrl, readForm());
+           } else {
+               await send("PUT", `${apiUrl}/${editedId}`, readForm());
+           }
+       } catch (error) {
+           if (error instanceof ApiError) {
+               showErrors(error);
+               return;
+           }
+           throw error;
+       }
+       editor.close();
+       showMessage("Elmentettük.");
+       await loadPage();
+   }
+   ```
+
+5. A `400`-as válasz `errors` része mezőnként sorolja a hibákat, ugyanazokkal a nevekkel, mint a `ModelState`. A `asp-validation-for` pedig `data-valmsg-for` attribútumot ír az oldalba, így a kettő összeér:
+
+   ```ts
+   for (const place of form.querySelectorAll<HTMLElement>("[data-valmsg-for]")) {
+       place.textContent = error?.fields[place.dataset.valmsgFor ?? ""]?.join(" ") ?? "";
+   }
+   ```
+
+   Az üres nevű hiba (az ismétlődő foglalkozás) és a `409` szövege a `#formError` bekezdésbe kerül.
+
+**Képernyőkép:**
+
+<p class="figure"><img class="shot" src="img/web_api_editor.png" alt="A felugró szerkesztő, a kezdésnél és a hossznál a szerver hibaüzenetével" width="560"></p>
+
+**Ellenőrizd:**
+
+| Mit csinálsz? | Mi az elvárt eredmény? |
+|---|---|
+| *Új foglalkozás*, üresen *Mentés* | hét hibaüzenet a mezők alatt, mind a C#-attribútumokból |
+| 20:00-s kezdés, 2 óra | „A ház 21:00-kor zár, …” a kezdésnél és a hossznál is |
+| Két lapon megnyitod ugyanazt, és mindkettőt mented | a másodiknál „Közben valaki más is módosította. Nyisd meg újra.” |
+| Töltsd ki, *Network*, *Offline*, *Mentés* | a hiba az űrlapban jelenik meg, és amit beírtál, nem vész el |
+
+> **Jó tudni:** ezen az oldalon nem töltjük be a jQuery-validációt (5.4), csak a szerver ellenőriz. Egy belső oldalnál ez elég, és nincs két helyen ugyanaz a szabály. Ha a felhasználó lassú hálózaton dolgozik, érdemes a kötelező mezőket a kliensen is megnézni. A szerveroldali ellenőrzés akkor sem hagyható el.
+
+> **Háttér: JSON és nyelvi beállítás.** A 4. fejezetben a tizedesvessző külön figyelmet kért, mert az űrlapmező szövegét a szerver magyar szabályokkal olvasta. A JSON-szám mindig tizedespontos, a dátum mindig `2027-02-01T17:00` alakú, bármi a nyelvi beállítás. Időzónát viszont ez sem tartalmaz: a böngésző a saját helyi idejének veszi. Amíg a ház és a látogatói egy országban vannak, ez rendben van.
+
+---
+
+## 14.5 Az API tesztje
+
+**Cél:** automatikus tesztek őrzik, hogy az API ki mit enged, és milyen alakú választ ad.
+
+**Működés:**
+
+1. `ApiTests.cs`, a 11.3 `WorkshopWebFactory` osztályával. Az API-t könnyebb tesztelni, mint az oldalt: nem HTML-ben keresünk szöveget, hanem objektumot kapunk.
+
+   ```csharp
+   [Fact]
+   public async Task Post_TooExpensive_NamesTheField()
+   {
+       HttpClient client = await CreateStaffApiClientAsync();
+
+       HttpResponseMessage response =
+           await client.PostAsJsonAsync(Url, CreateBody(price: 200_000));
+
+       Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+       ValidationProblemDetails? problem =
+           await response.Content.ReadFromJsonAsync<ValidationProblemDetails>();
+       Assert.Equal(["Price"], problem!.Errors.Keys);
+   }
+   ```
+
+2. A munkatárs kliense a tokent az oldalról olvassa ki, és minden kéréshez hozzáteszi:
+
+   ```csharp
+   // Munkatárs, aki a tokent is minden kéréssel elküldi, mint az oldal szkriptje.
+   private async Task<HttpClient> CreateStaffApiClientAsync()
+   {
+       HttpClient client = await factory.CreateStaffClientAsync();
+       string html = await client.GetStringAsync("/admin/workshops");
+       Match token = Regex.Match(html,
+           @"name=""__RequestVerificationToken"" type=""hidden"" value=""([^""]+)""");
+       client.DefaultRequestHeaders.Add(
+           "RequestVerificationToken", token.Groups[1].Value);
+       return client;
+   }
+   ```
+
+3. A két szerkesztő helyzete itt néhány sor. A `with` a rekord másolatát adja, egy megváltoztatott értékkel:
+
+   ```csharp
+   HttpResponseMessage first = await client.PutAsJsonAsync(
+       $"{Url}/{id}", original with { Price = 2000 });
+   HttpResponseMessage second = await client.PutAsJsonAsync(
+       $"{Url}/{id}", original with { Price = 3000 });
+
+   Assert.Equal(HttpStatusCode.NoContent, first.StatusCode);
+   Assert.Equal(HttpStatusCode.Conflict, second.StatusCode);
+   ```
+
+4. Írd meg ezeket is: `GetPage_FindsByTitle`, `GetOne_Unknown_ReturnsProblemJson`, `Post_Anonymous_Returns401`, `Post_Visitor_Returns403`, `Post_WithoutToken_Returns400`, `Post_Valid_ReturnsCreated`.
+
+**Ellenőrizd:**
+
+| Mit csinálsz? | Mi az elvárt eredmény? |
+|---|---|
+| *Run All Tests* | 55 zöld teszt |
+| A `Create` fölül kiveszed az `[Authorize]`-t | két teszt piros. Írd vissza |
+
+---
+
+## 14.6 Ha az API máshol fut
+
+**Cél:** egy másik weboldal, a *Programajánló* a Korong API-jából mutatja a foglalkozásokat. Akkor is megnyílik, ha a Korong éppen áll.
+
+Eddig az API és az oldal ugyanabban az alkalmazásban volt. A munkahelyeken gyakran nem így van: az adat egy másik csapat szolgáltatásáé, az MVC-alkalmazás pedig a szerverről hívja. Ilyenkor a nézet megint kész HTML, csak a szolgáltatás mögött nem adatbázis áll, hanem egy HTTP-kérés.
+
+> **Új elem: tipizált `HttpClient`**
+>
+> Az `AddHttpClient<KorongClient>(…)` úgy jegyzi be az osztályt, hogy a konstruktorában beállított `HttpClient`-et kapjon. A kapcsolatokat a háttérben az `IHttpClientFactory` kezeli. A kérésenként létrehozott `new HttpClient()` ezzel szemben forgalom alatt elfogyasztja a gép szabad portjait, mert a lezárt kapcsolat még percekig foglalja a sajátját.
+
+**Működés:**
+
+1. Új projekt a megoldásba: *ASP.NET Core Web App (Model-View-Controller)*, név: `WorkshopPartner`. Az `appsettings.json`-ba a Korong címe kerül, a **záró perjellel** (a port a `WorkshopWeb` `launchSettings.json` fájljában van):
+
+   ```json
+   "Korong": {
+     "BaseUrl": "https://localhost:7170/"
+   }
+   ```
+
+2. A válaszból csak azt írjuk le, ami kell. A JSON többi mezőjét a beolvasás átugorja, így a Korong bővítheti a válaszát anélkül, hogy itt bármi elromlana:
+
+   ```csharp
+   public record WorkshopSummary(int Id, string Title, DateTime StartsAt, int FreeSeats);
+
+   public record WorkshopPage(List<WorkshopSummary> Items, int TotalCount);
+   ```
+
+3. `Services/KorongClient.cs`:
+
+   ```csharp
+   public class KorongClient(HttpClient httpClient, ILogger<KorongClient> logger)
+   {
+       // null, ha a Korong most nem válaszol.
+       public async Task<WorkshopPage?> SearchAsync(string? search)
+       {
+           string url = $"api/workshops?search={Uri.EscapeDataString(search ?? "")}";
+           try
+           {
+               return await httpClient.GetFromJsonAsync<WorkshopPage>(url);
+           }
+           catch (Exception exception) when (exception
+               is HttpRequestException or TaskCanceledException or JsonException)
+           {
+               logger.LogWarning(exception, "A Korong API nem elérhető: {Url}", url);
+               return null;
+           }
+       }
+   ```
+
+   Három dolog romolhat el: nincs kapcsolat vagy hibakód jön (`HttpRequestException`), lejár az idő (`TaskCanceledException`), vagy nem JSON a válasz (`JsonException`).
+4. A bejegyzés, időkorláttal. Az alapérték 100 másodperc lenne, annyit senki sem vár:
+
+   ```csharp
+   builder.Services.AddHttpClient<KorongClient>(client =>
+   {
+       client.BaseAddress = new Uri(builder.Configuration["Korong:BaseUrl"]!);
+       client.Timeout = TimeSpan.FromSeconds(3);
+   });
+   ```
+
+5. A controller egy sort kér, a nézet pedig a `null`-ra is fel van készülve:
+
+   ```csharp
+   WorkshopPage? page = await korongClient.SearchAsync(search);
+   ```
+
+   ```cshtml
+   @if (Model is null)
+   {
+       <p class="alert alert-warning">A kézműves programok most nem érhetők el. Nézz vissza később.</p>
+   }
+   ```
+
+6. A két alkalmazás együtt: jobb kattintás a megoldáson, *Configure Startup Projects*, *Multiple startup projects*.
+
+**Képernyőkép:**
+
+<p class="figure"><img class="shot" src="img/web_partner.png" alt="A Programajánló oldal a Korong foglalkozásaival" width="560"></p>
+
+**Ellenőrizd:**
+
+| Mit csinálsz? | Mi az elvárt eredmény? |
+|---|---|
+| Mindkettő fut, keresés: „fest” | két program, a cím a Korong adatlapjára visz |
+| Leállítod a `WorkshopWeb`-et, és frissítesz | az oldal megnyílik, benne a „most nem érhetők el” üzenet |
+| A `WorkshopPartner` naplója | figyelmeztetés a kivétellel és a hívott címmel |
+
+> **Elmélet: melyiket mikor?**
+>
+> - **Szerveroldali nézet:** tartalom, amelyet keresők is olvasnak; egyszerű űrlapok; kevés interakció. Ez az alapeset, ez a legkevesebb kód.
+> - **API-ra épülő nézet egy oldalon belül:** sokat kattintó, belső felület (karbantartás, naptár, irányítópult), egy egyébként szerveroldali alkalmazásban.
+> - **SPA külön API-val:** ha a frontend önálló csapat munkája, vagy mobilapp is használja ugyanazt az API-t. Cserébe két alkalmazást kell fejleszteni, kiadni és összehangolni.
+>
+> A Korong a másodikat használja: a látogatói oldalak szerveroldaliak, a karbantartás API-ra épül. Vegyes megoldást választani nem következetlenség.
+
+---
+
+## Mi a hiba?
+
+**A)** A böngészőbe írt `/api/workshops` címre `415 Unsupported Media Type` jön. Honnan akarja az action a szűrőt olvasni, és melyik szó hiányzik?
+
+```csharp
+[HttpGet]
+public async Task<ActionResult<WorkshopPage>> GetPage(WorkshopFilter filter)
+```
+
+**B)** Minden adat jó, az ár mégis `0`, ha a felhasználó üresen hagyta. Miért nem szólt a `[Required]`?
+
+```ts
+price: Number(data.get("Price")),
+```
+
+**C)** A hívott cím `https://partner.example/api/workshops` lett, nem `https://partner.example/korong/api/workshops`. Hol a hiba?
+
+```json
+"BaseUrl": "https://partner.example/korong"
+```
+
+**D)** Nem létező azonosítónál a szerkesztő kinyílik, és minden mezőjében az áll, hogy `undefined`. Mit felejtett el a szerző?
+
+```ts
+const workshop = await (await fetch(`/api/workshops/${id}`)).json() as WorkshopDto;
+```
+
+**E)** A kolléga kivette a tokent, mert „az API-knál nem szokás”. Mikor van igaza, és itt miért nincs?
+
+## Gyakorló feladatok
+
+1. **Rendezés.** A fejléc cellái legyenek gombok: kattintásra a megfelelő `sort` értékkel kérjék újra a listát. Az aktuális rendezés legyen látható és képernyőolvasóval is követhető (`aria-sort`).
+2. **Kategóriák API-val.** Készíts `/api/categories` végpontokat a 13. fejezet `CategoryService`-ére, és a kategóriák oldala is működjön oldalbetöltés nélkül. Melyik részt tudtad átvenni a `Scripts` mappából?
+3. **OpenAPI.** Vedd fel a `Microsoft.AspNetCore.OpenApi` csomagot, és nézd meg az `/openapi/v1.json` tartalmát. Az API-n kívül a nézetes controllerek is szerepelnek benne?
+4. **Generált típusok.** Az előző feladat leírásából az `openapi-typescript` eszközzel (Node.js kell hozzá) készíts TypeScript-típusokat, és cseréld le velük a kézzel írt interfészeket. Mi történik most, ha a szerveren átnevezel egy mezőt?
+5. **Vissza gomb.** A keresés és a lapszám kerüljön bele a címbe (`history.pushState`), és a böngésző *Vissza* gombja is működjön (`popstate`). Mennyi munka volt visszahozni azt, amit a szerveroldali lista ingyen adott?
+
+> **Interjún.** Gyakori kérdés, hogy miben különbözik a `Controller` a `ControllerBase`-től, mit ad az `[ApiController]`, és mikor választanál szerveroldali nézetet SPA helyett. A harmadikra ne eszközt nevezz meg, hanem szempontokat: ki használja, mennyi rajta az interakció, kell-e keresőnek látnia, és hány csapat fog dolgozni rajta.
+
+---
+
+# E. TypeScript C#-osoknak
+
+A függelék azt foglalja össze, ami a 14. és a 22. fejezet szkriptjeihez kell. Nem teljes nyelvi leírás: aki C#-ban otthon van, annak a különbségek a fontosak.
+
+## E.1 Mi ez, és mi történik vele?
+
+A TypeScript a JavaScript, típusokkal kiegészítve. Minden érvényes JavaScript-program TypeScriptként is olvasható. A fordító (`tsc`) két dolgot csinál, egymástól függetlenül: **ellenőrzi** a típusokat, és **elhagyja** őket. A böngésző egyszerű JavaScriptet kap.
+
+Ebből következik a legfontosabb különbség a C#-hoz képest: **futás közben nincsenek típusok.** Nincs `obj is Workshop`, a rossz alakú JSON pedig nem dob kivételt. A típus a fejlesztésnek szól, nem a programnak.
+
+| | C# | TypeScript |
+|---|---|---|
+| Mikor derül ki a típushiba? | fordításkor és futáskor is | csak fordításkor |
+| Mitől egyezik két típus? | a nevüktől és az öröklődéstől | az **alakjuktól**: ha megvannak a mezői, jó |
+| Hány számtípus van? | `int`, `long`, `decimal`, `double` … | egy: `number` (olyan, mint a `double`) |
+| Mi a „nincs érték”? | `null` | `null` és `undefined`, két külön dolog |
+
+> **Figyeld meg:** a `decimal` nincs meg. Az árakat a szerveren `decimal`-ban számold, a kliens csak jelenítse meg. JavaScriptben és TypeScriptben `0.1 + 0.2` eredménye `0.30000000000000004`.
+
+## E.2 Ugyanaz a két nyelven
+
+| C# | TypeScript |
+|---|---|
+| `int count = 5;` | `let count = 5;` |
+| `const int Max = 5;` | `const max = 5;` (bármilyen értékkel, futáskor is) |
+| `string? name = null;` | `let name: string \| null = null;` |
+| `List<int> numbers = [1, 2];` | `const numbers: number[] = [1, 2];` |
+| `Dictionary<string, int>` | `Record<string, number>` |
+| `Task<Workshop>` | `Promise<Workshop>` |
+| `$"{title}, {price} Ft"` | `` `${title}, ${price} Ft` `` |
+| `items.Where(x => x.Price > 0)` | `items.filter(x => x.price > 0)` |
+| `items.Select(x => x.Title)` | `items.map(x => x.title)` |
+| `items.FirstOrDefault(x => x.Id == 3)` | `items.find(x => x.id === 3)` |
+| `items.Any(…)`, `items.All(…)` | `items.some(…)`, `items.every(…)` |
+| `items.Count` | `items.length` |
+| `foreach (Item item in items)` | `for (const item of items)` |
+| `a ?? b`, `a?.B` | `a ?? b`, `a?.b` |
+| `error is ApiError` | `error instanceof ApiError` (csak osztállyal) |
+
+Három szokás, amelyen C#-osként könnyű elcsúszni:
+
+- **Egyenlőség:** `===` és `!==`. A `==` előbb átalakít, így a `"" == 0` igaz.
+- **Igaznak számító értékek:** az `if (price)` nem csak a `null`-t szűri ki, hanem a `0`-t is. Ha a hiányra vagy kíváncsi, azt írd: `if (price !== null)`.
+- **`for … in`:** a kulcsokon megy végig, nem az elemeken. Neked szinte mindig a `for … of` kell.
+
+## E.3 A típusok leírása
+
+```ts
+// Alak: melyik mező milyen típusú. A kérdőjel azt jelenti, hogy hiányozhat.
+interface Workshop {
+    id: number;
+    title: string;
+    startsAt: string;
+    description?: string;
+}
+
+// Unió: a felsorolt értékek vagy típusok egyike.
+type MessageType = "success" | "danger";
+type Loaded = Workshop | null;
+
+// Típusparaméter, mint C#-ban.
+async function getJson<T>(url: string): Promise<T> {
+    const response = await fetch(url);
+    return await response.json() as T;
+}
+```
+
+Az unió az egyik legtöbbet használt eszköz, C#-ban nincs pontos megfelelője. A `MessageType` nem szöveg, hanem két konkrét érték: a `showMessage("Kész.", "sucess")` elgépelve nem fordul le.
+
+A fordító a feltételeket is érti. Ezt hívják **szűkítésnek** (*narrowing*):
+
+```ts
+function describe(workshop: Workshop | null): string {
+    if (workshop === null) {
+        return "Nincs ilyen foglalkozás.";
+    }
+    // Innentől a workshop típusa Workshop, nem kell ellenőrizni.
+    return workshop.title;
+}
+```
+
+A típust legtöbbször ki sem kell írni. A `const numbers = [1, 2]` után a fordító tudja, hogy `number[]`. Kiírni a függvények paramétereit és az interfészeket érdemes, a többit bízd rá.
+
+Amit kerülj:
+
+| Mit? | Miért? | Helyette |
+|---|---|---|
+| `any` | kikapcsolja az ellenőrzést mindenen, amihez hozzáér | `unknown`, és szűkítés |
+| `value!` | „higgyétek el, nem `null`”, de ha mégis, futáskor derül ki | `if`, vagy a `find` segédfüggvény |
+| `as Workshop` | állítás, nem átalakítás | csak a rendszer határán, a JSON beolvasásakor |
+
+## E.4 Az oldal elemei
+
+A `querySelector` típusa `Element | null`: nem biztos, hogy van ilyen elem, és azt sem tudja, milyen. A pontos típust te adod meg:
+
+```ts
+const search = document.querySelector<HTMLInputElement>("#search");
+search.value = "";     // hiba: a search lehet null
+```
+
+A 14.2 `find` függvénye ezt a kettőt intézi el: megadott típust ad vissza, és ha az elem hiányzik, azonnal érthető hibát dob.
+
+## E.5 Modulok
+
+Minden fájl külön modul, a nevei kívülről nem látszanak, amíg az `export` ki nem teszi őket. A másik fájl `import`-tal kéri el:
+
+```ts
+import { ApiError, getJson } from "./api.js";
+```
+
+A kiterjesztés `.js`, pedig a forrás `api.ts`. Nem elírás: a sor változatlanul kerül a lefordított fájlba, és a böngésző már a `.js`-t fogja keresni. A nézetben `<script type="module" …>` tölti be. Az ilyen szkript magától megvárja a HTML végét, és nem szemeteli tele a globális neveket.
+
+## E.6 A 7. fejezet szkriptje TypeScriptben
+
+A `workshops.js` működik, nem kell átírni. Gyakorlásnak viszont jó, mert kicsi. Három helyen fog szólni a fordító, és mindháromnak igaza van:
+
+| A JavaScriptben | A fordító szerint | Megoldás |
+|---|---|---|
+| `document.querySelector("#results")` és utána `results.innerHTML` | lehet `null` | az elem csak a listaoldalon van, ezért `if (results !== null)` |
+| `event.target.closest(…)` | a `target` típusa `EventTarget`, annak nincs `closest` metódusa | `if (!(event.target instanceof Element)) { return; }` |
+| `const titles = await response.json()` | a típusa `any`, vagyis nem ellenőriz semmit | `as string[]`, és előtte `if (!response.ok) { return; }` |
+
+> **Jó tudni:** nagyobb projektben a TypeScriptet nem egyenként fordítják, hanem egy csomagoló (például a Vite) köti össze egyetlen fájlba, és npm-csomagokat is behúz. Ha a szkriptjeid külső csomagokra épülnek, vagy a frontend saját életet él, ez a következő lépés. Néhány saját modulhoz a NuGet-csomag elég.
