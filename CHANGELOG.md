@@ -12,7 +12,7 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/) ajánlását köve
   - 19–22. fejezet: biztonság; háttérmunka és e-mail; külső szolgáltatások hibatűréssel; élő oldal SignalR-rel.
   - 23–26. fejezet: Docker és kiadás; üzemeltetés; architektúra; egy régi MVC 5-ös alkalmazás átvétele.
   - E–G függelék: TypeScript C#-osoknak, interjúra készülve, merre tovább.
-- I. rész: **Elmélet** dobozok az MVC mintáról és rokonairól, a modell fajtáiról, az állapotmentes HTTP-ről, az ellenőrzés szintjeiről, a függőségbefecskendezésről, a jogosultságról, a tranzakcióról és a tesztekről.
+- I. rész: **Elmélet** dobozok az MVC mintáról és rokonairól, a modell fajtáiról, az állapotmentes HTTP-ről, az ellenőrzés szintjeiről, a függőséginjektálásról, a jogosultságról, a tranzakcióról és a tesztekről.
 - `data`: nagy adathalmaz a 17., és egy régi alkalmazás kódrészlete adatbázissal a 26. fejezethez.
 
 ### Javítva

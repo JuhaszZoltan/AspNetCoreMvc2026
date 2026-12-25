@@ -141,23 +141,7 @@ A fejezet végére áll a Korong Kézművesház weboldalának váza: kezdőlap, 
 >
 > Az alapelv neve a **felelősségek szétválasztása** (*separation of concerns*): ami más okból változik, legyen külön. A kinézetet a grafikus miatt írod át, a szabályt a megrendelő miatt, az útvonalat a keresők miatt. Ha mindez egy fájlban van, mindhárom változtatás ugyanott okozhat hibát.
 >
-> A minta régebbi a webnél: 1979-ben asztali programokhoz írták le. Ott a nézet élőben figyelte a modellt, és magától frissült. A weben erre nincs mód: a kérés bejön, a válasz kimegy, és a kapcsolatnak vége. A webes MVC ezért egyirányú: **kérés → controller → modell → nézet → válasz**.
->
-> A „modell” szó háromfélét is jelenthet, és a leírások ritkán mondják meg, melyiket:
->
-> | Jelentés | Példa | Hol lesz róla szó? |
-> |---|---|---|
-> | az üzleti adat és szabályai | `Workshop`, később a szolgáltatások is | 3., 8. fejezet |
-> | amit a nézet megkap (`@model`) | `HomeViewModel` | 2.4 |
-> | amit az űrlap küld | `WorkshopFormViewModel` | 4.1 |
->
-> A minta **rokonai**, amelyekkel más projektekben találkozol:
->
-> | Minta | Ki fogadja a felhasználót? | Hol jellemző? |
-> |---|---|---|
-> | MVC | a controller, egy osztály sok oldalhoz | weboldalak |
-> | Razor Pages | maga az oldal, saját kódfájllal | az ASP.NET Core másik oldalas megoldása; kevés, önálló űrlaphoz egyszerűbb |
-> | MVVM | a nézet, amely kétirányú kötéssel kapcsolódik a nézetmodellhez | WPF, .NET MAUI |
+> A minta régebbi a webnél: 1979-ben asztali programokhoz írták le. Ott a nézet élőben figyelte a modellt, és magától frissült. A weben erre alapból nincs mód: a kérés bejön, a válasz kimegy, és a kapcsolatnak vége (a kivétel a II. rész 22. fejezete). A webes MVC ezért egyirányú: **kérés → controller → modell → nézet → válasz**.
 
 ---
 
@@ -544,6 +528,16 @@ A fejezet végére áll a Korong Kézművesház weboldalának váza: kezdőlap, 
 >
 > A kilencvenes években szinte minden dinamikus oldalt a szerver állított össze. A 2010-es években elterjedtek a böngészőben futó keretrendszerek: a szerver csak adatot ad, az oldalt a JavaScript építi fel. Ma mindkettő él egymás mellett. Az adminisztrációs felületek, űrlapos rendszerek és tartalmi oldalak gyakran szerveroldaliak, mert kevesebb kód kell hozzájuk, és az első válaszban már ott a kész tartalom. A térképek, szerkesztők és csevegők inkább kliensoldaliak. Sok alkalmazás vegyes: a 07. fejezetben a Korong is az lesz.
 
+> **Elmélet: az MVC rokonai**
+>
+> Más projektekben ezekkel is találkozol:
+>
+> | Minta | Ki fogadja a felhasználót? | Hol jellemző? |
+> |---|---|---|
+> | MVC | a controller, egy osztály sok oldalhoz | weboldalak |
+> | Razor Pages | maga az oldal, saját kódfájllal | az ASP.NET Core másik oldalas megoldása; kevés, önálló űrlaphoz egyszerűbb |
+> | MVVM | a nézet, amely kétirányú kötéssel kapcsolódik a nézetmodellhez | WPF, .NET MAUI |
+
 ---
 
 ## Mi a hiba?
@@ -883,6 +877,16 @@ Az első fejezetben minden címhez egy action, minden actionhöz egy nézet és 
 |---|---|
 | A `/` cím | „Most 6 foglalkozás közül választhatsz, már 4 500 Ft-tól.” |
 | A Nemezelés ára a `SampleData`-ban 5500, újraindítás | „már 5 500 Ft-tól” (utána írd vissza) |
+
+> **Elmélet: melyik modell?**
+>
+> A „modell” szó háromfélét is jelenthet, és a leírások ritkán mondják meg, melyiket:
+>
+> | Jelentés | Példa | Hol? |
+> |---|---|---|
+> | az üzleti adat és szabályai | `Workshop`, később a szolgáltatások is | 3., 8. fejezet |
+> | amit a nézet megkap (`@model`) | `HomeViewModel` | 2.4 |
+> | amit az űrlap küld | `WorkshopFormViewModel` | 4.1 |
 
 > **Elmélet: miért ne legyen elég egyetlen osztály?**
 >
@@ -1703,9 +1707,9 @@ Egyelőre bárki szerkeszthet. Belépés és jogosultság a 09. fejezetben jön,
 > |---|---|---|
 > | a címben | amíg a link él | szűrő, oldalszám (6. fejezet) |
 > | rejtett mezőben | egy űrlap útja | azonosító; a felhasználó **átírhatja** |
-> | `TempData` | a következő kérésig | „Elmentve” |
+> | `TempData` | az első kiolvasásig | „Elmentve” |
 > | sütiben | amíg le nem jár | belépés (9. fejezet) |
-> | *Session* | a látogatás végéig, a szerver memóriájában | kosár; több szervernél közös tároló kell hozzá |
+> | *Session* | alapból húsz perc tétlenségig, a szerver memóriájában | kosár; több szervernél közös tároló kell hozzá |
 > | adatbázisban | amíg nem törlöd | minden, ami fontos |
 >
 > A HTTP két ígéretet is vár a metódusoktól. A **biztonságos** (*safe*) kérés nem változtat semmin: ilyen a `GET`, ezért töltheti elő a böngésző, és járhatja be a kereső. Az **idempotens** kérés kétszer elküldve ugyanazt eredményezi, mint egyszer: ilyen a `PUT` és a `DELETE`. A `POST` egyik sem, ezért kérdez rá a böngésző az újraküldésére, és ezért kell utána átirányítani.
@@ -3186,7 +3190,7 @@ Az alkalmazás működik, de a `WorkshopsController` közel háromszáz sorosra 
 > | **DI-tároló** (*IoC container*) | aki elkészíti és átadja | `builder.Services` |
 > | **DIP** (*dependency inversion*) | a szabályt tartalmazó kód ne függjön a technikai részlettől, csak egy interfésztől | még nem kellett; a II. rész 13.1 pontja |
 >
-> Az `= new WorkshopService(…)` sor azért gond, mert a controllernek tudnia kellene, miből épül fel a szolgáltatás. Holnap a szolgáltatásnak napló is kell, és minden helyet javíthatsz, ahol `new` állt. A tárolónál egyetlen sort sem.
+> Ha a controllerben `new WorkshopService(…)` állna, tudnia kellene, miből épül fel a szolgáltatás. Holnap a szolgáltatásnak napló is kell, és minden helyet javíthatsz, ahol `new` áll. Tárolóval egyetlen sort sem.
 
 ---
 
@@ -3477,7 +3481,7 @@ Két fogalmat érdemes elejétől külön kezelni:
 
 > **Elmélet: a két kérdés sorrendje**
 >
-> A válaszkódjuk is más. `401`: „nem tudom, ki vagy”, belépéssel orvosolható. `403`: „tudom, ki vagy, és nem szabad”, hiába lépsz be újra. A sorrend kötött: előbb a **ki**, aztán a **mit szabad**. A `Program.cs`-ben ezért áll a `UseAuthentication` a `UseAuthorization` előtt.
+> A válaszkódjuk is más. `401`: „nem tudom, ki vagy”, belépéssel orvosolható. `403`: „tudom, ki vagy, és nem szabad”, hiába lépsz be újra. (A böngésző nálunk mindkettő helyett átirányítást kap, a számokat a 9.3 `fetch` kérésénél látod.) A sorrend kötött: előbb a **ki**, aztán a **mit szabad**. A `Program.cs`-ben ezért áll a `UseAuthentication` a `UseAuthorization` előtt.
 >
 > A belépés eredménye állítások (*claim*) listája: az azonosítód, a neved, a szerepköreid. A szerver ezt aláírja, titkosítja, és **sütiben** visszaadja. A süti tehát igazolvány, nem jelszó: a következő kérésnél a szerver nem azt nézi, ki vagy, hanem azt, hogy az igazolvány valódi-e. Ebből következik két dolog. Aki ellopja a sütidet, az te vagy, ezért csak HTTPS-en utazik, és JavaScriptből nem olvasható (`HttpOnly`). És ha közben elvették a jogodat, az igazolványodon még rajta van, amíg a szerver újra meg nem nézi az adatbázisban (alapból félóránként).
 >
