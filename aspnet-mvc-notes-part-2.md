@@ -6152,7 +6152,7 @@ A kézművesház boltot nyit: agyag, fonal, szerszám. A vizsgaremekek közt is 
 
 > **Ha csak az I. részt végezted el**
 >
-> A négy fejezet a 12. fejezet végi állapotra is ráépíthető. Ami a II. részből kell hozzá:
+> A négy fejezet a 12. fejezet végi állapotra is ráépíthető, így is végigcsináltuk. Ami a II. részből ehhez a fejezethez kell:
 >
 > | Itt ezt látod | Honnan vedd, vagy mivel váltsd ki? |
 > |---|---|
@@ -6160,6 +6160,7 @@ A kézművesház boltot nyit: agyag, fonal, szerszám. A vizsgaremekek közt is 
 > | `context.InTransactionAsync(…)` | 21.6, egyetlen fájl; újrapróbálás nélkül is működik |
 > | `outbox.Add(…)` | 20. fejezet, vagy hagyd ki: a rendelés levél nélkül is teljes |
 > | `Shop` mappa | lehet a `Services` mappában is, a névtér legyen egységes |
+> | `CreateVisitorClientAsync(email)` a tesztekben | a 12. fejezet segédmetódusa egy nem kötelező paraméterrel, hogy ugyanaz a vevő egy másik böngészőből is beléphessen; a `Password` legyen `public` |
 
 > **Elmélet: hol lakjon a kosár?**
 >
@@ -6606,7 +6607,12 @@ A rendelésünk megvan, csak épp senki nem fizetett érte. Valódi fizetéshez 
 
 > **Ha csak az I. részt végezted el**
 >
-> A `BackgroundService` a 20.3-ban, a `HttpClient` bejegyzése a 21.1-ben van, mindkettő magában is érthető. Ha a 19.5 fejlécei nincsenek meg nálad, a 26.3 utolsó lépése kimarad.
+> | Itt ezt látod | Honnan vedd, vagy mivel váltsd ki? |
+> |---|---|
+> | `BackgroundService`, `AddHttpClient` | 20.3 és 21.1, mindkettő magában is érthető |
+> | `SiteOptions`, benne a `BaseUrl` | 15.2; elég belőle ez az egy tulajdonság, a `Site` szakaszhoz kötve |
+> | `outbox.Add(…)` | mint a 25. fejezetben: kihagyható |
+> | `form-action` a biztonsági fejlécben | 19.5; ha nincs meg nálad, a 26.3 utolsó lépése és a tesztje kimarad |
 
 > **Elmélet: ki mit lát egy fizetésből?**
 >
@@ -7339,7 +7345,7 @@ const point: L.Point = [Number(radio.dataset.lng), Number(radio.dataset.lat)];
 
 > **Ha csak az I. részt végezted el**
 >
-> Ehhez a fejezethez a 17.3 és a 17.4 is kell. Előbb azt a kettőt csináld meg, a 13. fejezet nélkül is érthetők: ahol repository van, oda írd közvetlenül a `context`-et.
+> Ehhez a fejezethez a 17.3 és a 17.4 is kell. Előbb azt a kettőt csináld meg, a 13. fejezet nélkül is érthetők: ahol repository van, oda írd közvetlenül a `context`-et. A 28.4 végén a 21.6 is kell: az `EnableRetryOnFailure` bekapcsolása után a 10.5 jelentkezése hibát dob, amíg a tranzakcióját át nem írod az `InTransactionAsync`-ra.
 
 > **Elmélet: „adatbázisból nem törlünk”?**
 >
@@ -7717,7 +7723,7 @@ modelBuilder.Entity<Product>().HasIndex(p => p.Name).IsUnique();
 | **Emlékeztető** | a függőség megfordítása: 13.1; sorzár: 10.5; kimenő postaláda: 20.2; view component: 6.4 |
 | **Becsült idő** | 1 hét (kb. 5 óra) |
 
-Az alkalmazásban huszonnégy fejezet után több mint húsz mappa van, és minden új funkció nyolc helyen nyúl bele. Két ember még elboldogul vele. Ez a fejezet arról szól, mi történik ötnél, és mitől lehet egy funkciót két év múlva is **kivenni**. Közben elkészül a várólista: aki egy betelt foglalkozásról lemaradt, levelet kap, ha valaki lemondja.
+Az alkalmazásban huszonnyolc fejezet után több mint harminc mappa van, és minden új funkció nyolc helyen nyúl bele. Két ember még elboldogul vele. Ez a fejezet arról szól, mi történik ötnél, és mitől lehet egy funkciót két év múlva is **kivenni**. Közben elkészül a várólista: aki egy betelt foglalkozásról lemaradt, levelet kap, ha valaki lemondja.
 
 **Olvasnivaló a fejezethez:** [Common web application architectures](https://learn.microsoft.com/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures) (Microsoft Learn, angolul).
 
@@ -7780,6 +7786,8 @@ A `Models` a legbelső, rá mindenki mutathat, ő senkire: ez jó. A `Data → S
        [InlineData("Models", "Data|Services|Repositories|Queries|Controllers|Features")]
        [InlineData("Data", "Services|Repositories|Queries|Controllers|Features")]
        [InlineData("Services", "Controllers|Live|Features")]
+       [InlineData("Shop", "Payments|Archive|Services|Controllers|Features")]
+       [InlineData("Payments", "Archive|Services|Controllers|Features")]
        [InlineData("Features", "Controllers|Services|Repositories")]
        public void Folder_DoesNotDependOn(string folder, string forbidden)
        {
@@ -7796,7 +7804,7 @@ A `Models` a legbelső, rá mindenki mutathat, ő senkire: ez jó. A `Data → S
        }
    ```
 
-   A `Types()` ebből jön: `using static ArchUnitNET.Fluent.ArchRuleDefinition;`. A `Features` mappa a 29.3-ban születik, addig az utolsó sor pirosat ad.
+   A `Types()` ebből jön: `using static ArchUnitNET.Fluent.ArchRuleDefinition;`. A `Features` mappa a 29.3-ban születik: addig hagyd ki a nevét a listákból, és az utolsó sort is. Ha a webáruházat (25–28.) nem csináltad meg, a `Shop` és a `Payments` sora sem kell.
 
 **Ellenőrizd:** tedd vissza az interfészt a régi helyére. A teszt nevet mond:
 
