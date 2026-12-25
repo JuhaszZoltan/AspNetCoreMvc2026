@@ -6743,6 +6743,9 @@ A sorrend átvételkor mindig ez: előbb a nyitott biztonsági hibák, a mentés
 1. Új szelet: `Features/Vouchers`, benne `VouchersSetup.cs`:
 
    ```csharp
+   // Fájlnevek: betű, szám, pont, kötőjel, perjel. Kódolt perjel nem.
+   private const string Files = @"{**rest:regex(^[\w./-]+$)}";
+
    public static void AddVouchers(this WebApplicationBuilder builder)
    {
        builder.Services.AddHttpForwarder();
@@ -6758,7 +6761,7 @@ A sorrend átvételkor mindig ez: előbb a nyitott biztonsági hibák, a mentés
        }
        // Amit a régiből bárki elérhet: a kezdőlapja, a stíluslapjai és a szkriptjei.
        string[] publicPages =
-           ["/utalvany", "/content/{**rest}", "/bundles/{**rest}", "/scripts/{**rest}"];
+           ["/utalvany", $"/content/{Files}", $"/bundles/{Files}", $"/scripts/{Files}"];
        foreach (string page in publicPages)
        {
            app.MapForwarder(page, legacyUrl, AdaptLegacyPages);
@@ -6802,6 +6805,8 @@ A sorrend átvételkor mindig ez: előbb a nyitott biztonsági hibák, a mentés
 A régi lista tíz éve bárkinek megnyílt, aki tudta a címét. A kódjához nem nyúltunk, mégis védett. Feltéve, hogy a régi szerver **csak az újtól** fogad kérést: a tűzfalon ezt is be kell állítani.
 
 > **Figyeld meg: a kapu annyit ér, amennyire ismered, mi van mögötte.** Az első változatunk fordítva készült: a `/utalvany/lista` címet zártuk be, és minden mást átengedtünk. A lista be is kérte a belépést. A `/Utalvany/Lista/5` viszont belépés nélkül kiadta mind a 240 utalványt, mert a régi útvonal vége `{id}`, és így egy oldalnak **sok címe** van. Ezért van alapból minden zárva, és ezért azt soroljuk fel, ami **nyilvános**. Ha onnan kimarad valami, az kényelmetlen, és egy óra múlva szólnak. Ha a tiltásból marad ki, azt senki nem jelzi.
+>
+> A nyilvános mappáknál ezért az is meg van szabva, milyen karakterekből állhat a cím. A `/content/..%5CUtalvany/Lista` nálunk egy fájl neve volna. A `%5C` viszont fordított perjel, és egy másik szerver ezt perjelnek olvashatja, vagyis ott ez már a lista. Két rendszer **másképp értheti ugyanazt a címet**.
 
 > **Figyeld meg: a Nyomtatás gomb elhallgatott.** A lazább CSP nélkül a régi lista gombja nem csinál semmit. A konzolon ott az ok: a 19.5 szabálya a továbbított oldalra is rákerült, és az tiltja az `onclick`-et. A csere csak a régi oldalakra vonatkozik, és csak azt engedi, ami nekik kell: a keretbe ágyazás (`frame-ancestors`) náluk is tilos marad.
 
