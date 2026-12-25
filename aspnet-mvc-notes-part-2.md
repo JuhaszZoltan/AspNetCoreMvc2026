@@ -44,7 +44,7 @@ Licenc: [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 | 15 | A kérés útja belülről: middleware, szűrők, beállítások | junior | lektorálásra vár |
 | 16 | Csapatban dolgozni: pull request, code review, GitHub Actions | junior | lektorálásra vár |
 | 17 | SQL és EF Core mélyebben | junior–medior | lektorálásra vár |
-| 18 | Fájlok: feltöltés, tárolás, export | junior | készül |
+| 18 | Fájlok: feltöltés, tárolás, export | junior | lektorálásra vár |
 | 19 | Biztonság | medior | készül |
 | 20 | Háttérmunka és e-mail | medior | készül |
 | 21 | Külső szolgáltatások | medior | készül |
@@ -2871,6 +2871,332 @@ query.Where(b => b.CreatedAt < before).OrderByDescending(b => b.CreatedAt)
 6. **Napló takarítása.** Az `AuditEntries` örökké nő. Írj metódust, amely a két évnél régebbi sorokat törli. Melyik törlést használod, és miért nem baj itt, hogy megkerüli az interceptort?
 
 > **Interjún.** Az adatbázis a backend-interjúk fele. Biztosan jön az index (mikor segít, mikor nem, mi az ára), az N+1, a tranzakció és a holtpont, gyakran egy kézzel írt `JOIN` vagy `GROUP BY` is. Ha azt kérdezik, mit tennél egy lassú oldallal, ne javítással kezdd, hanem méréssel: napló, a lekérdezés, a terv, és csak utána az index.
+
+---
+
+# 18 – Fájlok: feltöltés, tárolás, export
+
+| | |
+|---|---|
+| **Témakör** | fájl feltöltése űrlappal (`IFormFile`), ellenőrzés tartalom szerint, kép átméretezése; tárolás a `wwwroot`-on kívül, saját névvel; kiszolgálás gyorsítótárral; CSV-export folyamként; Excel és magyar beállítások |
+| **Előfeltétel** | 15. és 17. fejezet |
+| **Emlékeztető** | űrlap és validáció: 4–5. fejezet; statikus fájlok: 1.5 |
+| **Becsült idő** | 1 hét (kb. 5 óra) |
+
+A Korong foglalkozásaihoz képek kellenek, a könyvelő pedig Excelben kéri a jelentkezéseket. Mindkettő egyszerűnek látszik: két sor kód, és működik. A fejezet nagyobb része arról szól, mi történik a két sor után.
+
+**Olvasnivaló a fejezethez:** [Upload files in ASP.NET Core](https://learn.microsoft.com/aspnet/core/mvc/models/file-uploads?view=aspnetcore-10.0) (Microsoft Learn) és [OWASP File Upload Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html) (angolul).
+
+> **Elmélet: a feltöltött fájl idegen kód**
+>
+> A felhasználó által küldött fájlról három dolgot állít a böngésző: a nevét, a típusát (`Content-Type`) és a tartalmát. Az első kettőt a küldő írja be, tetszés szerint. A `kep.jpg` lehet program, HTML-oldal vagy egy ötezer oldalas dokumentum is.
+>
+> | Veszély | Mi történne? | Védekezés |
+> |---|---|---|
+> | A fájlnév útvonal (`..\..\web.config`) | felülír egy rendszerfájlt | saját név, a kapott nevet nem használjuk |
+> | HTML vagy SVG képként | a te oldalad nevében futtat szkriptet | tartalom szerinti ellenőrzés, újrarajzolás |
+> | Óriási fájl, vagy kicsi, de óriásira kibomló | elfogy a lemez vagy a memória | méretkorlát bájtban **és** képpontban |
+> | Helyadat a fotóban (EXIF GPS) | kiderül, hol lakik a feltöltő | a metaadat eldobása |
+
+---
+
+## 18.1 Kép feltöltése
+
+**Cél:** a munkatárs képet tölthet fel egy foglalkozáshoz. Ami nem kép, azt érthető üzenettel utasítjuk vissza.
+
+**Oldalak:** `/admin/images/edit/3`
+
+**Új elem:** `IFormFile`, `multipart/form-data`, a SkiaSharp képkezelő csomag.
+
+**Működés:**
+
+1. A `Workshop` új oszlopa csak a **nevet** tárolja, a képet nem:
+
+   ```csharp
+   // A tárolt fájl neve. null, ha nincs kép.
+   [MaxLength(50)]
+   public string? ImageName { get; set; }
+   ```
+
+   `Add-Migration AddWorkshopImage`, `Update-Database`.
+2. Az űrlapon az `enctype` a lényeg. Nélküle a böngésző csak a fájl nevét küldi el, és a paraméter `null` lesz:
+
+   ```html
+   <form asp-action="Edit" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data">
+       <input type="file" id="file" name="file" class="form-control"
+              accept="image/jpeg,image/png,image/webp" />
+   ```
+
+   Az `accept` csak a fájlválasztó ablakot szűri. Kényelem, nem védelem.
+3. A fogadó action az Admin területen, új `ImagesController`-ben:
+
+   ```csharp
+   private const long MaxBytes = 10 * 1024 * 1024;
+
+   // POST: /admin/images/edit/3
+   [HttpPost]
+   [RequestSizeLimit(MaxBytes + 1024 * 1024)]
+   public async Task<IActionResult> Edit(int id, IFormFile? file)
+   ```
+
+   A sorrend benne: van-e ilyen foglalkozás, van-e fájl, belefér-e a 10 MB-ba, végül kép-e. Mindegyik hiba a `ModelState`-be kerül, a már ismert módon. A két korlát nem ugyanazt teszi: a `file.Length` vizsgálata érthető üzenetet ad, a `RequestSizeLimit` pedig a nagyon nagy kérést még a beolvasása előtt elvágja.
+4. NuGet: `SkiaSharp` és `SkiaSharp.NativeAssets.Linux.NoDependencies`. A második a Linuxon futó build-szervernek (16.2) és a konténernek (23. fejezet) kell. A képet a `Files/ImageProcessor.cs` **újrarajzolja**:
+
+   ```csharp
+   // null, ha nem kép, sérült, vagy kibontva túl nagy lenne.
+   public static byte[]? Normalize(Stream stream)
+   {
+       using SKCodec? codec = SKCodec.Create(stream);
+       if (codec is null || (long)codec.Info.Width * codec.Info.Height > MaxPixels)
+       {
+           return null;
+       }
+       using SKBitmap? source = SKBitmap.Decode(codec);
+       if (source is null)
+       {
+           return null;
+       }
+       using SKBitmap result = Draw(source, GetRotation(codec.EncodedOrigin));
+       using SKData data = result.Encode(SKEncodedImageFormat.Webp, 80);
+       return data.ToArray();
+   }
+   ```
+
+   Az `SKCodec.Create` a fájl elejéből felismeri a formátumot, és megmondja a méretet, **mielőtt** kibontaná. A `Draw` legfeljebb 1200 képpont szélesre kicsinyít, és elfordít. A végeredmény mindig a mi WebP-fájlunk: ami az eredetiben nem képpont volt, az elvész.
+
+**Képernyőkép:**
+
+<!-- kép: web_image -->
+![Egy foglalkozás adatlapja a feltöltött képpel és az „A képet elmentettük” üzenettel](img/web_image.png)
+
+**Ellenőrizd:**
+
+| Mit töltesz fel? | Mi az elvárt eredmény? |
+|---|---|
+| Egy 3000 képpont széles fotót | a foglalkozás adatlapján megjelenik, a mentett fájl 1200 széles WebP |
+| Semmit | „Válassz egy képet.” |
+| Egy `.html` fájlt, `.jpg`-re átnevezve | „Ez nem kép, vagy sérült. …” |
+| 10 és 11 MB közötti fájlt | „A kép legfeljebb 10 MB lehet.” |
+| 15 MB-osat | a `400`-as hibaoldal: a kérés az actionig el sem jutott |
+
+> **Figyeld meg: a bomba.** Egy egyszínű, 20 000 × 20 000 képpontos PNG 1,1 MB. Kibontva 1,6 GB lenne, mert minden képpont négy bájt. A fájlméret-ellenőrzés átengedi, a képpontok száma nem. Ugyanez a baj bármilyen tömörített fájllal: zip, docx, xlsx.
+
+> **Jó tudni: a fekvő telefonkép.** A telefon érzékelője mindig ugyanúgy rögzít, és csak az EXIF-be írja be, hogyan tartottad. A böngésző ezt figyelembe veszi, egy új kép készítésekor viszont a jegyzet elveszik, és a fotó az oldalára dől. Ezért olvassuk ki az `EncodedOrigin`-t, és forgatunk. A teszt egy kézzel összerakott EXIF-fejléccel ezt is ellenőrzi.
+
+> **Jó tudni: a csomag licence is döntés.** A SkiaSharp MIT licencű, bárhol használható. A másik népszerű képkezelő, az ImageSharp saját licencet használ, amely bizonyos bevétel fölött fizetős. Munkahelyen csomag felvétele előtt mindig nézd meg a NuGet-oldalán a *License* sort: ez a kérdés egy átadásnál biztosan előkerül.
+
+---
+
+## 18.2 Hová kerüljön?
+
+**Cél:** a képek túlélik az új verzió telepítését, és a látogató böngészője csak egyszer tölti le őket.
+
+> **Elmélet: adatbázis, mappa vagy felhő?**
+>
+> | Hely | Mellette | Ellene |
+> |---|---|---|
+> | Adatbázis (`varbinary(max)`) | egy mentés, egy tranzakció | drága tárhely, lassú biztonsági mentés, minden kép átmegy az adatbázison |
+> | Mappa a szerveren | egyszerű, gyors | külön kell menteni; két szervernél a másik nem látja |
+> | Objektumtár (Azure Blob Storage, Amazon S3) | gyakorlatilag végtelen, minden szerver látja, a böngésző közvetlenül is letöltheti | külső szolgáltatás, hálózat, díj |
+>
+> Az adatbázisba kis méretű, ritkán olvasott, a sorral együtt élő fájl való (például egy aláírás). Képnek és dokumentumnak nem ott a helye.
+
+**Működés:**
+
+1. Mivel a hely később változhat, interfész kerül elé. Három művelet elég:
+
+   ```csharp
+   // Hol vannak a fájlok, az a hívóra nem tartozik: mappa vagy felhő.
+   public interface IFileStorage
+   {
+       // A visszakapott név kerül az adatbázisba.
+       Task<string> SaveAsync(byte[] content, string extension);
+
+       // null, ha nincs ilyen fájl.
+       Stream? OpenRead(string name);
+
+       void Delete(string name);
+   }
+   ```
+
+2. A mappás változat. A nevet mi adjuk, és olvasáskor a `Path.GetFileName` minden útvonalat levág:
+
+   ```csharp
+   public async Task<string> SaveAsync(byte[] content, string extension)
+   {
+       // Saját név: a feltöltő fájlneve soha nem kerül a lemezre.
+       string name = $"{Guid.NewGuid():N}{extension}";
+       await File.WriteAllBytesAsync(Path.Combine(folder, name), content);
+       return name;
+   }
+   ```
+
+   A mappa neve beállítás (`Site:UploadFolder`), alapértéke `App_Data/uploads`. Szándékosan **nem** a `wwwroot`: onnan a webszerver bármit kiadna, ellenőrzés nélkül. Élesben az alkalmazás mappáján kívülre kerüljön, mert egy új verzió telepítése azt lecseréli. A `.gitignore`-ba is vedd fel.
+3. A csere sorrendje a `WorkshopImageService`-ben:
+
+   ```csharp
+   // A sorrend számít: bárhol áll meg, a látogató ép képet lát.
+   string? oldName = workshop.ImageName;
+   workshop.ImageName = await storage.SaveAsync(image, ImageProcessor.Extension);
+   await unitOfWork.SaveAsync();
+   if (oldName is not null)
+   {
+       storage.Delete(oldName);
+   }
+   ```
+
+   Új fájl, adatbázis, régi fájl törlése. Ha a mentés meghiúsul, legrosszabb esetben egy gazdátlan fájl marad a mappában. Fordított sorrendben egy olyan foglalkozás maradna, amelynek a képe már nincs meg.
+4. A kiszolgálás a nyilvános `ImagesController` dolga:
+
+   ```csharp
+   // GET: /images/3f2c….webp
+   // Új képnek új a neve, ezért egy évig el lehet tenni.
+   [Route("images/{name:regex(^[[0-9a-f]]{{32}}\\.webp$)}")]
+   [ResponseCache(Duration = 365 * 24 * 60 * 60)]
+   public IActionResult Show(string name)
+   {
+       Stream? stream = storage.OpenRead(name);
+       return stream is null ? NotFound() : File(stream, "image/webp");
+   }
+   ```
+
+   A megkötés csak a mi nevünk alakját engedi át. (Attribútumban a szögletes és a kapcsos zárójelet duplázni kell.) A `File(…)` a folyamot is lezárja, amikor végzett.
+
+**Ellenőrizd:**
+
+| Mit csinálsz? | Mi az elvárt eredmény? |
+|---|---|
+| `/images/..%2f..%2fappsettings.json` | `404` |
+| F12, *Network*: a kép válaszfejléce | `Cache-Control: public,max-age=31536000` |
+| Új kép feltöltése | új cím, a mappában egyetlen fájl |
+| Kép törlése, majd a régi címe új lapon | nálad még megjelenik (a böngésző tárából), másik böngészőben `404` |
+
+> **Elmélet: gyorsítótár a böngészőben.** Két stratégia van. Ha a cím tartalmaz valamit, ami a tartalommal együtt változik (nálunk a fájlnév, a css-nél az `asp-append-version`), a válasz bármeddig eltehető. Ha a cím állandó, rövid idő kell, vagy ellenőrzés: a böngésző elküldi a nála lévő változat jelét (`If-None-Match`), és a szerver `304 Not Modified`-dal, tartalom nélkül válaszol. Ami egyszer egy évre kikerült, azt visszavonni nem lehet, legfeljebb új címet adni neki.
+
+---
+
+## 18.3 Letöltés Excelhez
+
+**Cél:** egy év összes jelentkezése letölthető, és a magyar Excel dupla kattintásra helyesen nyitja meg.
+
+**Oldalak:** `/admin/bookings/export?year=2025`
+
+**Új elem:** `IAsyncEnumerable<T>`: a sorok egyenként érkeznek, nem egyetlen kész listában.
+
+**Működés:**
+
+1. A lekérdezés vége nem `ToListAsync`:
+
+   ```csharp
+   // Nem lista: a sorok egyenként jönnek, ahogy a hívó kéri őket.
+   public IAsyncEnumerable<BookingRow> StreamYear(int year)
+   ```
+
+   ```csharp
+           .AsAsyncEnumerable();
+   ```
+
+2. Az action közvetlenül a válaszba ír, sorról sorra:
+
+   ```csharp
+   // Az elején álló jelből (BOM) tudja az Excel, hogy UTF-8.
+   await using StreamWriter writer = new(Response.Body,
+       new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
+   await writer.WriteLineAsync(Csv.CreateLine("Mikor", "Ki", "Mire", "Fő"));
+   await foreach (BookingRow row in bookingQueries.StreamYear(year)
+       .WithCancellation(cancellationToken))
+   ```
+
+   A `Content-Disposition: attachment; filename="…"` fejléctől letöltés lesz belőle, nem megnyitott oldal.
+3. A sor elkészítése külön osztály, mert saját szabályai vannak:
+
+   ```csharp
+   private static string Escape(string value)
+   {
+       // A táblázatkezelő képletnek venné, és le is futtatná.
+       if (value.Length > 0 && "=+-@\t\r".Contains(value[0]))
+       {
+           value = $"'{value}";
+       }
+       bool needsQuotes = value.Contains(Separator) || value.Contains('"')
+           || value.Contains('\n');
+       return needsQuotes ? $"\"{value.Replace("\"", "\"\"")}\"" : value;
+   }
+   ```
+
+**Ellenőrizd:**
+
+| Mit csinálsz? | Mi az elvárt eredmény? |
+|---|---|
+| Letöltés, megnyitás Excelben | négy oszlop, helyes ékezetek |
+| Regisztrálsz `=1+1` névvel, jelentkezel, majd letöltés | a cellában `'=1+1` szöveg, nem 2 |
+| *Run All Tests* | 95 zöld teszt |
+
+> **Figyeld meg: folyam és lista.** Ugyanaz a 200 000 sor kétféleképpen:
+>
+> | | Az első sorig | Végig | Közben a memóriában tart |
+> |---|---|---|---|
+> | `ToListAsync` | 1066 ms | 1,2 s | 32 MB |
+> | `AsAsyncEnumerable` | 215 ms | 1,1 s | 0,1 MB |
+>
+> Gyorsabb nem lett, de a letöltés azonnal elindul, és tíz egyidejű letöltés sem foglal 320 MB-ot. Az ára: amíg az utolsó sor ki nem ment, az adatbázis-kapcsolat foglalt. Lassú hálózaton lévő letöltőnél ez percekig tarthat.
+
+> **Figyeld meg: a hiba, amely nem lehet `500`.** Ha a tízezredik sornál elszakad az adatbázis, a `200`-as állapot és a fájl eleje már elment. A böngésző egy csonka fájlt kap, hibaoldal nélkül. Ahol a teljesség számít, a végére kerüljön egy ellenőrizhető sor (például „Összesen: 36 500”), vagy a fájl készüljön el előbb a háttérben (20. fejezet).
+
+> **Jó tudni: miért pontosvessző?** A CSV-ben a vessző a szabvány, a magyar Excel viszont pontosvesszőt vár, mert nálunk a vessző tizedesjel. A fájlt ezért annak készítsd, aki olvassa: embernek és Excelnek pontosvesszővel, másik programnak vesszővel és pontos tizedesjellel. Ha formázás, több munkalap vagy képlet is kell, valódi `.xlsx` készüljön, például a ClosedXML csomaggal.
+
+---
+
+## Mi a hiba?
+
+**A)** A `file` mindig `null`, hiába választ ki a felhasználó képet.
+
+```html
+<form asp-action="Edit" method="post">
+    <input type="file" name="file" />
+    <button type="submit">Feltöltés</button>
+</form>
+```
+
+**B)** Melyik két sor engedi be a támadót, és mit tud tenni?
+
+```csharp
+string path = Path.Combine(environment.WebRootPath, "uploads", file.FileName);
+if (file.ContentType.StartsWith("image/"))
+{
+    await using FileStream target = File.Create(path);
+    await file.CopyToAsync(target);
+}
+```
+
+**C)** A kép cseréje után a látogatók fele még napokig a régit látja. Miért, és melyik megoldás a jobb: rövidebb idő vagy más cím?
+
+```csharp
+[Route("workshops/{id:int}/image")]
+[ResponseCache(Duration = 7 * 24 * 60 * 60)]
+```
+
+**D)** Az export `ObjectDisposedException`-nel áll le az első sornál. Mi történt a contexttel?
+
+```csharp
+public IAsyncEnumerable<BookingRow> StreamYear(int year)
+{
+    using ApplicationDbContext context = factory.CreateDbContext();
+    return context.Bookings.Select(b => new BookingRow(…)).AsAsyncEnumerable();
+}
+```
+
+**E)** Egy új verzió telepítése után minden kép eltűnt. Hol voltak?
+
+## Gyakorló feladatok
+
+1. **Előnézet.** A fájl kiválasztásakor TypeScripttel mutasd meg a képet (`URL.createObjectURL`), és 10 MB fölött már a böngésző szóljon. A szerveroldali ellenőrzés miért marad?
+2. **Bélyegkép.** A lista kártyáin 1200 képpontos kép töltődik le 300 képpontos helyre. Mentsen a szolgáltatás egy kisebb változatot is, és a nézet az `srcset` attribútummal kínálja fel mindkettőt.
+3. **Gazdátlan fájlok.** Írj metódust, amely összeveti a mappát az adatbázissal, és kilistázza, amelyikre senki sem hivatkozik. A visszaállítható törlés (17.3) miatt mire kell figyelned?
+4. **Import.** A munkatárs CSV-ből is felvehessen foglalkozásokat. Minden sort ellenőrizz a meglévő szabályokkal, és ha bármelyik hibás, egy se kerüljön be. A hibákat sorszámmal írd ki.
+5. **Másik tár.** Készíts egy `MemoryFileStorage` osztályt a tesztekhez, és cseréld le vele a mappás változatot a `WorkshopWebFactory`-ban. Mit nyer vele a teszt, és mit nem fog ellenőrizni?
+
+> **Interjún.** A fájlfeltöltés jó kérdés, mert egyszerre szól biztonságról, teljesítményről és tervezésről. A jó válasz a gyanúval kezdődik (név, típus, méret, tartalom), utána jön a hely (miért nem a `wwwroot`, miért nem az adatbázis), végül a két szerver esete: ott derül ki, miért használnak a cégek objektumtárat.
 
 ---
 
