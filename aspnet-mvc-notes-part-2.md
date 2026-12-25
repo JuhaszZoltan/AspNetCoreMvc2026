@@ -50,7 +50,7 @@ Licenc: [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 | 21 | Külső szolgáltatások | medior | lektorálásra vár |
 | 22 | Élő oldal: SignalR | medior | lektorálásra vár |
 | 23 | Docker és kiadás | medior | lektorálásra vár |
-| 24 | Üzemeltetés | medior–senior | készül |
+| 24 | Üzemeltetés | medior–senior | lektorálásra vár |
 | 25 | Architektúra | senior | készül |
 | 26 | Régi rendszer átvétele | senior | készül |
 | E | Függelék: TypeScript C#-osoknak | junior | lektorálásra vár |
@@ -5712,6 +5712,379 @@ RUN ./setup.sh && rm .env
 6. **Próbakiadás.** Készíts egy `v0.1.0` címkét a saját repódban, és nézd végig a munkafolyamatot. Az image-et a GitHub-profilod *Packages* fülén találod.
 
 > **Interjún.** A „hogyan kerül élesbe a kódod?” kérdésre egy út a válasz, nem egy eszköz neve: pull request, zöld tesztek, címke, image, migráció, csere. A második kérdés mindig ugyanaz: „és ha rossz?”. Itt számít, hogy tudod, miért nem elég visszatenni a régi image-et.
+
+---
+
+# 24 – Üzemeltetés: honnan tudod, hogy jól van?
+
+| | |
+|---|---|
+| **Témakör** | állapotjelző végpontok; strukturált napló, azonosító a hibaoldaltól a naplósorig; nyomkövetés és mérőszámok (OpenTelemetry); riasztás; mentés és visszaállítási próba; mit tegyél, amikor baj van |
+| **Előfeltétel** | 15. és 20–23. fejezet |
+| **Emlékeztető** | naplózás: 8.3; saját middleware: 15.1; kimenő postaláda: 20.2; újrapróbálás: 21.2; compose: 23.2 |
+| **Becsült idő** | 1,5 hét (kb. 7 óra) |
+
+Az alkalmazás fut a szerveren, te pedig hazamentél. Este kilenckor betelik a lemez, elakadnak a levelek, vagy a lista tíz másodperc alatt jön be. Ki szól neked: a rendszered, vagy másnap egy dühös ügyfél? Ebben a fejezetben az alkalmazás megtanul magáról beszélni.
+
+**Olvasnivaló a fejezethez:** [Health checks in ASP.NET Core](https://learn.microsoft.com/aspnet/core/host-and-deploy/health-checks?view=aspnetcore-10.0) és [.NET observability with OpenTelemetry](https://learn.microsoft.com/dotnet/core/diagnostics/observability-with-otel) (Microsoft Learn, angolul).
+
+> **Elmélet: négy kérdés, négy eszköz**
+>
+> | Kérdés | Eszköz | Példa |
+> |---|---|---|
+> | Él? | állapotjelzés (*health check*) | `503`, mert nincs adatbázis |
+> | Mi történt pontosan? | **napló** (*log*) | „14:02:11, Kiss Anna jelentkezése, hiba: …” |
+> | Mennyi, milyen gyakran, mióta? | **mérőszám** (*metric*) | percenként 40 kérés, a leglassabb 5% 1,2 s |
+> | Hol ment el az idő? | **nyomkövetés** (*trace*) | a 3,2 másodpercből 3,1 a külső szolgáltatás |
+>
+> Az utolsó három együtt a **megfigyelhetőség** (*observability*). A cél nem az, hogy minden meglegyen róla, hanem hogy egy olyan kérdésre is tudj válaszolni, amelyre előre nem gondoltál, és közben **ne kelljen új változatot kiadni**.
+
+---
+
+## 24.1 Állapotjelzés
+
+**Cél:** egy cím, amelyet egy figyelő szolgáltatás percenként megkérdezhet, és amely nemet mond, ha baj van.
+
+**Működés:** NuGet: `Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore` (10-es főverzió).
+
+1. Az adatbázis ellenőrzése kész, a leveleké saját. Új mappa: `Monitoring`, benne `OutboxHealthCheck.cs`:
+
+   ```csharp
+   // Az oldal levelezőszerver nélkül is működik, ezért ez csak Degraded, nem Unhealthy.
+   public class OutboxHealthCheck(ApplicationDbContext context, TimeProvider time) : IHealthCheck
+   {
+       private static readonly TimeSpan patience = TimeSpan.FromMinutes(15);
+
+       public async Task<HealthCheckResult> CheckHealthAsync(
+           HealthCheckContext healthContext, CancellationToken cancellationToken = default)
+       {
+           DateTime limit = time.GetLocalNow().DateTime - patience;
+           int stuck = await context.OutboxMessages
+               .CountAsync(m => m.SentAt == null && m.CreatedAt < limit, cancellationToken);
+           return stuck == 0
+               ? HealthCheckResult.Healthy()
+               : HealthCheckResult.Degraded($"{stuck} levél vár több mint negyedórája.");
+       }
+   }
+   ```
+
+2. Bejegyzés:
+
+   ```csharp
+   builder.Services.AddHealthChecks()
+       .AddDbContextCheck<ApplicationDbContext>("database")
+       .AddCheck<OutboxHealthCheck>("mail");
+   // Az újrapróbálással együtt tizennyolc másodperc lenne, mire kimondja a nemet.
+   builder.Services.Configure<HealthCheckServiceOptions>(options =>
+   {
+       foreach (HealthCheckRegistration check in options.Registrations)
+       {
+           check.Timeout = TimeSpan.FromSeconds(3);
+       }
+   });
+   ```
+
+3. Két végpont, mert két külön kérdés:
+
+   ```csharp
+   // Él-e a folyamat? Semmit nem vizsgál, csak válaszol.
+   app.MapHealthChecks("/health/live", new() { Predicate = _ => false })
+       .DisableHttpMetrics();
+   // Ki tud-e szolgálni egy kérést? Az adatbázist és a leveleket is megnézi.
+   app.MapHealthChecks("/health/ready").DisableHttpMetrics();
+   ```
+
+**Ellenőrizd:**
+
+| Mit csinálsz? | `/health/ready` | `/health/live` |
+|---|---|---|
+| Minden fut | `200`, `Healthy` | `200`, `Healthy` |
+| Rossz `Mail:Host`, és van negyedóránál régebbi levél | `200`, `Degraded` | `200`, `Healthy` |
+| `docker compose stop db` | `503`, `Unhealthy` | `200`, `Healthy` |
+
+> **Figyeld meg: miért kell kettő?** Aki az élő-e kérdésére is az adatbázist nézi, az egy adatbázis-hiba közben az összes példányt újraindíttatja a környezettel. Az adatbázis ettől nem javul meg, viszont az újraindult alkalmazások egyszerre rohannak rá. Az újraindítás csak a **saját** bajunkon segít. A `ready` arra való, hogy a terheléselosztó máshová küldje a kérést, vagy valaki értesítést kapjon.
+
+> **Figyeld meg: a lassú nem.** Az első változatunk leállított adatbázis mellett 17,6 másodperc után válaszolt, mert a 21.6 újrapróbálása itt is dolgozik. A legtöbb figyelő szolgáltatás addigra feladja. Az időkorláttal 3 másodperc lett. A leállás utáni **legelső** kérdésnél még így is 14,6, mert a kapcsolat megnyitását nem minden szakaszában lehet megszakítani.
+
+> **Jó tudni: mennyit áruljon el?** Alapból egyetlen szó a válasz, és ez így jó. Egy részletes JSON, benne a szerver nevével és a kivétel szövegével, a támadónak is hasznos. A részlet a naplóba kerül: az `Unhealthy` és a `Degraded` magától naplózódik.
+
+---
+
+## 24.2 Napló, amelyben keresni lehet
+
+**Cél:** a „nem működött, ezt írta ki: `00-b8e1bd28…`” panaszból fél percen belül meglegyen a naplósor.
+
+A 8.3 óta sablonnal naplózol: `"Új jelentkezés: foglalkozás {WorkshopId}, {Seats} fő"`. A konzolon ez csak szöveg. Ha viszont JSON megy ki, minden név külön mező lesz.
+
+**Működés:**
+
+1. `appsettings.Production.json`. Csak élesben olvassa, fejlesztés közben marad az olvasható alak:
+
+   ```json
+   {
+     "Logging": {
+       "LogLevel": {
+         "Microsoft.EntityFrameworkCore.Database.Command": "Warning"
+       },
+       "Console": {
+         "FormatterName": "json",
+         "FormatterOptions": {
+           "IncludeScopes": true,
+           "UseUtcTimestamp": true,
+           "TimestampFormat": "yyyy-MM-ddTHH:mm:ss.fffZ"
+         }
+       }
+     }
+   }
+   ```
+
+2. Egy sor belőle, kicsit megnyesve:
+
+   ```json
+   {
+     "Timestamp": "2026-12-25T11:33:47.043Z",
+     "LogLevel": "Warning",
+     "Category": "WorkshopWeb.Middleware.SlowRequestMiddleware",
+     "State": { "Method": "GET", "Path": "/workshops/details/99999", "Elapsed": 505.4955 },
+     "Scopes": [ { "TraceId": "b8e1bd2854908d764fa7ebf8c50a594a" } ]
+   }
+   ```
+
+3. Keresés a szerveren, a `jq` paranccsal:
+
+   ```text
+   docker compose logs web --no-log-prefix | jq 'select(.LogLevel == "Error")'
+   docker compose logs web --no-log-prefix | jq 'select(.State.Elapsed > 1000) | .State.Path'
+   docker compose logs web --no-log-prefix | grep b8e1bd2854908d764fa7ebf8c50a594a
+   ```
+
+A harmadik a legfontosabb. A `TraceId`-t a keretrendszer adja minden kérésnek, és ugyanez áll a hibaoldalon az „Azonosító” középső részében (8.2): `00-b8e1bd28…-6d333875…-00`. Egy azonosítóval megvan **minden** sor, amelyet az a kérés írt, bármelyik osztályból.
+
+> **Figyeld meg: a sablon nem összefűzés.** A `$"Új jelentkezés: {workshopId}"` ugyanúgy néz ki a konzolon, de a JSON-ban nincs `WorkshopId` mező, és minden sor más sablonnak számít. Nem lehet megszámolni, hányszor fordult elő. A kódelemző `CA2254` néven jelzi.
+
+> **Figyeld meg: mi ne legyen benne?** Jelszó, süti, token, bankkártya: soha. Az e-mail-cím és a név személyes adat: a naplót hónapokig őrzöd, többen olvassák, és ha valaki a törlését kéri, a naplóból nem tudod kivenni. Az azonosító elég, abból az adatbázisban megvan, ki az. A `Path` is lehet kényes: a jelszócsere hivatkozása (20.5) tokent visz magával, de az a kérdőjel után áll, és azt a `Path` nem tartalmazza.
+
+> **Jó tudni: mennyi ideig?** A Docker alapból korlát nélkül gyűjti a konzol kimenetét, amíg be nem telik a lemez. A `compose.yaml`-ben minden szolgáltatáshoz járjon egy `logging` szakasz: `max-size: 10m`, `max-file: 5`. Nagyobb rendszerben a napló egy közös helyre megy (Seq, Grafana Loki, Azure Monitor), ahol keresni is kényelmesebb.
+
+---
+
+## 24.3 Hol ment el az idő? Nyomkövetés
+
+**Cél:** egy lassú oldalról meg tudd mondani, melyik lépése lassú, a kód módosítása nélkül.
+
+> **Új elem: nyom és szakasz**
+>
+> Egy kérés teljes útja a **nyom** (*trace*), benne minden mért lépés egy **szakasz** (*span*): egy SQL-utasítás, egy külső hívás, egy levélküldés. A szakasznak van kezdete, hossza és szülője, így fa rajzolható belőle. A közös szabvány az **OpenTelemetry**: a kódod ezt beszéli, és hogy az adat az Azure-ba, a Grafanába vagy a saját gépedre megy, az csak egy cím a beállításokban.
+
+**Működés:** NuGet: `OpenTelemetry.Extensions.Hosting`, `OpenTelemetry.Exporter.OpenTelemetryProtocol`, és három mérőcsomag: `OpenTelemetry.Instrumentation.AspNetCore`, `.Http`, `.SqlClient`.
+
+1. A `Monitoring/TelemetrySetup.cs` egy kiterjesztő metódus, hogy a `Program.cs` ne nőjön tovább. A közepe:
+
+   ```csharp
+   builder.Services.AddOpenTelemetry()
+       .WithTracing(tracing => tracing
+           .AddAspNetCoreInstrumentation(options =>
+           {
+               // Az állapotjelzés és a css, js, kép csak zaj lenne.
+               options.Filter = context =>
+                   !context.Request.Path.StartsWithSegments("/health")
+                   && !Path.HasExtension(context.Request.Path);
+               options.EnrichWithHttpResponse = (activity, response) =>
+                   activity.DisplayName = GetActionName(response.HttpContext)
+                       ?? activity.DisplayName;
+           })
+           .AddHttpClientInstrumentation()
+           // A háttérmunkások lekérdezgetése is zaj: kérés nélkül nem érdekel.
+           .AddSqlClientInstrumentation(options =>
+               options.Filter = _ => Activity.Current is not null)
+           .AddSource(AppTelemetry.Name))
+       .WithMetrics(metrics => metrics
+           .AddAspNetCoreInstrumentation()
+           .AddHttpClientInstrumentation()
+           .AddMeter(AppTelemetry.Name))
+       .WithLogging()
+       .UseOtlpExporter();
+   ```
+
+   Az elején egy feltétel: ha nincs `OTEL_EXPORTER_OTLP_ENDPOINT` beállítás, az egész kimarad.
+2. A megjelenítő a compose-ban, és a `web` két új környezeti változója:
+
+   ```yaml
+     # Csak a gépről nézhető, és csak a memóriában tárol: újraindításkor üres.
+     dashboard:
+       image: mcr.microsoft.com/dotnet/aspire-dashboard:13.6.5
+       environment:
+         DOTNET_DASHBOARD_UNSECURED_ALLOW_ANONYMOUS: "true"
+       ports:
+         - 127.0.0.1:18888:18888
+   ```
+
+   ```yaml
+         OTEL_SERVICE_NAME: korong-web
+         OTEL_EXPORTER_OTLP_ENDPOINT: http://dashboard:18889
+   ```
+
+3. `http://localhost:18888`, *Traces*. Válassz egy kérést.
+
+**Képernyőkép:** egy foglalkozás oldala, miközben az árfolyam-szolgáltatás néma.
+
+<!-- kép: web_trace -->
+![A nyom fája: a kérés 3,21 másodperc, benne két SQL-utasítás 2 és 3 ezredmásodperccel, és három hibás HTTP-hívás, egyenként legfeljebb egy másodperc](img/web_trace.png)
+
+Az adatbázis öt ezredmásodperc volt, a többi a három külső próba. Pontosan a 21.2 beállításai látszanak: egy másodperces időkorlát, két ismétlés, köztük növekvő szünet, és három másodpercnél vége. Aki ezt a képet látja, nem kezd indexet tenni a `Workshops` táblára.
+
+> **Figyeld meg: az MVC-ben minden oldalnak ugyanaz a neve.** A mérőcsomag az útvonal **mintájáról** nevezi el a kérést, hogy a `/details/1` és a `/details/2` egy csoportba kerüljön. A hagyományos MVC-útvonalnál viszont ez minden oldalon `{controller=Home}/{action=Index}/{id?}`. Az első futásnál minden sor ezt a nevet viselte. A `GetActionName` a végpont adataiból kiolvassa a controller és az action nevét, és ebből `GET Workshops/Details` lesz. A mérőszámokhoz ugyanezt egy apró middleware teszi hozzá (`UseActionNameInMetrics`).
+
+> **Jó tudni:** ez a megjelenítő jelszó nélkül fut, és bárkinek megmutatja az SQL-utasításokat. A `127.0.0.1` miatt csak a szerverről nyílik meg, kívülről SSH-alagúton át éred el: `ssh -L 18888:localhost:18888 szerver`. Fejlesztéshez és próbához való, élesben tartós tároló kell.
+
+---
+
+## 24.4 Mérőszám és riasztás
+
+A keretrendszer sok mindent mér magától: kérések száma és hossza, belépések, elutasított kérések, nyitott kapcsolatok. Azt viszont nem tudja, hogy ma hányan **jelentkeztek**. Ha a szám keddről szerdára nullára esik, és egyetlen hiba sincs a naplóban, akkor is baj van: talán egy gomb tűnt el.
+
+**Működés:**
+
+1. `Monitoring/AppTelemetry.cs`:
+
+   ```csharp
+   // Amit csak mi tudunk megmérni: a keretrendszer a kérést látja, a jelentkezést nem.
+   public static class AppTelemetry
+   {
+       public const string Name = "WorkshopWeb";
+
+       private static readonly Meter meter = new(Name);
+
+       public static readonly ActivitySource Source = new(Name);
+
+       public static readonly Counter<int> Bookings =
+           meter.CreateCounter<int>("korong.bookings", description: "Jelentkezések");
+   ```
+
+2. A `BookingService` egy sora, az eredménnyel címkézve:
+
+   ```csharp
+   AppTelemetry.Bookings.Add(1, new KeyValuePair<string, object?>("result", result));
+   ```
+
+3. Az `OutboxSender` saját szakaszt nyit, mert ott nincs kérés, amelyhez tartozna: `using Activity? activity = AppTelemetry.Source.StartActivity("Levélküldés");`. Ha senki nem figyel, az értéke `null`, és szinte semmibe nem kerül.
+4. A hubok és az állapotjelző végpontok kimaradnak a válaszidőkből: `.DisableHttpMetrics()`. Nálunk az első grafikonon a leglassabb egy százalék tíz másodperc fölött volt, mert egy nyitva hagyott lap WebSocketje húsz perces „kérésnek” számított.
+
+> **Elmélet: átlag helyett percentilis**
+>
+> Kilencvenkilenc kérés 50 ezredmásodperc, egy pedig 10 másodperc. Az átlag 150 ezredmásodperc: szép szám, amelyet **senki** nem tapasztalt. A **p95** azt mondja meg, mennyinél gyorsabb a kérések 95 százaléka. Aki tíz oldalt nyit meg, az nagyjából negyven százalék eséllyel belefut a leglassabb öt százalékba. Ezért a p95-öt és a p99-et nézd.
+
+**Mire szóljon a riasztás?** Arra, amit a felhasználó érez, és amivel valakinek **most** dolga van:
+
+| Riassz | Ne riassz |
+|---|---|
+| `/health/ready` két egymás utáni percben nem `200` | a processzor 80 százalékon |
+| a kérések több mint 2 százaléka `5xx`, öt percen át | egyetlen kivétel a naplóban |
+| a p95 a szokásos háromszorosa, tíz percen át | egy lassú kérés |
+| `Degraded` fél órája: állnak a levelek | egy levél második próbája |
+| a lemez 85 százalékon | – |
+
+Az elsőhöz elég egy ingyenes külső figyelő, amely percenként lekéri a címet, és levelet vagy SMS-t küld. Fontos, hogy **kívülről** nézzen: ha a szerver áll, a rajta futó riasztás is áll.
+
+> **Figyeld meg: a hamis riasztás ára.** Ha naponta tízszer csipog, és tízből kilencszer nincs teendő, két hét múlva a tizediket sem nézi meg senki. Minden riasztáshoz tartozzon egy mondat: mit csinál, aki megkapta. Ha nincs ilyen mondat, az nem riasztás, hanem egy grafikon.
+
+---
+
+## 24.5 Mentés, amelyet már visszaállítottál
+
+**Cél:** egy hibás `DELETE` vagy egy elszállt lemez után legfeljebb egy nap adata vesszen el, és tudd, mennyi idő a visszatérés.
+
+**Működés:**
+
+1. `tools/backup.sh`. Az adatbázist maga az SQL Server menti, működés közben, összetartozó állapotban. A fájljait másolgatni futás közben nem szabad:
+
+   ```bash
+   #!/bin/sh
+   # Mentés a szerveren, a compose.yaml mellől: sh tools/backup.sh
+   set -e
+   stamp=$(date +%Y%m%d-%H%M)
+   mkdir -p backup
+   docker compose exec -T db bash -c '/opt/mssql-tools18/bin/sqlcmd -C -b -U sa \
+       -P "$MSSQL_SA_PASSWORD" -Q "BACKUP DATABASE Workshop
+       TO DISK = N'\''/var/opt/mssql/data/workshop.bak'\'' WITH INIT, CHECKSUM"'
+   docker compose cp db:/var/opt/mssql/data/workshop.bak "backup/$stamp.bak"
+   docker compose exec -T web tar -cz -C /data . > "backup/$stamp-data.tar.gz"
+   ```
+
+   A második fájl a `data` kötet: a képek és az adatvédelmi kulcsok.
+2. Éjszakánként a `cron` indítja, a `backup` mappát pedig egy **másik gépre** vagy tárhelyre kell átmásolni. A saját lemezén lévő mentés a lemezzel együtt vész el. A mentés tele van személyes adattal: titkosítva utazzon, és néhány hét után törlődjön.
+3. `tools/restore-check.sh`. Visszaállítja egy **másik** névre, megszámolja a sorokat, és eldobja:
+
+   ```text
+   sh tools/restore-check.sh backup/20261225-1136.bak
+   ```
+
+> **Figyeld meg: a mentés addig csak remény, amíg vissza nem állítottad.** Hónapokig futó, minden éjjel sikeres mentésekről derül ki a baj napján, hogy üres fájlok, vagy nincs meg a jelszavuk. A próba negyedévente legyen naptárban, és mérd meg, mennyi idő alatt lesz belőle működő oldal. Két számot kérdeznek tőled: mennyi adat veszhet el (*RPO*), és mennyi ideig állhat az oldal (*RTO*). A mi válaszunk: egy nap, és ahány perc a próbán kijött.
+
+---
+
+## 24.6 Amikor baj van
+
+Este kilenc, csörög a telefon. A sorrend számít:
+
+1. **Állítsd meg a kárt.** Ha a mai kiadás óta rossz, vissza az előző verzióra (23.6). Ha adat romlik, karbantartás mód (15.3). A hiba okát ráérsz utána megkeresni.
+2. **Szólj.** Egy mondat az érintetteknek: mi nem megy, dolgozunk rajta, mikor jelentkezel legközelebb. Akkor is, ha még semmit nem tudsz.
+3. **Mi változott?** Kiadás, beállítás, lejárt tanúsítvány, betelt lemez, egy külső szolgáltatás. A legtöbb hiba változás után jön.
+4. **Szűkíts:** állapotjelzés, hibaarány, egy rossz kérés nyoma, a `TraceId` naplósorai. Egyszerre egy dolgot változtass, és írd fel, mikor mit.
+5. **Utána írd le**, amíg friss: mi történt, mikor vettük észre, mitől lett jó, és mi az a **két** dolog, amitől legközelebb hamarabb észrevesszük, vagy meg sem történik.
+
+> **Elmélet: hibáztatás nélkül**
+>
+> Az utólagos leírás (*postmortem*) azt kérdezi, hogyan engedte a **rendszer**, hogy ez megtörténjen, nem azt, ki volt. A „Peti rossz gépen adta ki a parancsot” mondattal nincs mit kezdeni. A „két ablak egyformán nézett ki, és a parancs nem kérdezett vissza” mondattal igen. Ahol a hibázót megszidják, ott a következő hibát eltitkolják.
+
+> **Jó tudni: ha maga a folyamat beteg.** Nő a memória, vagy száz százalékon a processzor: a .NET saját eszközei élő folyamatból olvasnak. `dotnet-counters`: élő számok; `dotnet-trace`: mi fut éppen; `dotnet-dump`: a memória pillanatképe. A Visual Studio mindhárom fájlját megnyitja. A pillanatfelvételben jelszó és személyes adat is van, úgy vigyázz rá, mint a mentésre.
+
+**A tesztekben:** a `HealthTests` egy húsz perce várakozó levelet tesz a táblába, és azt nézi, hogy a válasz `Degraded`, de még mindig `200`.
+
+## Mi a hiba?
+
+**A)** A figyelő szolgáltatás szerint minden rendben, közben az összes oldal hibát ad. Miért?
+
+```csharp
+app.MapGet("/health", () => "OK");
+```
+
+**B)** Hány jelentkezés volt ma a naplóban? Miért nem lehet rákeresni?
+
+```csharp
+logger.LogInformation($"Új jelentkezés: {workshopId}, {seats} fő");
+```
+
+**C)** A keresőfelület két nap után megtelt, és lassú. Melyik címke a hibás?
+
+```csharp
+AppTelemetry.Bookings.Add(1,
+    new KeyValuePair<string, object?>("result", result),
+    new KeyValuePair<string, object?>("user", userId));
+```
+
+**D)** Az adatvédelmi tisztviselő nem örült. Melyik két értéket vennéd ki?
+
+```csharp
+logger.LogWarning("Sikertelen belépés: {Email}, {Password}", form.Email, form.Password);
+```
+
+**E)** A mentés minden éjjel „sikeres”. Mit veszítesz, ha elvész a szerver?
+
+```text
+0 3 * * * docker compose exec -T db sqlcmd … "BACKUP DATABASE … TO DISK = '/var/opt/mssql/data/a.bak'"
+```
+
+## Gyakorló feladatok
+
+1. **Harmadik ellenőrzés.** Legyen `Degraded`, ha a lemezen (`DriveInfo`) kevesebb mint 1 GB szabad hely van. Miért nem `Unhealthy`?
+2. **Nyomozás.** Kérd meg a társad, hogy rontson el valamit a kódban egy `Task.Delay` vagy egy N+1 lekérdezés erejéig, és ne mondja meg, hol. Találd meg csak a nyomkövetésből.
+3. **Összekötve.** A levélküldés szakasza ma különálló. Mentsd el az üzenettel a kérés azonosítóját (`Activity.Current?.Id`), és add meg szülőként a küldésnél. Ezután egy nyomban látszik a jelentkezés és a levele.
+4. **Visszatérés.** `docker compose down -v`, és állítsd helyre az oldalt a mentésből, órával a kezedben. Hány perc volt, és mi hiányzott a leírásból?
+5. **Riasztás.** Regisztrálj egy ingyenes figyelő szolgáltatásnál, és add meg neki a próbaoldalad `/health/ready` címét. Állítsd le az adatbázist. Mennyi idő múlva kaptál levelet?
+6. **Írd meg.** Válassz egy hibát, amelyet ebben a félévben élesben vagy vizsgaremekben elkövettél, és írj róla fél oldalas postmortemet, nevek nélkül.
+
+> **Interjún.** „Mesélj egy éles hibáról!” Ez szinte mindig előkerül, és nem a hiba érdekli őket. Azt figyelik, honnan tudtad meg, hogyan szűkítetted, mit tettél előbb, a javítást vagy a visszaállást, és mi lett más **utána**. Ha még nem volt éles rendszered, a 2. feladat története is jó válasz, ha őszintén elmondod, hogy az volt.
 
 ---
 
