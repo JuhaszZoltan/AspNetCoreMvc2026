@@ -76,7 +76,7 @@ A `<!-- pdf-… -->` megjegyzések csak a PDF-építést vezérlik, a Markdown n
 
 ## A feladatok kipróbálása
 
-Kell hozzá: Visual Studio 2026 az *ASP.NET and web development* munkacsomaggal, .NET 10 SDK, és a Visual Studióval települő SQL Server LocalDB. MySQL-lel vagy MariaDB-vel (XAMPP) is megoldható, az eltéréseket a C függelék írja le. A II. részhez a 14. fejezettől Node.js, a 23. fejezettől Docker is kell; a fejezetek eleje megmondja, mihez mi.
+Kell hozzá: Visual Studio 2026 az *ASP.NET and web development* munkacsomaggal, .NET 10 SDK, és a Visual Studióval települő SQL Server LocalDB. MySQL-lel vagy MariaDB-vel (XAMPP) is megoldható, az eltéréseket a C függelék írja le. A II. rész 23. fejezetéhez Docker, a 26.-hoz a .NET Framework sablonjai is kellenek. Node.js nem: a TypeScript fordítója NuGet-csomagból jön.
 
 ## A PDF elkészítése
 
