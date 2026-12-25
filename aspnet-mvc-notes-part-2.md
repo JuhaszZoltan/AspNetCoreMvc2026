@@ -29,7 +29,7 @@ Licenc: [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 
 **Mivel több?** Az I. rész végén van egy működő alkalmazás. A II. rész arról szól, ami egy munkahelyi projektben köré épül: hogyan dolgozik rajta egyszerre több ember, hogyan bírja a sok adatot és a hibázó külső szolgáltatást, hogyan kerül ki élesbe, és mit kezdesz egy tízéves kóddal.
 
-**Hogyan épül fel?** Ugyanúgy, mint az I. rész, és ugyanazon az alkalmazáson, a **Korong Kézművesházon**. Az alap a 12. fejezet végi állapot. A 13–18. fejezetet érdemes sorban végigvenni, a többit tetszőleges sorrendben is lehet.
+**Hogyan épül fel?** Ugyanúgy, mint az I. rész, és ugyanazon az alkalmazáson, a **Korong Kézművesházon**. Az alap a 12. fejezet végi állapot. A 13–18. fejezetet érdemes sorban végigvenni, a többit tetszőleges sorrendben is lehet. A 25–28. fejezet egyetlen webáruház négy lépésben: ezt akkor is elkezdheted, ha csak az I. résszel végeztél, a fejezetek eleje megmondja, mit kell hozzá átvenned.
 
 **Új jelölések.** Az **Elmélet** doboz a fogalmak és a döntések hátterét adja. A fejezetek végén a *Vizsgaszemmel* helyett **Interjún** doboz áll. Az, hogy melyik téma milyen szinten várható el, szakmai becslés, nem felmérés eredménye.
 
@@ -51,8 +51,12 @@ Licenc: [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 | 22 | Élő oldal: SignalR | medior | lektorálásra vár |
 | 23 | Docker és kiadás | medior | lektorálásra vár |
 | 24 | Üzemeltetés | medior–senior | lektorálásra vár |
-| 25 | Architektúra | senior | lektorálásra vár |
-| 26 | Régi rendszer átvétele | senior | lektorálásra vár |
+| 25 | Webáruház: kosár és rendelés | junior–medior | lektorálásra vár |
+| 26 | Fizetés | medior | lektorálásra vár |
+| 27 | PDF és térkép | junior–medior | lektorálásra vár |
+| 28 | Törlés, archívum, visszaállítás | medior | lektorálásra vár |
+| 29 | Architektúra | senior | lektorálásra vár |
+| 30 | Régi rendszer átvétele | senior | lektorálásra vár |
 | E | Függelék: TypeScript C#-osoknak | junior | lektorálásra vár |
 | F | Függelék: interjúra készülve | minden szint | lektorálásra vár |
 | G | Függelék: merre tovább? | minden szint | lektorálásra vár |
@@ -391,7 +395,7 @@ A 8. fejezetben a controllerből kikerült az adatbázis, és a szolgáltatásba
 
 > **Jó tudni:** egy repository metódusa **listát, objektumot vagy számot** adjon vissza, `IQueryable<T>`-t ne. Az `IQueryable` egy el nem küldött lekérdezés: aki megkapja, tovább írja, és ő dönti el, milyen SQL fut le. A határ ilyenkor csak látszólag van meg. Tesztben is ez okozza a legtöbb gondot, mert egy lista mögé tett `IQueryable` olyat is lefuttat, amit az adatbázis nem tud.
 
-> **Háttér: a nézetmodell és a rétegek.** A `SearchAsync` `WorkshopFilter`-t vár, és `WorkshopListItem`-et ad vissza, mindkettő a `ViewModels` mappában van. Szigorúan nézve az adatréteg ezzel a megjelenítésre hivatkozik. Egyetlen projektnél ez vállalható, mert a másik megoldás két egyforma osztály és egy átmásolás lenne. Ha a rétegek külön projektbe kerülnek (25. fejezet), a két típusnak a belső rétegbe kell költöznie.
+> **Háttér: a nézetmodell és a rétegek.** A `SearchAsync` `WorkshopFilter`-t vár, és `WorkshopListItem`-et ad vissza, mindkettő a `ViewModels` mappában van. Szigorúan nézve az adatréteg ezzel a megjelenítésre hivatkozik. Egyetlen projektnél ez vállalható, mert a másik megoldás két egyforma osztály és egy átmásolás lenne. Ha a rétegek külön projektbe kerülnek (29. fejezet), a két típusnak a belső rétegbe kell költöznie.
 
 ---
 
@@ -3649,6 +3653,8 @@ A kizárás (*lockout*) a 9. fejezet óta működik: öt rossz jelszó után öt
 
 > **Jó tudni: hogyan teszteled a Google-t?** Sehogy, helyette válaszolsz. Az `ExternalLoginTests` a szerveroldali hívások helyére (`BackchannelHttpHandler`) egy ál-Google-t tesz, amely kiadja a tokent és az adatokat. A `state` ellenőrzése és a süti közben az igazi. A folyamat sütije `Secure`, ezért a teszt kliensének `https://localhost` a címe, `http`-vel minden visszatérés hibás lenne.
 
+> **Jó tudni: Facebook ugyanígy.** A csomag `Microsoft.AspNetCore.Authentication.Facebook`, a metódus `AddFacebook`, a két titok neve `AppId` és `AppSecret`, a visszatérési cím `/signin-facebook`. A gomb magától megjelenik, a 3–5. lépéshez nem kell nyúlni, a 19.5 `form-action` szabályába pedig a `https://www.facebook.com` kerül. Ami több vele: a Meta fejlesztői oldalán alkalmazást kell regisztrálni, adatvédelmi oldalt megadni, és [megmondani](https://developers.facebook.com/docs/development/create-an-app/app-dashboard/data-deletion-callback), hogyan kérheti valaki az adatai törlését. E-mail-cím nem mindig jön, mert telefonszámmal is lehet regisztrálni. Tanuláshoz egy szolgáltató elég. A második már csak ismétlés.
+
 ---
 
 ## 19.5 Biztonsági fejlécek és CSP
@@ -6131,7 +6137,1578 @@ logger.LogWarning("Sikertelen belépés: {Email}, {Password}", form.Email, form.
 
 ---
 
-# 25 – Architektúra: hová kerüljön, és ki tudhat róla?
+# 25 – Webáruház: kosár, belépés, rendelés
+
+| | |
+|---|---|
+| **Témakör** | kosár sütiben és adatbázisban; egy interfész, két megvalósítás; összevonás belépéskor (`OnSignedIn`); készlet egyidejű vevőkkel; rendelés: a tétel másolat; kétszer elküldött űrlap |
+| **Előfeltétel** | 9. és 10. fejezet; a teljes változathoz a 20. és a 21. |
+| **Emlékeztető** | `UPDLOCK`, ketten egyszerre: 10.5; `InTransactionAsync`: 21.6; `Outbox`: 20.2; süti és `HttpOnly`: 9. fejezet |
+| **Becsült idő** | 1 hét (kb. 6 óra) |
+
+A kézművesház boltot nyit: agyag, fonal, szerszám. A vizsgaremekek közt is a webáruház a leggyakoribb, ezért ez a négy fejezet (25–28.) egymásra épül, és egy teljes vásárlást végigvisz: kosár, rendelés, fizetés, visszaigazolás PDF-ben, végül az, hogy mi lesz a régi adatokkal.
+
+**Olvasnivaló a fejezethez:** [Session and state management](https://learn.microsoft.com/aspnet/core/fundamentals/app-state?view=aspnetcore-10.0) (Microsoft Learn, angolul).
+
+> **Ha csak az I. részt végezted el**
+>
+> A négy fejezet a 12. fejezet végi állapotra is ráépíthető. Ami a II. részből kell hozzá:
+>
+> | Itt ezt látod | Honnan vedd, vagy mivel váltsd ki? |
+> |---|---|
+> | `ICurrentUser` | 17.3, két rövid fájl és két sor a `Program.cs`-ben |
+> | `context.InTransactionAsync(…)` | 21.6, egyetlen fájl; újrapróbálás nélkül is működik |
+> | `outbox.Add(…)` | 20. fejezet, vagy hagyd ki: a rendelés levél nélkül is teljes |
+> | `Shop` mappa | lehet a `Services` mappában is, a névtér legyen egységes |
+
+> **Elmélet: hol lakjon a kosár?**
+>
+> A látogató nem lép be azért, hogy válogasson. A kosarát mégis meg kell jegyezni két kérés között, és a HTTP nem emlékszik (4.2).
+>
+> | Hely | Előnye | Hátránya |
+> |---|---|---|
+> | `Session` | egyszerű | a szerver memóriájában van: húsz perc tétlenség vagy egy újraindítás, és üres |
+> | süti, benne a tartalom | a szervernek nem kell tárolnia semmit | 4 KB, és a látogató átírhatja |
+> | süti, benne csak egy azonosító | kicsi, a tartalom nem írható át | minden látogatónak sora lesz az adatbázisban, takarítani kell |
+> | `localStorage` | nagy, a szervert nem terheli | csak JavaScripttel; az első oldalon a szerver még nem ismeri |
+> | adatbázis, felhasználóhoz kötve | minden gépen ugyanaz a kosár | be kell lépni hozzá |
+>
+> A szokásos megoldás kettőt kever: **belépésig süti, belépés után adatbázis**, a kettő között pedig összevonás.
+
+---
+
+## 25.1 Termékek és készlet
+
+**Cél:** a *Bolt* oldalon hat termék, a munkatársnak pedig egy lista, ahol a készletet is vezeti.
+
+**Működés:**
+
+1. A termék a legegyszerűbb osztályunk:
+
+   ```csharp
+   public int Price { get; set; }
+
+   // Ennyi adható el még belőle.
+   public int Stock { get; set; }
+   ```
+
+2. A `ShopController` és a `Bolt` oldal a 3. fejezet mintájára készül, a kategóriák helyett kártyákkal. Az `Admin` területen a `ProductsController` listája, felvétele és módosítása a 4. fejezeté. Az űrlapmodellben **nincs benne a készlet**.
+3. A készlet saját, kis űrlapot kap a lista soraiban: nem az új értéket kéri, hanem a **változást**.
+
+   ```csharp
+   // Szállítmány jött, vagy selejt ment ki. false, ha mínuszba menne.
+   public async Task<bool> ChangeStockAsync(int id, int change)
+   {
+       return await context.Products
+           .Where(p => p.Id == id && p.Stock + change >= 0)
+           .ExecuteUpdateAsync(set => set.SetProperty(
+               p => p.Stock, p => p.Stock + change)) > 0;
+   }
+   ```
+
+**Képernyőkép:**
+
+<!-- kép: web_shop -->
+![A Bolt oldal kártyákkal, fent a kosár jelvénye](img/web_shop.png)
+
+> **Figyeld meg: miért nem lehet a készletet egyszerűen átírni?** A munkatárs megnyitja az űrlapot, tíz darabot lát. Kimegy a raktárba, közben elkel három. Visszajön, kijavítja a leírást, ment, és a készlet újra tíz. Három olyan darabot adtunk el, amely nincs. A 8.4 változatszáma ezt észrevenné, de itt minden vásárlás új változat, tehát napközben egyetlen módosítás sem menne át. A „+20 érkezett” viszont akkor is igaz marad, ha közben fogyott.
+
+---
+
+## 25.2 Kosár sütiben
+
+**Cél:** a látogató belépés nélkül gyűjthessen, és a kosara akkor is meglegyen, ha közben becsukta a böngészőt.
+
+**Működés:**
+
+1. Új mappa: `Shop`. Először azt írjuk le, mit tud egy kosár, bárhol is lakjon:
+
+   ```csharp
+   // Hol van a kosár? A látogatóé sütiben, a bejelentkezett vevőé az adatbázisban.
+   public interface ICartStore
+   {
+       // Kulcs: a termék azonosítója, érték: a darabszám.
+       Task<Dictionary<int, int>> GetAsync();
+
+       // A nulla darab kiveszi a terméket.
+       Task SetAsync(int productId, int quantity);
+   }
+   ```
+
+2. A `CookieCartStore` írása. A süti értéke JSON, például `{"3":1,"4":2}`:
+
+   ```csharp
+   Http.Response.Cookies.Append(CookieName, JsonSerializer.Serialize(items),
+       new CookieOptions
+       {
+           MaxAge = lifetime,
+           HttpOnly = true,
+           Secure = Http.Request.IsHttps,
+           SameSite = SameSiteMode.Lax,
+           IsEssential = true
+       });
+   ```
+
+   | Beállítás | Miért? |
+   |---|---|
+   | `MaxAge` | enélkül a böngésző bezárásáig él; nálunk hat óra, és minden módosítás újraindítja |
+   | `HttpOnly` | JavaScriptből nem olvasható |
+   | `Secure` | amit HTTPS-en adtunk, az titkosítatlanul nem megy vissza |
+   | `SameSite` | idegen oldal űrlapjával nem utazik |
+   | `IsEssential` | a süti a szolgáltatás része, a sütibeállítások nem tilthatják le |
+
+3. Az olvasás gyanakvó. A süti a látogató gépén van, a fejlesztői eszközökben két kattintás átírni:
+
+   ```csharp
+   try
+   {
+       Dictionary<int, int>? items =
+           JsonSerializer.Deserialize<Dictionary<int, int>>(text);
+       return (items ?? [])
+           .Where(item => item.Value is > 0 and <= CartService.MaxQuantity)
+           .Take(MaxProducts)
+           .ToDictionary();
+   }
+   catch (JsonException)
+   {
+       return [];
+   }
+   ```
+
+4. A `CartService` a kosár tartalmát termékekkel egészíti ki. A név és az ár **mindig** az adatbázisból jön:
+
+   ```csharp
+   List<Product> products = await context.Products
+       .Where(p => ids.Contains(p.Id))
+       .OrderBy(p => p.Name)
+       .ToListAsync();
+   return products
+       .Select(p => new CartLine(p.Id, p.Name, p.Price, items[p.Id], p.Stock))
+       .ToList();
+   ```
+
+   Ha a sütiben nem létező termék van, ebből a lekérdezésből egyszerűen kimarad.
+5. A `CartController` két művelete az `Add` és a `Set`. Mindkettő `POST`, átirányítással (4.2). A menüben a darabszámot a `CartBadgeViewComponent` írja ki (6.4).
+
+**Képernyőkép:**
+
+<!-- kép: web_cart -->
+![A kosár: darabszám átírása, kivétel, végösszeg](img/web_cart.png)
+
+**Ellenőrizd:**
+
+| Mit csinálsz? | Mi az elvárt eredmény? |
+|---|---|
+| Két termék a kosárba, böngésző bezár, újra megnyit | a kosár megvan |
+| F12, *Application*, *Cookies*: a `cart` értéke | csak azonosítók és darabszámok |
+| Átírod `{"3":-4,"4":1,"999":2}` értékre | egyetlen termék marad, a 4-es |
+| Átírod arra, hogy `alma` | üres kosár, nem hibaoldal |
+
+> **Figyeld meg: mi *ne* legyen a sütiben?** Az ár. Aki `"price":11900` helyett `1`-et ír, egy forintért vásárol, és a naplóban minden szabályosnak látszik. Az azonosítót és a darabszámot átírhatja, de azzal nem ér el többet, mint a *Kosárba* gombbal. Ezért nem is kell a sütit titkosítani vagy aláírni. Ha olyasmi kerülne bele, amit ő nem dönthet el (kedvezmény, ár), akkor az a hely nem a süti.
+
+> **Jó tudni: kell-e hozzájárulás?** A kosár sütije a szolgáltatáshoz kell, amit a látogató maga kért a *Kosárba* gombbal. Az uniós adatvédelmi hatóságok közös [véleménye](https://datenschutz.hessen.de/sites/datenschutz.hessen.de/files/2022-11/wp_194.pdf) szerint ezért nem kell hozzá engedélyt kérni, ha a munkamenet végéig vagy néhány óráig él. Innen a hat óra. A statisztika és a hirdetés sütije más, azokhoz kell a hozzájárulás. A sütit az adatvédelmi oldalon így is említsd meg.
+
+---
+
+## 25.3 Ugyanaz a kosár az adatbázisban
+
+**Cél:** aki belépett, annak a kosara a telefonján és az otthoni gépén is ugyanaz.
+
+**Működés:**
+
+1. A `CartItem` kapcsolótábla a `Booking` mintájára: `UserId`, `ProductId`, `Quantity`, a két kulcson egyedi index.
+2. A `DatabaseCartStore` ugyanazt az interfészt valósítja meg. A módosítás előbb átírni próbál, és csak akkor szúr be, ha nem volt mit:
+
+   ```csharp
+   context.CartItems.Add(new CartItem
+   {
+       UserId = userId,
+       ProductId = productId,
+       Quantity = quantity
+   });
+   try
+   {
+       await context.SaveChangesAsync();
+   }
+   catch (DbUpdateException)
+   {
+       // Dupla kattintás: a másik kérés közben már beszúrta ezt a sort.
+       context.ChangeTracker.Clear();
+       await UpdateAsync(row, quantity);
+   }
+   ```
+
+3. Ki melyiket kapja? Ezt egyetlen helyen döntjük el, a bejegyzésnél (`Shop/ShopSetup.cs`):
+
+   ```csharp
+   // Aki belépett, annak az adatbázisban van a kosara, a többieké sütiben.
+   services.AddScoped<ICartStore>(provider =>
+       provider.GetRequiredService<ICurrentUser>().Id is string userId
+           ? new DatabaseCartStore(
+               provider.GetRequiredService<ApplicationDbContext>(), userId)
+           : provider.GetRequiredService<CookieCartStore>());
+   ```
+
+   A `Program.cs`-be egy sor kerül: `builder.Services.AddShop();`. A `CartService`-nek és a controllernek fogalma sincs, melyik kosárral dolgozik.
+
+> **Elmélet: mire jó egy interfész, ha nem a tesztekhez kell?**
+>
+> A 13. fejezetben az interfész mögött mindig egy megvalósítás volt, és joggal kérdezhetted, mi értelme. Itt **egyszerre él kettő**, és kérésenként dől el, melyik kell. Interfész nélkül a kosár minden műveletében ott lenne az `if (User.Identity.IsAuthenticated)`, és amelyikből kimarad, ott eltűnik a kosár. Ez a *strategy* minta: a változó részt kiemeled egy típusba, és a választást egyszer írod meg.
+
+---
+
+## 25.4 Összevonás belépéskor
+
+**Cél:** aki belépés nélkül válogatott, a belépés után is megtalálja, amit összegyűjtött. A régi, múlt heti kosara se vesszen el.
+
+**A szabály:** ami mindkét kosárban szerepel, abból a **nagyobb** darabszám marad.
+
+| Lehetőség | Mi a baj vele? |
+|---|---|
+| a látogatóé felülírja a régit | a múlt heti kosár szó nélkül eltűnik |
+| a kettő összege | ha az összevonás kétszer fut le, minden megduplázódik |
+| a nagyobbik | akárhányszor futhat, az eredmény ugyanaz |
+
+**Működés:**
+
+1. A `DatabaseCartStore` új metódusa:
+
+   ```csharp
+   foreach (int id in existingIds)
+   {
+       await SetAsync(id, Math.Max(guestItems[id], ownItems.GetValueOrDefault(id)));
+   }
+   ```
+
+   Az `existingIds` a ma is létező termékek listája. A süti hatórás, és bárki beleírhat, tehát lehet benne olyan azonosító, amely nincs az adatbázisban.
+2. Honnan hívjuk? A `Login` action kézenfekvő, csakhogy belépni a regisztráció, a kétlépcsős kód és a Google is beléptet. Négy hely, négy lehetőség kifelejteni. A süti kiadása viszont mindegyiknél közös, és a süti kezelője szól róla (`Shop/ShopSetup.cs`):
+
+   ```csharp
+   // Jelszó, kód, Google, regisztráció: minden belépés ezen megy át.
+   // PostConfigure, mert az AddIdentity az egész Events-et lecseréli.
+   services.PostConfigure<CookieAuthenticationOptions>(
+       IdentityConstants.ApplicationScheme,
+       options => options.Events.OnSignedIn = CartMerge.RunAsync);
+   ```
+
+3. A `CartMerge.RunAsync` kiolvassa a sütit, saját contexttel összevon, és a végén törli a sütit:
+
+   ```csharp
+   string userId = signIn.Principal!.FindFirstValue(ClaimTypes.NameIdentifier)!;
+   try
+   {
+       // Saját context: ha itt hiba van, ne ragadjon át a belépésre.
+       await using AsyncServiceScope scope = services.CreateAsyncScope();
+       ApplicationDbContext context =
+           scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+       await new DatabaseCartStore(context, userId).MergeAsync(items);
+       guestCart.Clear();
+   }
+   catch (Exception exception)
+   {
+       // A süti megmarad, a következő belépés újra megpróbálja.
+       services.GetRequiredService<ILogger<CookieCartStore>>()
+           .LogError(exception, "A kosár összevonása nem sikerült");
+   }
+   ```
+
+   A felhasználó azonosítója a `signIn.Principal`-ban van. A `HttpContext.User` ebben a pillanatban még a látogató.
+
+**Ellenőrizd:**
+
+| Mit csinálsz? | Mi az elvárt eredmény? |
+|---|---|
+| Látogatóként két termék, *Megrendelem* | belépés, majd a megrendelés oldala, mindkét termékkel |
+| Belépés egy másik böngészőben | ugyanaz a kosár |
+| Kilépés | a kosár üres: a közös gépen a következő ember ne lássa |
+| Újra belépés | minden megvan |
+
+> **Figyeld meg: a csendben eltűnő beállítás.** Az első változatban `ConfigureApplicationCookie` állt a `PostConfigure` helyén. Lefordult, elindult, és semmit nem csinált. Az `AddShop` ugyanis az `AddIdentity` **előtt** futott, az pedig a süti beállításai közt egy új `Events` objektumot tesz a régi helyére. A `PostConfigure` minden `Configure` után fut, ezért nem számít a sorrend. Az ilyen hibát ránézésre nem találod meg, a teszt viszont azonnal: „belépés után a kosár üres”.
+
+> **Jó tudni: a hiba ne akassza meg a belépést.** A kosár fontos, de nem annyira, hogy miatta ne lehessen belépni. Ezért van az egész `try`-ban. Egy átírt sütivel ellenkező esetben valaki **kizárná saját magát**: minden belépése hibára futna, amíg a süti él.
+
+---
+
+## 25.5 A rendelés
+
+**Cél:** a kosárból rendelés legyen. Tizenkét vevő se tudjon öt darabnál többet venni, a kétszer elküldött űrlapból egy rendelés készüljön, és senki ne fizessen többet, mint amennyit a gomb megnyomásakor látott.
+
+**A szabályok:**
+
+| Helyzet | Mi történjen? |
+|---|---|
+| nincs elég készlet valamelyikből | semmi ne változzon, a többi termék készlete sem |
+| közben változott az ár vagy a kosár | mutasd meg újra, és döntsön |
+| kétszer elküldött űrlap | egy rendelés |
+| később átírt termékár vagy -név | a régi rendelés nem változik |
+
+**Működés:**
+
+1. A `Order` fejléc és az `OrderItem` tétel. A tételben másolat van a névből és az árból:
+
+   ```csharp
+   // Másolat: a rendelés akkor se változzon, ha a termék igen.
+   [MaxLength(100)]
+   public string ProductName { get; set; } = "";
+   public int UnitPrice { get; set; }
+   ```
+
+   Ez nem hibás ismétlés, mert a kettő **mást jelent**: a termék ára az, amennyiért ma adjuk, a tételé az, amennyiért akkor eladtuk. `Add-Migration AddShop`, `Update-Database`.
+
+2. Az `OrdersController` osztálya `[Authorize]`. A *Megrendelem* gomb a `/orders/create` címre visz, a látogató onnan a belépéshez kerül, és a `returnUrl` hozza vissza (9.2). Mire visszaér, a kosara már az adatbázisban van.
+3. Az űrlap rejtett mezőben visszaküldi, **mennyit látott** a vevő (`ExpectedTotal`). Nem ebből számolunk, csak összehasonlítjuk azzal, amit mi számoltunk.
+4. A lényeg az `OrderService`-ben van, egyetlen tranzakcióban. Az első lépés a kosár törlése:
+
+   ```csharp
+   // A kosár törlése az első lépés: a kétszer elküldött űrlap itt akad el.
+   int removed = await context.CartItems
+       .Where(i => i.UserId == userId)
+       .ExecuteDeleteAsync();
+   if (cart.Count == 0 || removed != cart.Count)
+   {
+       throw new OrderRejectedException(
+           "A kosarad üres. Ha az előbb már elküldted, nézd meg a rendeléseidet.");
+   }
+   ```
+
+   A második kérés itt megvárja, amíg az első tranzakciója véget ér, aztán nulla sort töröl.
+5. Utána termékenként egy utasítás, amely ellenőriz is és levon is:
+
+   ```csharp
+   foreach (CartItem item in cart)
+   {
+       // Egyetlen utasítás ellenőriz és von le, nem fér közé másik vevő.
+       int changed = await context.Products
+           .Where(p => p.Id == item.ProductId && p.Stock >= item.Quantity)
+           .ExecuteUpdateAsync(set => set.SetProperty(
+               p => p.Stock, p => p.Stock - item.Quantity));
+       if (changed == 0)
+       {
+           throw new OrderRejectedException(
+               $"Ennyi már nincs belőle: {item.Product.Name}.");
+       }
+   }
+   ```
+
+6. Végül a rendelés a tételekkel és a visszaigazoló levél (`outbox.Add`), majd a mentés. A controller az `OrderRejectedException` szövegét az űrlap fölé írja, és a friss végösszeggel újra megmutatja.
+
+**Képernyőkép:**
+
+<!-- kép: web_checkout -->
+![A megrendelés oldala: tételek, végösszeg, név és cím](img/web_checkout.png)
+
+**Ellenőrizd:**
+
+| Mit csinálsz? | Mi az elvárt eredmény? |
+|---|---|
+| Rendelés, aztán a munkatárs átírja a termék árát | a rendelés oldalán a régi ár áll |
+| A megrendelés oldalán állsz, másik lapon kiveszel egy terméket, elküldöd | „Közben változott a kosár”, az új végösszeggel |
+| Elküldés után *Vissza*, és még egyszer elküldöd | „A kosarad üres…” |
+| Másik felhasználó beírja a `/orders/details/1` címet | 404 |
+
+> **Figyeld meg: miért kivétel, és miért nem `return`?** A 10. fejezetben a `BookAsync` elutasításkor visszatért egy értékkel. Ott addig semmit nem írtunk. Itt a harmadik terméknél derül ki, hogy nincs elég, és az első kettő készletét **már csökkentettük**. Az `InTransactionAsync` a rendes visszatérést sikernek veszi, és véglegesíti a félig kész munkát. A kivételnél a tranzakció véglegesítés nélkül zárul, és minden visszaáll, a kosár is. Próbáld ki: cseréld a `throw`-t `return -1;`-re, és a `Place_OneProductMissing_ChangesNothing` teszt piros lesz.
+
+> **Figyeld meg: a zárolás sorrendje.** A kosár `OrderBy(i => i.ProductId)` szerint jön. Ha az egyik vevő előbb az agyagot, aztán a fonalat csökkenti, a másik pedig fordítva, mindketten a másikra várnak: ez a **holtpont** (*deadlock*). Az SQL Server néhány másodperc után az egyiket kilövi. Ha mindenki ugyanabban a sorrendben zárol, ilyen nem lehet. Véletlen sorrenddel a tizenkét vevős teszt tizenöt másodpercig állt, aztán elbukott. A rendezéssel egy másodperc alatt kész.
+
+> **Jó tudni: amit a jog kér.** A távollevők közti szerződésekről szóló [45/2014. (II. 26.) Korm. rendelet](https://njt.jog.gov.hu/jogszabaly/2014-45-20-22) szerint a gombon egyértelműen szerepelnie kell, hogy fizetéssel jár (15. §). Enélkül a szerződés semmis. A sima „Küldés” tehát nem jó. A fogyasztó tizennégy napon belül indoklás nélkül elállhat (20. §), és 2026 nyara óta ehhez az oldalon is kell egy „elállás a szerződéstől” funkció (22. §). Vizsgaremekben nem várják el, de ha megemlíted, látszik, hogy utánanéztél.
+
+---
+
+## 25.6 Tesztek
+
+Az új tesztek két fájlba kerülnek.
+
+| Fájl | Mit bizonyít? |
+|---|---|
+| `OrderServiceTests` | másolt ár; hiányzó terméknél minden marad; átírt ár; tizenkét vevő öt darabra; kétszer elküldött űrlap |
+| `CartTests` | látogató kosara; belépés után megmarad; nagyobb darabszám; elrontott sütik; idegen rendelés 404 |
+
+Az elrontott süti tesztje a belépést is kipróbálja:
+
+```csharp
+[Theory]
+[InlineData("ez nem json")]
+[InlineData("{\"999999\":1}")]
+[InlineData("{\"1\":-5,\"2\":100000}")]
+public async Task TamperedCookie_IsIgnored(string cookie)
+```
+
+A kosárba tevéshez a teszt a regisztráció oldaláról veszi az antiforgery tokent. A token bármelyik oldalról jó, ugyanazt a sütit ellenőrzi.
+
+## Mi a hiba?
+
+**A)** A vevő egy forintért vett szövőkeretet. Hogyan?
+
+```csharp
+public record CartEntry(int ProductId, int Quantity, int Price);
+```
+
+```csharp
+order.Items.Add(new OrderItem { ProductId = entry.ProductId, UnitPrice = entry.Price });
+```
+
+**B)** Egyes napokon mínusz kettő a készlet. Miért?
+
+```csharp
+if (product.Stock >= item.Quantity)
+{
+    product.Stock -= item.Quantity;
+    await context.SaveChangesAsync();
+}
+```
+
+**C)** Belépés után mindenkinek ugyanannyi van a kosár jelvényén. Mi történt?
+
+```cshtml
+<cache expires-after="TimeSpan.FromMinutes(1)">
+    <vc:category-menu></vc:category-menu>
+    <vc:cart-badge></vc:cart-badge>
+</cache>
+```
+
+**D)** A tavalyi bevétel minden áremelésnél nő. Hol a hiba?
+
+```csharp
+int income = await context.OrderItems.SumAsync(i => i.Quantity * i.Product.Price);
+```
+
+**E)** Egy vevőnél két azonos rendelés van, fél másodperc különbséggel. Mit nem véd ki a kikapcsolt gomb?
+
+```html
+<button type="submit" onclick="this.disabled = true; this.form.submit();">Megrendelem</button>
+```
+
+## Gyakorló feladatok
+
+1. **Termékoldal.** Készíts `/shop/details/3` oldalt, ahol a darabszám is megadható. Kép is lehet mellette (18. fejezet).
+2. **Oldalfrissítés nélkül.** A *Kosárba* gomb `fetch`-csel működjön, és csak a jelvény frissüljön (14. fejezet).
+3. **Tele a kosár.** Ötven különböző termék fölött a sütibe már nem kerül be az új, de az üzenet azt mondja, bekerült. Javítsd ki.
+4. **Szólj, ha újra van.** Az elfogyott terméknél a vevő kérhessen értesítést. Amikor a munkatárs feltölti a készletet, menjen ki a levél, mindenkinek egyszer (20. fejezet).
+5. **Összevonás kérdéssel.** Ha a két kosár eltér, kérdezd meg a vevőt, melyiket kéri. Hol tárolod addig a látogatóét?
+6. **Szállítási díj.** 15 000 forint alatt 1490 forint. Hol számolod ki, hogy a kosár, a megrendelés és a rendelés is ugyanazt mutassa?
+
+> **Interjún és vizsgán.** A webáruháznál két kérdés szinte biztos: „mi van, ha ketten egyszerre veszik meg az utolsót?” és „hol tárolod a kosarat?”. Az elsőre mutasd meg az egy utasításos levonást és a tizenkét vevős tesztet. A másodiknál ne csak a választást mondd el, hanem az okát is: mit nyertél vele, és mit adtál fel érte.
+
+---
+
+# 26 – Fizetés: próbaszolgáltató, PayPal, Google Pay
+
+| | |
+|---|---|
+| **Témakör** | a fizetés menete átirányítással; „kérdezz vissza”; egyszerre egy nyitott fizetés; idempotens könyvelés; lemondás és készlet; `form-action`; PayPal és Google Pay a valóságban |
+| **Előfeltétel** | 25. fejezet |
+| **Emlékeztető** | `HttpClient` és időtúllépés: 21.1; webhook: 21.5; háttérmunkás: 20.3; `Content-Security-Policy`: 19.5 |
+| **Becsült idő** | 1 hét (kb. 5 óra) |
+
+A rendelésünk megvan, csak épp senki nem fizetett érte. Valódi fizetéshez szerződés, cég és bankszámla kell, a **menete** viszont ezek nélkül is felépíthető. Írunk egy saját próbaszolgáltatót: külön program, külön porton, saját fizetőoldallal. A bolt pontosan úgy beszél vele, ahogy a PayPallal vagy a Barionnal beszélne, a végén a csere egyetlen osztály.
+
+**Olvasnivaló a fejezethez:** [Responsive web payment](https://docs.barion.com/Responsive_web_payment) (Barion, angolul). Egy magyar szolgáltató teljes leírása, ábrával.
+
+> **Ha csak az I. részt végezted el**
+>
+> A `BackgroundService` a 20.3-ban, a `HttpClient` bejegyzése a 21.1-ben van, mindkettő magában is érthető. Ha a 19.5 fejlécei nincsenek meg nálad, a 26.3 utolsó lépése kimarad.
+
+> **Elmélet: ki mit lát egy fizetésből?**
+>
+> | Lépés | Ki kinek? | Mi történik? |
+> |---|---|---|
+> | 1. | bolt szervere → szolgáltató szervere | „kérek egy fizetést 6490 forintról”; a válasz egy azonosító és egy cím |
+> | 2. | bolt → böngésző | átirányítás a kapott címre |
+> | 3. | böngésző ↔ szolgáltató | a vevő **ott** adja meg a kártyáját |
+> | 4. | szolgáltató szervere → bolt szervere | „történt valami ezzel az azonosítóval” |
+> | 5. | bolt szervere → szolgáltató szervere | „mi lett vele?”; csak ennek a válasznak hiszünk |
+> | 6. | szolgáltató → böngésző → bolt | a vevő visszatér, vagy nem |
+>
+> A 4. és a 6. lépés sorrendje nem biztos, bármelyik elmaradhat, és mindkettő ismétlődhet. A jó kód mindegyiknél ugyanazt teszi: **megkérdezi** a szolgáltatót, és egyszer könyvel.
+
+> **Elmélet: miért nem kérjük be mi a kártyaszámot?**
+>
+> Mert akkor a kártyatársaságok biztonsági szabványa (*PCI DSS*) ránk is teljes egészében vonatkozik. Átirányításnál a legrövidebb önellenőrző kérdőív elég, saját kártyaűrlapnál a leghosszabb ([összehasonlítás](https://stripe.com/resources/more/which-pci-saq-does-your-business-need)). Vizsgaremekbe se tegyél kártyaszám-mezőt, próbából sem. Valaki beírja az igazit, és onnantól az a te adatbázisodban van.
+
+---
+
+## 26.1 A próbaszolgáltató
+
+**Cél:** egy külön program, amely fizetőoldalt mutat, és ugyanúgy viselkedik, mint egy igazi, csak pénz nem mozog.
+
+**Működés:**
+
+1. A kész fájl a [data/test-pay.cs](data/test-pay.cs), tedd a megoldás gyökerében egy `tools` mappába. A 21.5-ben már futtattunk projekt nélküli `.cs` fájlt, ez most egy egész webszerver:
+
+   ```csharp
+   #:sdk Microsoft.NET.Sdk.Web
+   #:property PublishAot=false
+   ```
+
+2. Két végpont a boltnak, API-kulccsal: `POST /api/payments` indít, `GET /api/payments/{id}` megmondja az állapotot. Az indításnál van egy fontos sor:
+
+   ```csharp
+   // Ugyanaz a kulcs: ugyanaz a fizetés, nem egy második.
+   TestPayment payment = payments.GetOrAdd(
+       request.Key.ToString("N"), _ => new TestPayment(request));
+   ```
+
+3. Egy oldal a vevőnek, négy gombbal. Mindegyik egy-egy helyzet, amelyet a boltnak ki kell bírnia:
+
+   | Gomb | Mit utánoz? |
+   |---|---|
+   | *Fizetek* | sima eset: értesítés, aztán visszairányítás |
+   | *Fizetek, és bezárom az ablakot* | a vevő soha nem tér vissza |
+   | *Nincs fedezet* | elutasított kártya |
+   | *Vissza a boltba fizetés nélkül* | meggondolta magát, de a fizetés még nyitva van |
+
+4. Az értesítésben csak az azonosító van, az eredmény nincs:
+
+   ```csharp
+   using FormUrlEncodedContent form = new([new("paymentId", id)]);
+   using HttpResponseMessage response = await http.PostAsync(callbackUrl, form);
+   ```
+
+5. Indítás egy második terminálban, a megoldás gyökeréből:
+
+   ```text
+   dotnet run tools/test-pay.cs
+   ```
+
+**Képernyőkép:**
+
+<!-- kép: web_test_pay -->
+![A próbaszolgáltató fizetőoldala az összeggel és a négy gombbal](img/web_test_pay.png)
+
+> **Jó tudni:** ez a program nem a bolt része, közzétenni nem kell. A memóriában tartja a fizetéseket. Ha újraindítod, a nyitott fizetéseidet nem ismeri többé, és a bolt azt látja, hogy a szolgáltató hibát ad. Ez is egy kipróbálható helyzet.
+
+---
+
+## 26.2 A fizetés mint adat
+
+**Cél:** egy rendeléshez több próbálkozás is tartozhasson, de egyszerre csak egy legyen nyitva.
+
+**Működés:**
+
+1. Új tábla: `Payment`. Egy sor egy próbálkozás, nem egy rendelés.
+
+   ```csharp
+   // Újrahívásnál ebből tudja a szolgáltató, hogy ez ugyanaz a fizetés.
+   public Guid Key { get; set; } = Guid.NewGuid();
+   ```
+
+   Mellette az összeg, az állapot (`Pending`, `Succeeded`, `Failed`), a szolgáltató azonosítója (`ProviderId`) és a fizetőoldal címe (`PageUrl`).
+2. Az „egyszerre egy nyitott” szabályt az adatbázis őrzi, szűrt egyedi indexszel:
+
+   ```csharp
+   // Egy rendelésnek egyszerre legfeljebb egy nyitott fizetése lehet.
+   modelBuilder.Entity<Payment>()
+       .HasIndex(p => p.OrderId)
+       .IsUnique()
+       .HasFilter("[State] = 0");
+   ```
+
+   Sikertelen sor akárhány lehet, nyitott csak egy. MySQL-ben nincs szűrt index: ott egy `OpenOrderId` oszlop kell, amely lezáráskor `NULL` lesz.
+3. A rendelés két új oszlopa a `PaidAt` és a `CancelledAt`. Az állapot ezekből következik, külön nem tároljuk:
+
+   ```csharp
+   public string Status => PaidAt is not null ? "Fizetve"
+       : CancelledAt is not null ? "Lemondva"
+       : "Fizetésre vár";
+   ```
+
+4. `Add-Migration AddPayments`, `Update-Database`.
+5. Amit egy szolgáltatónak tudnia kell, az két metódus (`Payments/IPaymentProvider.cs`):
+
+   ```csharp
+   Task<StartedPayment> StartAsync(PaymentRequest request);
+   ```
+
+   ```csharp
+   Task<PaymentResult> GetResultAsync(string providerId);
+   ```
+
+   A `TestPayProvider` mindkettőt egy-egy `HttpClient`-hívással oldja meg.
+6. Az API-kulcs a *User Secrets*-be kerül: `"Payments": { "ApiKey": "proba-kulcs" }`.
+
+---
+
+## 26.3 Indítás
+
+**Cél:** a rendelés oldalán a *Fizetés* gomb a fizetőoldalra visz. Dupla kattintásból ne legyen két fizetés, és ha a szolgáltató nem elérhető, a rendelés akkor se vesszen el.
+
+**Működés:**
+
+1. A `PaymentService.StartAsync` először megnézi, van-e már nyitott fizetés. Ha van, **rákérdez**: lehet, hogy a vevő már fizetett, csak mi nem tudunk róla.
+2. Ha nincs, a sorrend a lényeg:
+
+   | Sorrend | Mi történik, ha félúton elakad? |
+   |---|---|
+   | előbb a szolgáltató, aztán a mentés | van egy élő fizetőoldal, amelyről a boltnak fogalma sincs |
+   | előbb a saját sor, aztán a szolgáltató | a sor megvan, a következő kattintás ugyanazzal a kulccsal folytatja |
+
+   ```csharp
+   StartedPayment started = await provider.StartAsync(new PaymentRequest(
+       payment.Key, orderId, payment.Amount,
+       new Uri($"{site.Value.BaseUrl}/payments/return/{payment.Id}"),
+       new Uri($"{site.Value.BaseUrl}/payments/callback")));
+   ```
+
+   Az összeg a mi adatbázisunkból jön, nem az űrlapról.
+3. Dupla kattintásnál a második beszúrás az egyedi indexbe ütközik, és az elsőt folytatja:
+
+   ```csharp
+   catch (DbUpdateException)
+   {
+       // Dupla kattintás: a másik kérés közben már megnyitotta.
+       context.ChangeTracker.Clear();
+       return await FindOpenAsync(orderId);
+   }
+   ```
+
+4. A `PaymentsController.Start` a kapott címre irányít (`Redirect(pageUrl)`). Ha a szolgáltató nem válaszol, a rendelés oldalára visz, érthető üzenettel.
+5. Próbáld ki, és a gomb **nem csinál semmit**. A böngésző konzolján ez áll: *Sending form data to … violates the following Content Security Policy directive: "form-action …"*. A 19.5 szabálya az űrlap válaszában kapott **átirányításra** is vonatkozik. A fizetőoldalt fel kell venni:
+
+   ```csharp
+   // Az űrlap válaszának átirányítására is vonatkozik.
+   "form-action 'self' https://accounts.google.com "
+       + paymentPage.GetLeftPart(UriPartial.Authority)
+   ```
+
+   A cím a beállításokból jön (`Payments:PageOrigin`), mert élesben más, mint a próbánál.
+
+**Képernyőkép:**
+
+<!-- kép: web_order_pay -->
+![A rendelés oldala: Fizetésre vár, Fizetés és Lemondom gomb](img/web_order_pay.png)
+
+> **Jó tudni: a visszatérő vevő be van-e lépve?** A szolgáltató egy sima átirányítással (`GET`) küldi vissza, ezzel a `SameSite=Lax` süti is jön, tehát igen. Van olyan szolgáltató, amely űrlappal, `POST`-tal küldi vissza. Azzal a süti **nem** jön, és a vevő a belépőoldalon találja magát, közvetlenül fizetés után. Ilyenkor a visszatérő oldal legyen névtelen, és irányítson tovább egy saját `GET` oldalra.
+
+---
+
+## 26.4 Könyvelés: kérdezz vissza
+
+**Cél:** bárhonnan jön a hír, a rendelés pontosan egyszer legyen kifizetve, és csak akkor, ha a pénz tényleg megjött.
+
+**Működés:**
+
+1. Egyetlen metódus könyvel, a `CheckAsync`. Ezt hívja az értesítés, a visszatérő vevő, a *Fizetés* gomb, a lemondás és a háttérmunkás is.
+
+   ```csharp
+   PaymentResult result = await provider.GetResultAsync(providerId);
+   if (result.State != PaymentState.Pending)
+   {
+       await context.InTransactionAsync(() => TryBookAsync(payment, result));
+   }
+   ```
+
+2. A könyvelés első utasítása dönti el, ki a gyorsabb:
+
+   ```csharp
+   int changed = await context.Payments
+       .Where(p => p.Id == payment.Id && p.State == PaymentState.Pending)
+       .ExecuteUpdateAsync(set => set.SetProperty(p => p.State, result.State));
+   ```
+
+   Aki nulla sort kap, annak nincs dolga: egy másik kérés megelőzte.
+3. Aztán a rendelés, de csak ha az összeg egyezik, és közben nem mondták le:
+
+   ```csharp
+   int paid = result.Amount != payment.Amount ? 0 : await context.Orders
+       .Where(o => o.Id == payment.OrderId
+           && o.PaidAt == null && o.CancelledAt == null)
+       .ExecuteUpdateAsync(set => set.SetProperty(o => o.PaidAt, DateTime.Now));
+   ```
+
+   Ha ez nulla sor, a pénz megjött, de nincs mire könyvelni. Ez `LogError`, mert embernek kell megnéznie. Siker esetén levél megy, ugyanabban a tranzakcióban (`outbox.Add`).
+4. Az értesítés fogadása három sor:
+
+   ```csharp
+   [HttpPost]
+   [AllowAnonymous]
+   [IgnoreAntiforgeryToken]
+   public async Task<IActionResult> Callback(string paymentId)
+   {
+       await paymentService.CheckAsync(paymentId);
+       return Ok();
+   }
+   ```
+
+   Nincs körülötte `try`–`catch`. Ha a visszakérdezés nem sikerül, 500-at válaszolunk, és a szolgáltató később újra szól.
+5. A visszatérő oldal ugyanezt hívja, aztán a rendelés oldalára irányít. A címében a **mi** fizetésünk azonosítója van, és csak a saját fizetésének nézheti meg az eredményét.
+
+**Ellenőrizd:**
+
+| Mit csinálsz? | Mi az elvárt eredmény? |
+|---|---|
+| *Fizetés*, majd *Fizetek* | „Köszönjük, a fizetés megérkezett!”, állapot: Fizetve |
+| *Fizetek, és bezárom az ablakot*, aztán a rendelés oldala | Fizetve, pedig nem tértél vissza |
+| *Nincs fedezet*, aztán újra *Fizetés* | új fizetőoldal, új azonosítóval |
+| *Vissza a boltba fizetés nélkül*, aztán újra *Fizetés* | ugyanaz a fizetőoldal |
+| Beírod: `/payments/return/1`, más vevőként | 404 |
+| A próbaszolgáltató nem fut, *Fizetés* | „A fizetés most nem indítható. A rendelésed megvan…” |
+
+> **Elmélet: aláírás vagy visszakérdezés?**
+>
+> A 21.5 webhookja aláírt üzenet volt, benne az eredménnyel. Itt az üzenet üres, csak annyit mond: „nézz rá”.
+>
+> | | Aláírt webhook (21.5) | Visszakérdezés (itt) |
+> |---|---|---|
+> | Kinek hiszünk? | aki a titkot ismeri | akinek a címét mi hívtuk |
+> | Mi kell hozzá? | aláírás, időbélyeg, nyers törzs | egy plusz kérés |
+> | Hamis üzenet | elutasítjuk | ártalmatlan: megkérdezzük, és kiderül |
+> | Ki használja? | Stripe, SimplePay | [Barion](https://docs.barion.com/Callback_mechanism) |
+>
+> A visszakérdezést akkor is megírod, ha a szolgáltatód aláír. A visszatérő vevőnél és a háttérmunkásnál nincs aláírt üzenet, amelyre várhatnál.
+
+> **Figyeld meg: a rossz eredmény is eredmény, a hiba nem az.** A `Failed` azt jelenti, hogy a szolgáltató **megmondta**: nem sikerült. Az időtúllépés azt, hogy **nem tudjuk**. Ha a kettőt összemosod, és hálózati hibánál `Failed`-et írsz be, a vevő újra fizet, pedig az első is sikerült. Ezért marad ilyenkor a sor `Pending`.
+
+---
+
+## 26.5 Lemondás, és aki soha nem fizet
+
+**Cél:** a rendelés levette a készletet. Aki nem fizet, annak a darabjai egy idő után kerüljenek vissza a polcra.
+
+**Működés:**
+
+1. Az `OrderService.CancelAsync` egyetlen tranzakció. Először a rendelés, feltétellel, aztán a készlet:
+
+   ```csharp
+   int changed = await context.Orders
+       .Where(o => o.Id == id && o.PaidAt == null && o.CancelledAt == null)
+       .ExecuteUpdateAsync(set => set.SetProperty(o => o.CancelledAt, DateTime.Now));
+   if (changed == 0)
+   {
+       return false;
+   }
+   ```
+
+   A második kattintás itt megáll, a készlet csak egyszer nő.
+2. A `PaymentService.CancelOrderAsync` előtte rákérdez a nyitott fizetésre. Ha épp most jött meg a pénz, a rendelés kifizetett lesz, és a lemondás elutasítva.
+3. Az `UnpaidOrderWorker` a 20.3 mintájára percenként lefut, és a fél óránál régebbi, kifizetetlen rendeléseket lemondja. A türelmi idő legyen **hosszabb**, mint ameddig a szolgáltató fizetőoldala él.
+4. Ha a szolgáltató nem elérhető, a munkás nem mond le semmit:
+
+   ```csharp
+   catch (Exception exception) when (IsOffline(exception))
+   {
+       // Ha a szolgáltató nem elérhető, nem tudjuk, fizetett-e. Várunk.
+       logger.LogWarning(exception, "Nem ellenőrizhető rendelés: {Id}", id);
+   }
+   ```
+
+> **Figyeld meg: a nyitva felejtett fizetőoldal.** Lemondod a rendelést, de egy másik lapon még ott a fizetőoldal, és rákattintasz: *Fizetek*. A pénz elmegy, a rendelés lemondva. Próbáld ki: a bolt ezt írja, „A pénz megérkezett, de a rendelésre nem könyvelhető”, a naplóban pedig ott a hiba. Rendes szolgáltatónál a lemondás a fizetést is lezárja, és van visszatérítés (*refund*) is. Ezt is meg kell írni, mielőtt valódi pénz jön (3. feladat).
+
+---
+
+## 26.6 PayPal: ugyanez, igazi szolgáltatóval
+
+**Cél:** lásd, mennyit kell átírni, ha valódi szolgáltató jön.
+
+A PayPalnak van **sandbox** nevű próbavilága: külön cím, külön fiókok, játékpénz. A [fejlesztői oldalon](https://developer.paypal.com/platforms/create-account/) egy sima fiókkal is elérhető, és kapsz hozzá egy eladó és egy vevő próbafiókot.
+
+| Lépés | Nálunk | A PayPalnál |
+|---|---|---|
+| belépés | API-kulcs fejlécben | `POST /v1/oauth2/token`, azonosító és titok, a válasz egy néhány óráig érvényes token |
+| indítás | `POST /api/payments` | `POST /v2/checkout/orders`, `intent: "CAPTURE"` |
+| ismétlés elleni kulcs | `key` a törzsben | `PayPal-Request-Id` fejléc |
+| hová küldjük a vevőt? | `pageUrl` | a `links` közt a `payer-action` nevű |
+| mi lett vele? | `GET /api/payments/{id}` | `GET /v2/checkout/orders/{id}` |
+| terhelés | nincs külön | `POST /v2/checkout/orders/{id}/capture` |
+
+Az utolsó sor az igazi különbség. A PayPalnál a vevő **jóváhagy**, a pénz pedig csak akkor mozdul, amikor a bolt kéri. A `PayPalProvider` ezt az állapotkérdezésbe teszi:
+
+```csharp
+if (GetStatus(order) != "APPROVED")
+{
+    return ToResult(order);
+}
+// A vevő jóváhagyta, de a pénz csak ettől a hívástól mozdul.
+using JsonDocument captured = await SendAsync(
+    HttpMethod.Post, $"{url}/capture", $"capture-{providerId}", new { });
+return ToResult(captured);
+```
+
+A `PaymentService`, a controller és a háttérmunkás egyetlen sora sem változik. A cserét a `Payments/PaymentSetup.cs`-ben egy típusnév végzi, a beállításokban pedig az új címek és a kulcs, `azonosító:titok` alakban.
+
+| Beállítás | Sandbox értéke |
+|---|---|
+| `Payments:ApiUrl` | `https://api-m.sandbox.paypal.com/` |
+| `Payments:PageOrigin` | `https://www.sandbox.paypal.com` |
+
+A forint a PayPalnál [tizedesjegy nélküli](https://developer.paypal.com/reference/currency-codes.md), ezért megy el `"6490"`, és nem `"6490.00"`. A dollárnál és az eurónál két tizedes kell.
+
+> **Ezt még próbáld ki a sandboxban.** Az osztály a PayPal [leírása](https://developer.paypal.com/api/rest/integration/orders-api/api-use-cases/standard/) alapján készült, és a tesztek kitalált válaszokkal ellenőrzik. Valódi sandbox-fiókkal ez a kód nem futott. A hibás ágakat (elutasított kártya, lejárt jóváhagyás) ott nézd végig, mielőtt rábízol valamit.
+
+> **Jó tudni: hazai szolgáltatók.** Itthon a SimplePay és a Barion a legelterjedtebb. Mindkettőnek van próbakörnyezete, és mindkettő átirányít, tehát a fenti hat lépés rájuk is illik. A Barion értesítésére [tizenöt másodpercen belül](https://docs.barion.com/Callback_mechanism) kell válaszolni, különben néhányszor újra megpróbálja.
+
+---
+
+## 26.7 Google Pay: tárca, nem szolgáltató
+
+A Google Pay félrevezető név: **nem** ő szedi be a pénzt. A telefonban tárolt kártyát adja át, titkosítva, egy fizetési szolgáltatónak. A „PayPal vagy Google Pay” ezért nem választás: a Google Pay gomb mögött mindig áll valaki (SimplePay, Barion, Stripe).
+
+| Lépés | Mi történik? |
+|---|---|
+| 1. | az oldal betölti a Google szkriptjét, és megkérdezi: tud-e ez a böngésző fizetni? |
+| 2. | a vevő a gombra kattint, és kiválasztja a kártyáját |
+| 3. | az oldal kap egy **titkosított** csomagot; mi nem tudjuk elolvasni |
+| 4. | a csomagot a szerverünk továbbadja a szolgáltatónak, az összeggel együtt |
+| 5. | a szolgáltató terhel, és onnantól minden ugyanaz, mint a 26.4-ben |
+
+A böngészős rész a Google [oktatóanyaga](https://codelabs.developers.google.com/codelabs/gpay-web-101) szerint, próbakörnyezetben:
+
+```text
+const client = new google.payments.api.PaymentsClient({ environment: 'TEST' });
+
+tokenizationSpecification: {
+    type: 'PAYMENT_GATEWAY',
+    parameters: {
+        gateway: 'example',
+        gatewayMerchantId: 'exampleGatewayMerchantId'
+    }
+}
+
+const data = await client.loadPaymentData(request);
+const token = data.paymentMethodData.tokenizationData.token;
+```
+
+A `TEST` környezet regisztráció nélkül is ad csomagot, de azt senki nem tudja beváltani. A gomb tehát megmutatható, a fizetés vége nem. Élesben a `gateway` a szolgáltatód neve, és a Google-nél is regisztrálni kell a boltot. Ha a szolgáltatód fizetőoldalára irányítasz át, a Google Pay gomb többnyire **ott** jelenik meg, és neked nincs vele dolgod. Kis boltnak ez a jó út.
+
+---
+
+## 26.8 Tesztek
+
+| Fájl | Mit bizonyít? |
+|---|---|
+| `PaymentServiceTests` | négy egyidejű értesítés, egy könyvelés; rossz összeg; négy kattintás, egy fizetés; sikertelen után új; elfelejtett rendelés készlete; elérhetetlen szolgáltató |
+| `PaymentPageTests` | értesítés süti nélkül; a „sikerült” állítás nem elég; a `form-action` engedi az átirányítást |
+| `PayPalProviderTests` | egész forint, kulcs a fejlécben, terhelés csak jóváhagyás után |
+
+A tesztekben a szolgáltató helyén a `FakePaymentProvider` áll, és a teszt dönti el, mi lesz a fizetéssel:
+
+```csharp
+provider.Finish(providerId, PaymentState.Succeeded, amount: 1);
+```
+
+Az igazi próbaszolgáltatóval böngészőből kattintottuk végig ugyanezt. A kettő mást talál meg: a CSP hibáját például egyetlen szervertesztünk sem jelezte, amíg külön nem írtunk rá egyet.
+
+## Mi a hiba?
+
+**A)** Ezzel a boltból bárki ingyen vásárolhat. Hogyan?
+
+```csharp
+public async Task<IActionResult> Success(int orderId)
+{
+    await orderService.MarkPaidAsync(orderId);
+    return View();
+}
+```
+
+**B)** Időnként egy vevőtől kétszer vonják le a pénzt. Mikor?
+
+```csharp
+catch (TaskCanceledException)
+{
+    payment.State = PaymentState.Failed;
+    await context.SaveChangesAsync();
+}
+```
+
+**C)** A szolgáltató naponta ötvenszer küldi ugyanazt az értesítést. Miért?
+
+```csharp
+[HttpPost]
+public async Task<IActionResult> Callback(string paymentId)
+```
+
+**D)** A vevő 6490 forint helyett 1 forintot fizetett. Hol írta át?
+
+```cshtml
+<input type="hidden" name="amount" value="@Model.Total">
+```
+
+**E)** Két vevő fizetett, de csak egynek van készlet. A rendelés csak fizetés után vonja le. Mi a baj a sorrenddel, és mi a másik sorrend hátránya?
+
+## Gyakorló feladatok
+
+1. **Fizetések listája.** A munkatárs lássa az összes fizetést, a nem könyvelteket felül, pirossal.
+2. **Lejárat.** A próbaszolgáltató fizetőoldala húsz perc után járjon le (`Failed`). Mi történik a boltban, ha a vevő ezután kattint?
+3. **Visszatérítés.** Vegyél fel egy `RefundAsync` metódust az interfészbe és egy végpontot a próbaszolgáltatóba. A lemondott, de kifizetett rendelés pénze menjen vissza. Mi legyen, ha a visszatérítés nem sikerül?
+4. **Utánvét.** A vevő választhassa a fizetést átvételkor. Mi lesz ilyenkor az állapot, és mit csinál a háttérmunkás?
+5. **A jelentkezés díja is.** A 21.5 foglalkozásait is lehessen így fizetni. Mi legyen közös, és mi külön?
+6. **PayPal sandbox.** Regisztrálj, állítsd át a beállításokat, és vidd végig egy fizetést. Mit kellett javítanod az osztályon?
+
+> **Interjún és vizsgán.** Ha megkérdezik, miért nincs valódi fizetés a munkádban, ne mentegetőzz. Mondd el a hat lépést, mutasd meg a bezárt ablakot és a dupla kattintást, és tedd hozzá: a valódi szolgáltató egyetlen osztály, szerződés kell hozzá. A legjobb kérdés, amit kaphatsz: „honnan tudja a bolt, hogy fizettek?”. A jó válasz nem az, hogy „visszairányít”, hanem az, hogy „megkérdezem”.
+
+---
+
+# 27 – PDF és térkép: visszaigazolás, átvevőpont
+
+| | |
+|---|---|
+| **Témakör** | PDF készítése kódból (QuestPDF); letöltés, fájlnév, jogosultság; mi a különbség a visszaigazolás és a számla közt; Google Térkép beágyazása; Leaflet és OpenStreetMap; `img-src`, `frame-src` |
+| **Előfeltétel** | 25. fejezet; a térképhez a 14. |
+| **Emlékeztető** | fájl letöltése (`File`): 18. fejezet; `find` és a modulok: 14.; típusleírás idegen könyvtárhoz: 22.2; `IValidatableObject`: 5.3; CSP: 19.5 |
+| **Becsült idő** | 3–4 nap (kb. 4 óra) |
+
+Két olyan dolog jön, amely sok vizsgaremekben ott van, és jól mutat, ha rendesen kész: egy letölthető dokumentum és egy térkép. Mindkettőhöz idegen könyvtár kell. A fejezet közben ezért azt is figyeld, **mit vállalsz** azzal, hogy behozod: licencet, kulcsot, idegen kiszolgálót, a látogatók adatait.
+
+**Olvasnivaló a fejezethez:** [QuestPDF: Getting started](https://www.questpdf.com/getting-started.html) és [Leaflet Quick Start Guide](https://leafletjs.com/examples/quick-start/) (mindkettő angolul).
+
+> **Elmélet: háromféleképpen lesz PDF egy adatból**
+>
+> | Módszer | Előnye | Hátránya |
+> |---|---|---|
+> | HTML-ből, böngészővel (Playwright, 15. fejezet) | a meglévő Razor-nézet és css jó hozzá | egy egész böngésző fut a szerveren, több száz MB |
+> | kódból felépítve (QuestPDF) | gyors, csak egy NuGet-csomag, tesztelhető | az elrendezést C#-ban kell leírni |
+> | kész sablon kitöltése (Word, PDF-űrlap) | a sablont más is szerkesztheti | drága könyvtárak, kényes formátum |
+>
+> Visszaigazoláshoz, jegyhez, oklevélhez a második a legjobb. Ötven próba átlagában egy hatvan tételes, háromoldalas rendelés 19 ezredmásodperc alatt készült el.
+
+---
+
+## 27.1 Visszaigazolás PDF-ben
+
+**Cél:** a rendelés oldaláról letölthető egy rendesen tördelt PDF, amelyet csak a vevő kap meg.
+
+**Működés:**
+
+1. NuGet: `QuestPDF`. A licencet a `Program.cs`-ben ki kell mondani, enélkül az első PDF kivételt dob:
+
+   ```csharp
+   QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
+   ```
+
+   A `Community` változat ingyenes magánszemélynek, tanulónak és kis cégnek. A nagyobb cég fizet érte, a határ a [licenc oldalán](https://www.questpdf.com/license/guide.html) olvasható. Ezt olvasd is el: a sorral te állítod, hogy megfelelsz neki.
+2. Új mappa: `Documents`, benne az `OrderDocument`. A lapnak feje, tartalma és lába van:
+
+   ```csharp
+   page.Size(PageSizes.A4);
+   page.Margin(2, Unit.Centimetre);
+   page.DefaultTextStyle(style => style.FontSize(11));
+   page.Header().Element(ComposeHeader);
+   page.Content().PaddingVertical(20).Element(ComposeContent);
+   page.Footer().Element(ComposeFooter);
+   ```
+
+   Az elrendezés egymásba ágyazott dobozokból áll: `Column` egymás alá, `Row` egymás mellé, `Table` táblázatba. Aki a Bootstrap rácsát ismeri, annak ez nem új gondolat.
+3. A tételek táblázatában a fejléc külön rész, így oldaltörés után magától megismétlődik:
+
+   ```csharp
+   // Oldaltörés után a táblázat tetején megismétlődik.
+   table.Header(header =>
+   ```
+
+4. Letöltés az `OrdersController`-ben. Ugyanaz a `FindAsync` keresi meg, mint a részletek oldalát, ezért más rendelésére itt is 404 a válasz:
+
+   ```csharp
+   Order? order = await orderService.FindAsync(id, UserId);
+   return order is null ? NotFound() : File(
+       new OrderDocument(order).GeneratePdf(),
+       "application/pdf", $"korong-rendeles-{id}.pdf");
+   ```
+
+**Képernyőkép:**
+
+<!-- kép: web_pdf -->
+![A letöltött visszaigazolás felső része: adatok, tételek, végösszeg](img/web_pdf.png)
+
+**Ellenőrizd:**
+
+| Mit csinálsz? | Mi az elvárt eredmény? |
+|---|---|
+| *Visszaigazolás letöltése (PDF)* | letölt egy `korong-rendeles-….pdf` nevű fájlt |
+| A név legyen „Kovács Őrsné Tűnde” | az ő és az ű is jó, a szöveg kijelölhető és kereshető |
+| Fizetés után újra letöltöd | az állapot már „Fizetve” |
+| Másik vevőként beírod: `/orders/pdf/1` | 404 |
+
+> **Figyeld meg: egy hangulatjel, és nincs PDF.** A vevő neve „Fonalas Kati 🧶”. A weboldalon ez semmi gond, a böngésző talál hozzá betűkészletet. A PDF-be viszont a betűket **bele kell csomagolni**, és a QuestPDF saját Lato betűkészletében ez a jel nincs benne. Ilyenkor kivételt dob, a vevő pedig hibaoldalt kap. Egy beállítás dönti el, mi a fontosabb:
+>
+> ```csharp
+> // Egy hangulatjel a vevő nevében ne hiúsítsa meg a letöltést.
+> QuestPDF.Settings.ThrowOnMissingTextGlyphs = false;
+> ```
+>
+> Nálunk a letöltés. Oklevélnél, ahol a név a lényeg, a kivétel lenne a jó.
+
+> **Jó tudni: mentsük el a kész PDF-et?** Mi minden kattintásra újat készítünk, mert gyors, és nem foglal helyet. Ezért kell, hogy a rendelésben **másolat** legyen a névből és az árból (25.5), különben a tavalyi PDF ma már mást mutatna. Amit viszont aláírtál, lepecsételtél vagy hivatalosan kiadtál, azt egyszer kell elkészíteni, és azt az egy fájlt megőrizni.
+
+---
+
+## 27.2 Miért nem számla?
+
+A lap alján ez áll: „Ez a visszaigazolás nem számla.” Ez nem szerénység. Magyarországon a számlázó programnak jogszabályi feltételei vannak ([23/2014. (VI. 30.) NGM rendelet](https://njt.jog.gov.hu/jogszabaly/2014-23-20-2X)).
+
+| Mit kér a rendelet? | Nálunk megvan? |
+|---|---|
+| kihagyás és ismétlés nélküli sorszám | nincs: az `IDENTITY` egy visszagörgetett tranzakció után kihagy |
+| minden számla adata azonnal, emberi beavatkozás nélkül a NAV-hoz, XML-ben | nincs |
+| „adóhatósági ellenőrzési adatszolgáltatás” funkció | nincs |
+| a programhoz részletes dokumentáció | nincs |
+
+A kiállított számlát ráadásul évekig meg kell őrizni, módosítani pedig csak egy másik számlával szabad. Ezért a valódi boltok ritkán írnak saját számlázót. Egy számlázó szolgáltatás (Számlázz.hu, Billingo) API-ját hívják meg: elküldik a tételeket, és kész, szabályos PDF-et kapnak vissza. A mi kódunkban ez ugyanolyan külső szolgáltató lenne, mint a fizetés: interfész, `HttpClient`, próbakörnyezet.
+
+> **Vizsgaremekben** nyugodtan készíts PDF-et, csak ne nevezd számlának. „Rendelés-visszaigazolás”, „díjbekérő” vagy „összesítő” legyen a címe. Ha a bizottság rákérdez, a fenti táblázat a válasz.
+
+---
+
+## 27.3 Hol vagyunk? Google Térkép az oldalon
+
+**Cél:** az *Elérhetőség* oldalon térkép mutatja a műhelyt.
+
+**Működés:**
+
+1. Kulcs nélkül is van használható megoldás: egy hivatkozás, amely a látogató saját térképén nyitja meg az útvonalat. Telefonon ez hasznosabb is, mint a beágyazott kép.
+
+   ```cshtml
+   <a href="https://www.google.com/maps/dir/?api=1&destination=@place" target="_blank" rel="noopener">Útvonaltervezés a Google Térképen</a>
+   ```
+
+   A `@place` a `Uri.EscapeDataString` eredménye: a cím ékezetes, szóköz és vessző is van benne.
+2. A beágyazott térkép egy `iframe`, JavaScript nélkül:
+
+   ```cshtml
+   src="https://www.google.com/maps/embed/v1/place?key=@key&q=@place&language=hu"></iframe>
+   ```
+
+   A kulcsot a Google Cloud Console-ban kapod (*Maps Embed API*). A beágyazás [ingyenes](https://developers.google.com/maps/documentation/embed/usage-and-billing), de számlázási fiókot így is kér.
+3. A CSP-be egy új szabály kerül, enélkül az `iframe` helye üres:
+
+   ```csharp
+   // A Google beágyazott térképe.
+   "frame-src https://www.google.com",
+   ```
+
+> **Figyeld meg: a kulcs, amely nem titok.** Ez a kulcs az oldal forrásában van, bárki kimásolhatja. Itt ez rendben van, mert nem az a dolga, hogy titok legyen. A védelmet a Google oldalán állítod be: a kulcs csak a **te webcímedről** és csak erre az egy API-ra működjön. Beállítás nélkül más a te kulcsoddal, a te számládra térképezik. A fizetés API-kulcsa ennek az ellentéte: az soha nem kerülhet a böngészőbe.
+
+> **Jó tudni: a látogató adatai.** Az `iframe` betöltésekor a látogató IP-címe a Google-höz kerül, és sütit is kaphat, pedig csak a nyitvatartást kereste. Az óvatos megoldás: először csak egy „Térkép betöltése” gomb látszik, és a beágyazott oldal a kattintás után jön. Bármelyiket választod, az *Adatvédelem* oldalon szerepeljen.
+
+---
+
+## 27.4 Átvevőpontok saját térképen
+
+**Cél:** a megrendelésnél a vevő átvevőpontot is választhat, a listából vagy a térképen.
+
+> **Elmélet: melyik térkép mire jó?**
+>
+> | | Google beágyazva | Google JavaScript API | Leaflet + OpenStreetMap |
+> |---|---|---|---|
+> | Saját jelölők | nem | igen | igen |
+> | Kulcs, számlázási fiók | kell | kell | nem kell |
+> | Ár | ingyenes | egy havi keret fölött fizetős | ingyenes, méltányos használattal |
+> | Mire jó? | „itt vagyunk” | útvonal, címkereső, forgalom | saját pontok, kattintás |
+>
+> A **Leaflet** a megjelenítő könyvtár, az **OpenStreetMap** a térkép adata és képe. A térkép 256 képpontos kockákból (*csempe*) áll össze, ezeket a böngésző közvetlenül az OpenStreetMap kiszolgálójáról tölti.
+
+**Működés:**
+
+1. A `PickupPoint` tábla: név, cím, szélesség, hosszúság. Három kitalált pont a `SeedData`-ba kerül. `Add-Migration AddPickupPoints`, `Update-Database`.
+2. A megrendelés oldalán először egy **működő lista** készül, rádiógombokkal, térkép nélkül. A koordináták a gombok `data-` attribútumaiba kerülnek:
+
+   ```cshtml
+   data-lat="@point.Latitude.ToString(CultureInfo.InvariantCulture)"
+   data-lng="@point.Longitude.ToString(CultureInfo.InvariantCulture)" />
+   ```
+
+3. A `CheckoutViewModel`-ben a cím már nem mindig kötelező. Két mezőtől függ, ezért `IValidatableObject` (5.3):
+
+   ```csharp
+   if (PickupPointId is null && string.IsNullOrWhiteSpace(Address))
+   {
+       yield return new ValidationResult(
+           "Házhoz szállításhoz a cím megadása kötelező.", [nameof(Address)]);
+   }
+   ```
+
+4. A rendelésbe az átvevőpontnak is a **másolata** kerül, mint a termék neve és ára:
+
+   ```csharp
+   return $"Átvevőpont: {point.Name}, {point.Address}";
+   ```
+
+5. A Leaflet a *Client-Side Library* ablakból jön: `leaflet@1.9.4`, a `dist` mappából a két `leaflet` fájl és az `images`. Típusleírást ide is csak ahhoz írunk, amit használunk (`Scripts/leaflet.d.ts`).
+6. A térkép szkriptje a meglévő rádiógombokból építkezik (`Scripts/pickup-map.ts`):
+
+   ```ts
+   const map = L.map(box);
+   L.tileLayer(box.dataset.tiles!, {
+       maxZoom: 19,
+       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+   }).addTo(map);
+   ```
+
+   ```ts
+   const marker = L.marker(point, { title: name, alt: name }).bindPopup(label).addTo(map);
+   marker.on("click", () => { radio.checked = true; });
+   radio.addEventListener("change", () => marker.openPopup());
+   ```
+
+7. A csempék más kiszolgálóról jönnek, tehát az `img-src` szabályba fel kell venni a címüket. Nálunk ez a `Map:TileUrl` beállításból jön.
+
+**Ellenőrizd:**
+
+| Mit csinálsz? | Mi az elvárt eredmény? |
+|---|---|
+| Rákattintasz egy jelölőre | a listában is az lesz kiválasztva |
+| A listában választasz | a térképen megnyílik a neve |
+| Üres cím, *Házhoz szállítás* | „Házhoz szállításhoz a cím megadása kötelező.” |
+| Kikapcsolod a JavaScriptet | a lista ugyanúgy működik, csak térkép nincs |
+
+> **Figyeld meg: a magyar tizedesvessző.** A `data-lat="@point.Latitude"` nálunk `48,0987`-et ír, mert az alkalmazás magyar területi beállítással fut (3.3). A JavaScript `Number("48,0987")` értéke `NaN`, és a térkép egy érthetetlen hibával megáll. A forrást nézve pedig minden jónak látszik. Ami gépnek szól, azt mindig `InvariantCulture`-rel írd ki.
+
+> **Figyeld meg: a buborék HTML-t vár.** A `bindPopup("<b>" + name + "</b>")` minden példában így szerepel. Ha egy átvevőpont nevét egyszer a partner írhatja be, ez beinjektált szkript is lehet (12.1). A mi kódunk elemet ad át, amelynek a `textContent` a neve. A CSP is megfogná, de az a második védvonal, nem az első.
+
+> **Jó tudni: az ingyenes térkép szabályai.** Az OpenStreetMap kiszolgálóit adományokból tartják fenn, ezért van [használati szabályzata](https://operations.osmfoundation.org/policies/tiles/). A forrás feltüntetése kötelező. A `Referer` fejlécnek mennie kell, tehát a `no-referrer` beállítással a csempék nem jönnek meg (a 19.5-ben mi `strict-origin-when-cross-origin`-t írtunk, az jó). Tömeges letöltés és automatikus teszt tilos. Nagy forgalmú oldal fizetős csempeszolgáltatót választ: ezért van a cím a beállítások közt.
+
+---
+
+## 27.5 Tesztek
+
+| Teszt | Mit bizonyít? |
+|---|---|
+| `Pdf_OwnOrder_IsDownloaded` | típus, fájlnév, és a tartalom tényleg PDF (`%PDF-` az eleje) |
+| `Pdf_SomeoneElsesOrder_NotFound` | más rendelése nem tölthető le |
+| `Pdf_EmojiInName_StillWorks` | a hiányzó jel nem hiba |
+| `Order_PickupPointMovesLater_KeepsOriginalAddress` | az elköltözött átvevőpont a régi rendelésen nem változik |
+| `Checkout_WritesCoordinatesWithDot` | tizedespont a koordinátákban |
+
+A PDF kinézetét teszt nem nézi, azt neked kell. Készíts egy hatvan tételes rendelést is: ott látszik, jó-e az oldaltörés.
+
+Ha a térképet böngészős teszttel nézed (15. fejezet), a csempéket **helyettesítsd**. Az OpenStreetMap szabályzata tiltja az automatikus letöltést, a teszted pedig ne egy idegen kiszolgálótól függjön:
+
+```text
+await page.RouteAsync("https://tile.openstreetmap.org/**",
+    route => route.FulfillAsync(new() { Status = 200, ContentType = "image/png", BodyBytes = tile }));
+```
+
+## Mi a hiba?
+
+**A)** Bárki letöltheti bárki visszaigazolását. Miért?
+
+```csharp
+[AllowAnonymous]
+public async Task<IActionResult> Pdf(int id)
+{
+    Order order = await context.Orders.Include(o => o.Items).FirstAsync(o => o.Id == id);
+    return File(new OrderDocument(order).GeneratePdf(), "application/pdf");
+}
+```
+
+**B)** A PDF minden rendelésnél 0 Ft-ot ír. Mi maradt ki?
+
+```csharp
+Order? order = await context.Orders
+    .FirstOrDefaultAsync(o => o.Id == id && o.UserId == userId);
+```
+
+**C)** A térkép helye üres, a konzolon *Map container not found*. Mi a baj a sorrenddel?
+
+```html
+<head>
+    <script src="~/lib/leaflet/dist/leaflet.js"></script>
+    <script>L.map("pickup-map").setView([48.09, 19.80], 12);</script>
+</head>
+```
+
+**D)** A jelölők az Indiai-óceánban vannak. Mit cserélt fel?
+
+```ts
+const point: L.Point = [Number(radio.dataset.lng), Number(radio.dataset.lat)];
+```
+
+## Gyakorló feladatok
+
+1. **Belépőjegy.** A jelentkezéshez is legyen PDF, QR-kóddal (a `QRCoder` csomag a 19.3 óta megvan). A kód a jelentkezés oldalának címét tartalmazza.
+2. **Oklevél.** Fekvő lap, keret, középre írt név. Mi történjen, ha a név nem fér ki egy sorba?
+3. **Levélben is.** A visszaigazoló levélhez csatold a PDF-et. A postaládába ne a fájl kerüljön, hanem a rendelés azonosítója: a munkás küldéskor készíti el. Miért jobb így?
+4. **Átvevőpontok kezelése.** A munkatárs vehessen fel új pontot úgy, hogy a térképre kattint, és a koordináta magától kitöltődik.
+5. **A legközelebbi.** Egy gomb kérje el a látogató helyzetét (`navigator.geolocation`), és válassza ki a legközelebbi pontot. Mi legyen, ha nem engedélyezi?
+6. **Kattintásra betöltve.** Az *Elérhetőség* térképe csak gombnyomás után töltődjön be.
+
+> **Interjún és vizsgán.** A térkép és a PDF látványos, ezért ezekre biztosan rákérdeznek. Két kérdésre készülj: „ingyenes ez?” (tudd a licencet és a kulcs korlátozását), és „mi történik, ha a külső szolgáltatás nem elérhető?”. A jó válasz a sorrend: előbb a működő lista, arra épült a térkép.
+
+---
+
+# 28 – Törlés, archívum, visszaállítás
+
+| | |
+|---|---|
+| **Témakör** | mikor töröljünk valóban; megjelölés és a mellékhatásai; archívum JSON-ban; visszaállítás az eredeti azonosítóval (`IDENTITY_INSERT`); temporal table; visszaállítási menetrend; megőrzés és törlés a jogban |
+| **Előfeltétel** | 25. fejezet; 17.3 és 17.4 |
+| **Emlékeztető** | törlés megjelöléssel, interceptor: 17.3; módosítási napló: 17.4; háttérmunkás: 20.3; mentés: 24.5 |
+| **Becsült idő** | 1 hét (kb. 5 óra) |
+
+„És mi történik, ha véletlenül kitöröltem?” Ez a kérdés a vizsgán is, az első munkahelyen is elhangzik. A 17. fejezetben a foglalkozásokra már volt egy válaszunk. Most a boltban végigvisszük az egész életutat: törölt termék, régi rendelés, archívum, és mindegyikhez a **visszaút** is.
+
+**Olvasnivaló a fejezethez:** [Temporal tables](https://learn.microsoft.com/ef/core/providers/sql-server/temporal-tables) (Microsoft Learn, angolul).
+
+> **Ha csak az I. részt végezted el**
+>
+> Ehhez a fejezethez a 17.3 és a 17.4 is kell. Előbb azt a kettőt csináld meg, a 13. fejezet nélkül is érthetők: ahol repository van, oda írd közvetlenül a `context`-et.
+
+> **Elmélet: „adatbázisból nem törlünk”?**
+>
+> Ezt a mondatot vizsgán is hallhatod. Szabálynak túl erős, tanácsnak jó. Pontosabban így szól: ne törölj **észrevétlenül**, és olyat ne, amire más adat hivatkozik.
+>
+> | Adat | Mi a szokásos? | Miért? |
+> |---|---|---|
+> | kosár, lejárt token, régi napló | valódi törlés | senkinek nem hiányzik, csak nő |
+> | termék, foglalkozás | megjelölés, később archívum | tévedésből is törlik, és rendelés hivatkozik rá |
+> | rendelés, fizetés | soha nem törölhető gombbal; évek után archívum | bizonylat |
+> | személyes adat, ha az érintett kéri | valódi törlés vagy felülírás | jogszabály |
+>
+> A megjelölés tehát elterjedt gyakorlat, de nem kötelező szabvány, és ára van: minden lekérdezésnek tudnia kell róla.
+
+> **Elmélet: ki kezeli ezt, a keretrendszer vagy mi?**
+>
+> | Szint | Mit ad készen? | Mi a mi dolgunk? |
+> |---|---|---|
+> | EF Core | query filter, interceptor | a megjelölés, a lista, a visszaállítás |
+> | SQL Server, *temporal table* | minden régi állapot magától megmarad | megmutatni, és visszamásolni belőle |
+> | SQL Server, mentés | az egész adatbázis egy időpontban | rendszeresen futtatni és **kipróbálni** |
+> | archívum | semmi | az egész a miénk |
+
+---
+
+## 28.1 A termék is törölhető
+
+**Cél:** a munkatárs törölheti a terméket. A boltból eltűnik, a régi rendeléseken ott marad, a *Töröltek* listából pedig egy kattintással visszahozható.
+
+**Oldalak:** `/admin/products/deleted`
+
+**Működés:**
+
+1. A nagy részét a 17.3 már megírta. A `Product` megkapja a két jelölést és az oszlopot:
+
+   ```csharp
+   public class Product : ISoftDelete, IAudited
+   ```
+
+   ```csharp
+   modelBuilder.Entity<Product>()
+       .HasQueryFilter(QueryFilters.SoftDelete, p => p.DeletedAt == null)
+   ```
+
+2. A `ProductService` három új metódusa a `DeleteAsync`, a `GetDeletedAsync` és a `RestoreAsync`, a foglalkozások mintájára.
+3. Ezután jön a neheze: **végignézni, ki használja a terméket**. Két hibát találtunk.
+
+   | Hol? | Mi romlik el? |
+   |---|---|
+   | kosár | a törölt termék sora ott marad a `CartItems`-ben, de sehol nem látszik; a rendelés pedig örökre „A kosarad üres” hibát ad |
+   | lemondás | a készletet visszaadó `UPDATE` a szűrő miatt nem találja a törölt terméket; visszaállítás után kevesebb lesz a polcon |
+
+   A rendelés elején ezért a törölt termékek kikerülnek a kosárból:
+
+   ```csharp
+   // Amit közben töröltek, azt a kosár oldala sem mutatta.
+   await context.CartItems
+       .IgnoreQueryFilters([QueryFilters.SoftDelete])
+       .Where(i => i.UserId == userId && i.Product.DeletedAt != null)
+       .ExecuteDeleteAsync();
+   ```
+
+   A lemondás pedig a szűrő nélkül adja vissza a készletet:
+
+   ```csharp
+   // A közben törölt termék készlete is: egyszer visszaállíthatják.
+   await context.Products
+       .IgnoreQueryFilters([QueryFilters.SoftDelete])
+       .Where(p => p.Id == item.ProductId)
+   ```
+
+**Képernyőkép:**
+
+<!-- kép: web_products_admin -->
+![A Termékek lista a Módosítás, Előzmények és Törlés gombbal](img/web_products_admin.png)
+
+> **Figyeld meg: a szűrő csendben dolgozik.** Egyik hiba sem kivétel, egyik sem látszik a naplóban. A lekérdezés egyszerűen kevesebb sort ad, vagy nulla sort módosít. Ezért a megjelölés bevezetése után ne azt kérdezd, hogy lefordul-e, hanem ezt: hol **feltételeztük** eddig, hogy a termék megvan?
+
+---
+
+## 28.2 Archívum
+
+**Cél:** a harminc napja törölt termék és az egy évnél régebbi, lezárt rendelés kerüljön ki a mindennapi táblákból, de ne vesszen el.
+
+> **Elmélet: miért kell archívum, ha már van megjelölés?**
+>
+> A megjelölt sor ott marad a táblában: minden index, minden mentés, minden lekérdezés viszi magával. Ha a rendelések 95 százaléka évekkel ezelőtti, akkor a napi munka a maradék öt százalékért dolgozik.
+>
+> | Hová? | Előnye | Hátránya |
+> |---|---|---|
+> | ugyanolyan szerkezetű második tábla | egyszerű SQL, kereshető | minden migrációt kétszer kell megírni |
+> | egy közös tábla, az adat JSON-ban | egyetlen tábla minden típushoz; a rendelés a tételeivel együtt egy sor | a tartalmában nehezebb keresni |
+> | fájl vagy olcsó tárhely | nagyon sok adathoz | külön rendszer, külön jogosultság |
+>
+> Mi a másodikat választjuk.
+
+**Működés:**
+
+1. Az `ArchiveEntry` tábla: típus, eredeti azonosító, megnevezés, maga az adat, idő. A típus és az azonosító együtt egyedi.
+2. Új mappa: `Archive`, benne az `ArchiveService`. Mit vigyünk el? Csak azt a törölt terméket, amelyre rendelés már nem hivatkozik:
+
+   ```csharp
+   .Where(p => p.DeletedAt < deletedBefore
+       && !context.OrderItems.Any(i => i.ProductId == p.Id))
+   ```
+
+3. Egy adat átköltöztetése egy tranzakció: kiolvas, töröl, beír.
+
+   ```csharp
+   Product? product = await row.AsNoTracking().FirstOrDefaultAsync();
+   // Az ExecuteDelete megkerüli a jelölést: ez itt valódi törlés.
+   if (product is null || await row.ExecuteDeleteAsync() == 0)
+   {
+       // Közben visszaállították.
+       return false;
+   }
+   await SaveEntryAsync(product, id, product.Name);
+   ```
+
+   A 17.4-ben az `ExecuteDeleteAsync` kijátszotta a megjelölést, és ez hiba volt. Most épp erre van szükség.
+4. A rendelés a tételeivel és a fizetéseivel **együtt** megy, egyetlen JSON-ban. A tétel visszamutat a rendelésére, ezért a sorosítónak szólni kell, hogy a körnél álljon meg:
+
+   ```csharp
+   // A tétel visszamutat a rendelésre: ott álljon meg.
+   ReferenceHandler = ReferenceHandler.IgnoreCycles,
+   ```
+
+5. Az `ArchiveWorker` a 20.3 mintájára óránként lefut. A sorrend számít: előbb a rendelések, aztán a termékek, mert amíg a rendelés megvan, a terméke nem mehet.
+6. `Add-Migration AddArchive`, `Update-Database`. A napok száma az `appsettings.json` `Archive` szakaszában írható át.
+
+---
+
+## 28.3 Visszatöltés az archívumból
+
+**Cél:** az *Archívum* oldalon rákeresel, *Visszaállítás*, és az adat ott van, ahol volt, a **régi azonosítójával**.
+
+**Oldalak:** `/admin/archive`
+
+> **Új elem: `IDENTITY_INSERT`**
+>
+> Az `Id` oszlopot az SQL Server számozza, saját értéket nem fogad el. A `SET IDENTITY_INSERT Products ON` ezt ideiglenesen feloldja. Három szabálya van: egy kapcsolatra szól, egyszerre **egyetlen** táblára, és utána ki kell kapcsolni. Az EF ilyenkor elküldi azt az `Id`-t, amelyet te állítottál be.
+
+**Működés:**
+
+1. Az első lépés itt is a törlés, mint a kosárnál (25.5). A kétszer elküldött kérés a nulla sornál megáll:
+
+   ```csharp
+   // A törlés az első lépés: a kétszer elküldött kérés itt akad el.
+   if (entry is null || await row.ExecuteDeleteAsync() == 0)
+   {
+       throw new RestoreRejectedException("Ezt már visszaállították.");
+   }
+   ```
+
+2. A termék beszúrása a régi azonosítóval. Mindez egy tranzakció, tehát ugyanazon a kapcsolaton fut:
+
+   ```csharp
+   product.DeletedAt = null;
+   context.Products.Add(product);
+   await context.Database.ExecuteSqlAsync($"SET IDENTITY_INSERT Products ON");
+   await context.SaveChangesAsync();
+   await context.Database.ExecuteSqlAsync($"SET IDENTITY_INSERT Products OFF");
+   ```
+
+3. A rendelésnél két dolog lehet útban: a vevő fiókja és a termék. Mindkettőt előre megnézzük, és **megmondjuk, mi a teendő**:
+
+   ```csharp
+   throw new RestoreRejectedException(
+       $"Előbb ezt a terméket állítsd vissza: {item.ProductName}.");
+   ```
+
+4. Mivel egyszerre csak egy táblára kapcsolható be, a rendelés egyedül megy be, a tételei pedig utána, új azonosítóval. A tétel azonosítójára senki nem hivatkozik, a rendelésére viszont igen: ott van a vevő levelében és a PDF-en.
+
+**Képernyőkép:**
+
+<!-- kép: web_archive -->
+![Az Archívum oldal: kereső, egy archivált termék és a Visszaállítás gomb](img/web_archive.png)
+
+**Ellenőrizd:**
+
+| Mit csinálsz? | Mi az elvárt eredmény? |
+|---|---|
+| Törölsz egy terméket, amelyet még senki nem rendelt meg, *Törölt termékek archiválása most* | „Archivált termék: 1.”, a *Töröltek* közt már nincs |
+| Ugyanez egy megrendelt termékkel | nem megy át, a *Töröltek* közt marad |
+| *Archívum → Visszaállítás* | újra a boltban van, ugyanazon a címen |
+| *Vissza*, és még egyszer *Visszaállítás* | „Ezt már visszaállították.” |
+
+> **Figyeld meg: a két évvel ezelőtti JSON.** Mire visszatöltenéd, az osztály megváltozott: lett egy új mező, egy másikat átneveztek. Az új mező az alapértékét kapja, az átnevezett régi értéke pedig **szó nélkül elvész**. Ha átnevezel egy archivált osztályban, írj migrációt az archívumra is, vagy tartsd meg a régi nevet a JSON-ban (`[JsonPropertyName]`). És legyen egy teszted, amely egy régi, kimásolt JSON-t tölt vissza.
+
+---
+
+## 28.4 Minden régi állapot: temporal table
+
+**Cél:** a munkatárs elírta az árat, és azóta háromszor mentett. Lássa, milyen volt a termék korábban, és térjen vissza egy régi állapotra.
+
+> **Új elem: temporal table**
+>
+> Olyan tábla, amelyhez az SQL Server egy **előzménytáblát** is vezet. Minden `UPDATE` és `DELETE` előtt a régi sor átkerül oda, a két időponttal együtt, amelyek közt érvényes volt. Nem az alkalmazás csinálja, ezért megkerülni sem tudja: az `ExecuteUpdateAsync` és a kézzel írt SQL is nyomot hagy.
+
+**Működés:**
+
+1. Egyetlen sor a modellben, és a migráció:
+
+   ```csharp
+   // Az SQL Server minden régi állapotot megőriz egy másik táblában.
+   .ToTable("Products", table => table.IsTemporal());
+   ```
+
+2. Az előzmények lekérdezése. A `TemporalAll` a mostani és az összes régi sort adja:
+
+   ```csharp
+   return await context.Products
+       .TemporalAll()
+       .IgnoreQueryFilters([QueryFilters.SoftDelete])
+       .Where(p => p.Id == id)
+       .OrderByDescending(p => EF.Property<DateTime>(p, "PeriodStart"))
+   ```
+
+3. Vissza egy régi állapotra. A `TemporalAsOf` megmutatja, milyen volt a sor egy adott pillanatban:
+
+   ```csharp
+   Product? old = await context.Products
+       .TemporalAsOf(time)
+   ```
+
+   ```csharp
+   product.Name = old.Name;
+   product.Description = old.Description;
+   product.Price = old.Price;
+   ```
+
+   A **készletet nem** másoljuk vissza. Azóta eladtunk belőle, és azok a darabok nem jönnek vissza attól, hogy az árat kijavítottuk.
+
+**Képernyőkép:**
+
+<!-- kép: web_product_history -->
+![A termék előzményei: három állapot, Vissza erre gombok, alul a napló](img/web_product_history.png)
+
+> **Figyeld meg: a tizenkét vevős teszt elbukott.** A 25.5 óta zöld volt, a temporal table bevezetése után nyolc futásból nyolcszor piros: *Data modification failed on system-versioned table … because transaction time was earlier than period start time*. Az előzmények idejét a tranzakció **kezdete** adja. Ha te előbb kezdtél, de egy később induló vevő megelőzött a zárolásnál, akkor a te módosításod az övé elé kerülne az időben, és az SQL Server ezt visszautasítja. Újrakezdve a tranzakció ideje már jó, ezért ez a hiba is az újrapróbálhatók közé kerül (21.6):
+>
+> ```csharp
+> // Temporal table: egy később indult tranzakció megelőzött. Újrakezdve jó.
+> public static readonly int[] Retryable = [13535];
+> ```
+>
+> Nálunk ez elég. Nagy forgalomnál a készlet kerüljön saját, nem temporal táblába (7. feladat). A tanulság általánosabb: egy új szolgáltatás bekapcsolása után a **régi** teszteket is futtasd le, ne csak az újakat.
+
+> **Figyeld meg: két napló, két kérdés.** A temporal table arra válaszol, hogy **milyen volt**. Azt nem tudja, ki írta át, hiszen az adatbázisba mindig az alkalmazás lép be. A 17.4 naplója tudja, **ki**, viszont a megkerülő utasításokat nem látja. Az oldalon ezért van mind a kettő. A képen a készlet változása csak a fölső táblázatban szerepel: az `ExecuteUpdateAsync` volt.
+
+> **Jó tudni:** az időpontok UTC-ben vannak, kiíráskor kell a `ToLocalTime`. A bevezetéskor már meglévő sorok kezdete `0001-01-01`, mert az SQL Server nem tudja, mióta léteznek. Az előzménytábla magától nem fogy, a gyakran változó oszlop (nálunk a készlet) gyorsan hizlalja. MySQL-ben ilyen nincs, a MariaDB-ben van (*system-versioned table*), de az EF nem ismeri.
+
+---
+
+## 28.5 Visszaállítási menetrend
+
+Amikor baj van, mindenki kapkod. Ezért ezt előre le kell írni, és nyugodt időben kipróbálni. A sorrend: mindig a **legfelső** alkalmas sort válaszd.
+
+| Mi történt? | Honnan jön vissza? | Hogyan? | Mi vész el? |
+|---|---|---|---|
+| Rossz adatot mentettek | temporal table | *Termékek → Előzmények → Vissza erre* | semmi |
+| Törölték, 30 napon belül | megjelölt sor | *Termékek → Töröltek → Visszaállítás* | semmi |
+| Törölték, régen | archívum | *Karbantartás → Archívum*, keresés, *Visszaállítás* | semmi |
+| Régi rendelés kell, de a terméke is archív | archívum, két lépésben | előbb a termék, aztán a rendelés: az üzenet megmondja | a tételek belső azonosítója |
+| Valaki SQL-ből törölt | temporal table | a lenti SQL | a hivatkozó sorok, ha azok is törlődtek |
+| Hibás migráció vagy elveszett adatbázis | mentés | a 24.5 menete, **másik** adatbázisba | ami a mentés óta történt |
+
+Az SQL-ből törölt termék visszahozása. Az időpont UTC, és a törlés **elé** kell esnie:
+
+```sql
+SET IDENTITY_INSERT Products ON;
+INSERT INTO Products (Id, Name, Description, Price, Stock, DeletedAt)
+SELECT Id, Name, Description, Price, Stock, DeletedAt
+FROM Products FOR SYSTEM_TIME AS OF '2026-12-25T13:00:00'
+WHERE Id = 3;
+SET IDENTITY_INSERT Products OFF;
+```
+
+Minden visszaállításnál ugyanaz az öt lépés:
+
+1. **Állj meg.** Ha még folyik a rontás (hibás program, rossz szkript), előbb azt állítsd le.
+2. **Mérd fel.** Mi hiányzik, mióta, hány sor? Az előzményekből és a naplóból ez kiolvasható.
+3. **Ments.** A mostani, hibás állapotról is. A visszaállítás is elromolhat.
+4. **Állítsd vissza** a táblázat szerint, először egyetlen sort, és nézd meg.
+5. **Ellenőrizd és írd le.** Megvan-e minden, jó-e a készlet, és mitől nem fordul elő újra?
+
+**Próbáld ki** a saját gépeden: az SSMS-ben `DELETE FROM Products WHERE Id = 3`, majd hozd vissza. Ha a terméket már megrendelték, a törlést az idegen kulcs megállítja. Ez is védelem, és ingyen van.
+
+---
+
+## 28.6 Amit törölni kell, és amit nem szabad
+
+Két jogszabály húz két irányba.
+
+| | Törlési kérelem | Megőrzési kötelezettség |
+|---|---|---|
+| Honnan? | [GDPR, 17. cikk](https://gdpr-text.com/hu/read/article-17/) | számviteli törvény |
+| Mit mond? | a személyes adatot kérésre törölni kell | a számviteli bizonylatot legalább nyolc évig meg kell őrizni |
+| Kinek erősebb? | nem vonatkozik arra, amit jogszabály miatt őrzünk | csak a bizonylatra szól, a hírlevél-feliratkozásra nem |
+
+Ha tehát egy vevő a törlését kéri:
+
+- a fiókját, a kosarát és a jelentkezéseit töröljük, a leveleit is a kimenő postaládából;
+- a bizonylattal igazolt rendelése marad, de csak addig, amíg a megőrzési idő tart;
+- az **archívumban** is meg kell keresni, mert a JSON-ban ott a neve és a címe;
+- ha a személyes adat temporal table-ben lenne, onnan is törölni kellene, ami körülményes. Ezért lett a termék temporal, és nem a felhasználó vagy a rendelés.
+
+> **Figyeld meg:** a megjelölt sor a jog szerint **nem** törölt adat. „Nálunk semmi nem törlődik” ezért lehet jó válasz egy termékre, és rossz válasz egy emberre.
+
+---
+
+## 28.7 Tesztek
+
+| Fájl | Mit bizonyít? |
+|---|---|
+| `ArchiveTests` | oda-vissza ugyanaz az adat; friss és megrendelt termék marad; rendelés tételekkel és fizetéssel; nyitott rendelés marad; rossz sorrendnél megnevezi a terméket; négy egyidejű visszaállításból egy sikerül |
+| `ProductPageTests` | törölt termék a kosárban nem akasztja meg a rendelést; lemondáskor a törölt termék készlete is visszajön; régi ár vissza, készlet nem |
+
+A legfontosabb a legrövidebb kérdés: **ugyanaz-e**, ami visszajött?
+
+```csharp
+Assert.Equal((id, $"Próbatermék {id}", 1234, 7, null), (restored!.Id,
+    restored.Name, restored.Price, restored.Stock, restored.DeletedAt));
+```
+
+## Mi a hiba?
+
+**A)** A rendelés oldala a termék törlése óta hibára fut. Miért, és melyik oszlopot kellene használni?
+
+```cshtml
+<td>@item.Product.Name</td>
+```
+
+**B)** A visszaállított termék a 47-es azonosítót kapta, pedig a 3-as volt. Mi maradt el?
+
+```csharp
+Product product = JsonSerializer.Deserialize<Product>(entry.Data)!;
+product.Id = 0;
+context.Products.Add(product);
+```
+
+**C)** Áramszünet után egy termék sem a boltban, sem az archívumban nincs. Mi hiányzik?
+
+```csharp
+await context.Products.Where(p => p.Id == id).ExecuteDeleteAsync();
+context.ArchiveEntries.Add(entry);
+await context.SaveChangesAsync();
+```
+
+**D)** Új terméknél: „Ez a név már foglalt.” A munkatárs esküszik, hogy nincs ilyen termék. Kinek van igaza?
+
+```csharp
+modelBuilder.Entity<Product>().HasIndex(p => p.Name).IsUnique();
+```
+
+## Gyakorló feladatok
+
+1. **Rendelések a munkatársnak.** Lapozható lista az összes rendelésről, állapot szerinti szűréssel.
+2. **Mit tartalmaz?** Az archívum sora legyen lenyitható, és mutassa az adatot olvashatóan, visszaállítás nélkül.
+3. **Kategória is.** Az archívum kezelje a kategóriát is. Mi legyen, ha a foglalkozásai is archívumban vannak?
+4. **Törlési kérelem.** Írj `EraseUserAsync` metódust a 28.6 szerint. Mit írsz a megőrzött rendelésen a név helyére, ha lejárt a nyolc év?
+5. **Összehasonlítás.** Az előzményeknél csak az a cella legyen kiemelve, amely az előző állapothoz képest változott.
+6. **Tűzriadó.** Mérd le, mennyi idő alatt hozol vissza egy törölt terméket mind a négy módon. Írd le úgy, hogy más is meg tudja csinálni.
+7. **Készlet külön.** Költöztesd a készletet egy `ProductStock` táblába úgy, hogy a meglévő darabszámok megmaradjanak (`migrationBuilder.Sql`). Mitől lesz ettől rövidebb az előzménytábla?
+
+> **Interjún és vizsgán.** Ha azt mondják, „adatbázisból nem törlünk”, ne vitatkozz, és ne is bólints rá. Mutasd meg a törlést, a *Töröltek* listát, az archívumot és az előzményeket, és mondd el, melyik adatnál mit választottál és miért. Ha a visszaállítás is működik a szemük előtt, az a kérdés le van zárva. Egy mondatot tarts meg a végére: a személyes adat kivétel, azt kérésre valóban törölni kell.
+
+---
+
+# 29 – Architektúra: hová kerüljön, és ki tudhat róla?
 
 | | |
 |---|---|
@@ -6155,7 +7732,7 @@ Az alkalmazásban huszonnégy fejezet után több mint húsz mappa van, és mind
 
 ---
 
-## 25.1 Merre mutatnak a nyilak?
+## 29.1 Merre mutatnak a nyilak?
 
 **Cél:** tudd, melyik mappa melyiktől függ, és ezt ne neked kelljen fejben tartanod.
 
@@ -6219,7 +7796,7 @@ A `Models` a legbelső, rá mindenki mutathat, ő senkire: ez jó. A `Data → S
        }
    ```
 
-   A `Types()` ebből jön: `using static ArchUnitNET.Fluent.ArchRuleDefinition;`. A `Features` mappa a 25.3-ban születik, addig az utolsó sor pirosat ad.
+   A `Types()` ebből jön: `using static ArchUnitNET.Fluent.ArchRuleDefinition;`. A `Features` mappa a 29.3-ban születik, addig az utolsó sor pirosat ad.
 
 **Ellenőrizd:** tedd vissza az interfészt a régi helyére. A teszt nevet mond:
 
@@ -6231,7 +7808,7 @@ WorkshopWeb.Data.AuditInterceptor does depend on "WorkshopWeb.Services.ICurrentU
 
 ---
 
-## 25.2 Négy projekt vagy négy mappa?
+## 29.2 Négy projekt vagy négy mappa?
 
 A legtöbb cégnél, ahol „Clean Architecture” áll a hirdetésben, ilyen megoldás fogad:
 
@@ -6256,7 +7833,7 @@ Mi kellene hozzá nálunk? A `BookingService` közvetlenül az EF Core-t haszná
 | Második belépési pont (mobil API, konzol) | másolás vagy átszervezés | új projekt az `Application` mellé |
 | Kezdőnek | gyorsan megtalál mindent | az első hét ugrálással telik |
 
-Mi az elsőnél maradunk, és ezt a 25.6-ban le is írjuk. Az átállás útja nyitva van: ha a mappák nyilai jó irányba mutatnak, a szétszedés jórészt fájlmozgatás. Fordítva sokkal nehezebb.
+Mi az elsőnél maradunk, és ezt a 29.6-ban le is írjuk. Az átállás útja nyitva van: ha a mappák nyilai jó irányba mutatnak, a szétszedés jórészt fájlmozgatás. Fordítva sokkal nehezebb.
 
 > **Elmélet: gazdag és vérszegény modell**
 >
@@ -6276,7 +7853,7 @@ Mi az elsőnél maradunk, és ezt a 25.6-ban le is írjuk. Az átállás útja n
 
 ---
 
-## 25.3 Egy funkció, egy mappa
+## 29.3 Egy funkció, egy mappa
 
 **Cél:** a várólista minden sora egy helyen legyen, és egy év múlva egy mozdulattal törölhető.
 
@@ -6389,11 +7966,11 @@ Features/
 
 > **Jó tudni: MediatR.** Sok projektben a controller nem a handlert kapja meg, hanem egy közvetítőt: `await mediator.Send(new JoinWaitlist(id, userId))`. Az előnye a **csővezeték**: naplózás, ellenőrzés, tranzakció minden kérés köré egyszer megírva. Az ára, hogy a „Go to Definition” nem visz el a végrehajtó kódhoz. A legismertebb csomag, a **MediatR** a 13-as verziótól kereskedelmi licencű (a 12.5 még Apache 2.0). Meglévő projektben gyakran találkozol vele, újban előbb kérdezd meg, kell-e.
 
-> **Elmélet: réteg vagy szelet?** A két kérdés más. A réteg (25.2) a kódot **fajta** szerint vágja, és a csatolást csökkenti: a szabály ne tudjon az adatbázisról. A szelet **funkció** szerint vág, és az összetartást növeli: ami együtt változik, legyen egymás mellett. Nem zárják ki egymást: négy projektnél a szeletek az `Application` projekten **belül** laknak. A mi szeletünk viszont közvetlenül a `DbContext`-et használja, amit a Clean Architecture tiltana. Ez tudatos engedmény: egy ötven soros funkciónál az interfész csak egy újabb fájl volna.
+> **Elmélet: réteg vagy szelet?** A két kérdés más. A réteg (29.2) a kódot **fajta** szerint vágja, és a csatolást csökkenti: a szabály ne tudjon az adatbázisról. A szelet **funkció** szerint vág, és az összetartást növeli: ami együtt változik, legyen egymás mellett. Nem zárják ki egymást: négy projektnél a szeletek az `Application` projekten **belül** laknak. A mi szeletünk viszont közvetlenül a `DbContext`-et használja, amit a Clean Architecture tiltana. Ez tudatos engedmény: egy ötven soros funkciónál az interfész csak egy újabb fájl volna.
 
 ---
 
-## 25.4 A jelentkezés ne tudjon a várólistáról
+## 29.4 A jelentkezés ne tudjon a várólistáról
 
 **Cél:** lemondáskor a várólista értesüljön, de a `BookingService`-ben ne szerepeljen a neve.
 
@@ -6506,7 +8083,7 @@ A kézenfekvő megoldás a `CancelAsync` végén egy `await waitlist.NotifyAsync
 
 ---
 
-## 25.5 Moduláris monolit, és amikor már nem elég
+## 29.5 Moduláris monolit, és amikor már nem elég
 
 Gondold tovább a szeletet. A foglalkozások, a jelentkezés, a számlázás és a hírlevél egy-egy **modul**: saját mappa vagy projekt, saját táblák saját sémában (`billing.Invoices`), és egy szűk felület, amelyen a többi megszólítja. Egy modul **nem olvassa** a másik tábláit, hanem kérdez vagy eseményt figyel. Mindez egy folyamatban, egy adatbázissal, egy kiadással. Ez a **moduláris monolit**.
 
@@ -6524,7 +8101,7 @@ A microservice elsősorban **szervezeti** kérdésre válasz: hogyan adjon ki ny
 
 ---
 
-## 25.6 Miért csináltuk így?
+## 29.6 Miért csináltuk így?
 
 **Cél:** két év múlva egy új kolléga ne „megjavítsa” azt, amit okkal döntöttetek el.
 
@@ -6615,20 +8192,20 @@ public class AddPoints(WorkshopWeb.Features.Waitlist.JoinWaitlistHandler waitlis
 2. **Második küldő.** A férőhely emelése is helyet szabadít fel. Küldj onnan is `SeatsFreed` eseményt. Hol a tranzakció, és hány sort kellett a várólista mappájában átírnod?
 3. **Második figyelő.** A munkatársi oldal (22.4) is szóljon, ha lemondás történt. Megírhatod figyelőként? Gondold végig, mikor fut a figyelő, és mi lesz az üzenettel, ha utána valami visszagördíti a lemondást (22.3).
 4. **Elcsúszott határ.** A `WorkshopService.GetCategoryItemsAsync` `SelectListItem`-et ad vissza, vagyis a szolgáltatás tud az MVC legördülő listájáról. Tiltsd meg egy szerkezeti teszttel a `Microsoft.AspNetCore.Mvc` névteret a `Services` mappában, és javítsd ki, amit talál.
-5. **Gazdag modell.** Írd át próbából a jelentkezést a 25.2 `TryBook` metódusára, és írj hozzá három tesztet adatbázis nélkül. Mi lett jobb, és mi történik egy kétszáz fős rendezvénynél?
+5. **Gazdag modell.** Írd át próbából a jelentkezést a 29.2 `TryBook` metódusára, és írj hozzá három tesztet adatbázis nélkül. Mi lett jobb, és mi történik egy kétszáz fős rendezvénynél?
 6. **Írd meg.** Fogalmazz ADR-t a saját projekted egyik döntéséről: miért ez az adatbázis, miért nem SPA. Legalább két **hátrányt** írj bele.
 
 > **Interjún.** „Milyen architektúrát választanál?” Aki rögtön nevet mond, az elvérzett. A jó válasz kérdéssel kezdődik: hányan dolgoznak rajta, meddig él, mi változik benne gyakran, van-e második kliens. Utána jöhet egy konkrét döntés az árával együtt: „egy projektnél maradtunk, mert ketten voltunk; az lett a hátránya, hogy…”. A medior ismeri a mintákat. A senior azt is el tudja mondani, mikor **nem** használta őket.
 
 ---
 
-# 26 – Régi rendszer átvétele
+# 30 – Régi rendszer átvétele
 
 | | |
 |---|---|
 | **Témakör** | ismeretlen kód olvasása; ASP.NET MVC 5; továbbítás egy új alkalmazás mögé (*strangler fig*); régi és új összevetése; rögzítő (karakterizáló) tesztek; biztonságos beavatkozás a régi kódba; átírás vagy fokozatos csere |
-| **Előfeltétel** | 11., 17., 19. és 25. fejezet |
-| **Emlékeztető** | régi és mai nevek: I. rész, A függelék; SQL-injekció: 17.5; CSP: 19.5; szelet: 25.3 |
+| **Előfeltétel** | 11., 17., 19. és 29. fejezet |
+| **Emlékeztető** | régi és mai nevek: I. rész, A függelék; SQL-injekció: 17.5; CSP: 19.5; szelet: 29.3 |
 | **Becsült idő** | 1,5 hét (kb. 7 óra) |
 
 Az első munkahelyeden jó eséllyel nem üres projekttel kezdesz. Kapsz egy tízéves alkalmazást, amelynek a szerzője már nem dolgozik ott, leírás nincs, teszt nincs, és minden nap pénzt keres. Ebben a fejezetben a Korong előkeresi a 2013-as utalványkezelőjét, és mi átvesszük: előbb megértjük, aztán elé állunk, végül oldalanként kiváltjuk. Közben egy percre sem áll le.
@@ -6643,7 +8220,7 @@ Az első munkahelyeden jó eséllyel nem üres projekttel kezdesz. Kapsz egy tí
 
 ---
 
-## 26.1 Az első nap: olvasás
+## 30.1 Az első nap: olvasás
 
 **Cél:** fut nálad a régi oldal, és tudod, miből áll.
 
@@ -6651,7 +8228,7 @@ Az első munkahelyeden jó eséllyel nem üres projekttel kezdesz. Kapsz egy tí
 
 1. A Visual Studio Installerben az *ASP.NET and web development* csomagnál jelöld be a *.NET Framework project and item templates* elemet.
 2. Új projekt: *ASP.NET Web Application (.NET Framework)*, C#, neve `UtalvanyWeb`, *.NET Framework 4.8*, sablon: *MVC*.
-3. A jegyzet mellett, a `data/ch26-legacy` mappában megvan a régi kód. Az `UtalvanyController.cs` a `Controllers`, a három `.cshtml` a `Views/Utalvany` mappába kerül. A *Solution Explorer*be húzd őket: a régi projektfájl egyenként sorolja fel a fájlokat, és amit csak az Intézőben másolsz be, az nem fordul le. Az `utalvany.sql` létrehozza a `KorongRegi` adatbázist 240 kitalált utalvánnyal.
+3. A jegyzet mellett, a `data/ch30-legacy` mappában megvan a régi kód. Az `UtalvanyController.cs` a `Controllers`, a három `.cshtml` a `Views/Utalvany` mappába kerül. A *Solution Explorer*be húzd őket: a régi projektfájl egyenként sorolja fel a fájlokat, és amit csak az Intézőben másolsz be, az nem fordul le. Az `utalvany.sql` létrehozza a `KorongRegi` adatbázist 240 kitalált utalvánnyal.
 4. A `Web.config` `<configuration>` eleme alá:
 
    ```xml
@@ -6707,7 +8284,7 @@ Egyetlen action, benne az adatbázis, a szabály és a megjelenítés előkész�
 
 ---
 
-## 26.2 Ami nem várhat
+## 30.2 Ami nem várhat
 
 Írd be a kód mezőbe:
 
@@ -6730,7 +8307,7 @@ A sorrend átvételkor mindig ez: előbb a nyitott biztonsági hibák, a mentés
 
 ---
 
-## 26.3 Elé állunk
+## 30.3 Elé állunk
 
 **Cél:** a látogató már az új alkalmazáshoz érkezik, de amit még nem vettünk át, azt a régi szolgálja ki. Egyetlen cím, két rendszer.
 
@@ -6814,7 +8391,7 @@ A régi lista tíz éve bárkinek megnyílt, aki tudta a címét. A kódjához n
 
 ---
 
-## 26.4 Az első oldal
+## 30.4 Az első oldal
 
 **Cél:** az ellenőrzés az új alkalmazásból jöjjön, és **ugyanazt** mondja, mint a régi.
 
@@ -6940,7 +8517,7 @@ A legkisebb, sokat használt, csak olvasó oldallal kezdj. A pénz beváltása m
    dotnet run tools/compare.cs http://localhost:51234 https://localhost:7170
    ```
 
-   A fájl elején áll a 240 kód, az öt rossz, és a párok, hogy melyik régi `id`-nek melyik új felel meg. A `Read` egy reguláris kifejezéssel kiveszi az adott `id`-jű elem szövegét, és eldobja a számok szóközeit meg a dátum végi pontot, mert ezek nem számítanak eltérésnek. A kivétel azért kell, mert két **üres** szöveg egyenlő: nélküle felcserélt címekkel is „0 eltérő” volt az eredmény (25.1: a csendben semmit nem ellenőrző ellenőrzés).
+   A fájl elején áll a 240 kód, az öt rossz, és a párok, hogy melyik régi `id`-nek melyik új felel meg. A `Read` egy reguláris kifejezéssel kiveszi az adott `id`-jű elem szövegét, és eldobja a számok szóközeit meg a dátum végi pontot, mert ezek nem számítanak eltérésnek. A kivétel azért kell, mert két **üres** szöveg egyenlő: nélküle felcserélt címekkel is „0 eltérő” volt az eredmény (29.1: a csendben semmit nem ellenőrző ellenőrzés).
 
    Az első kör eleje:
 
@@ -7004,7 +8581,7 @@ private static DateTime GetExpiry(Voucher voucher)
 
 ---
 
-## 26.5 Hiba vagy szabály?
+## 30.5 Hiba vagy szabály?
 
 Most már tudod, mit csinál a régi. A következő kérdés nem a tiéd: **jól** csinálja-e?
 
@@ -7046,7 +8623,7 @@ public void Check_AroundExpiry_GraceThenNothing(string now, int expected)
 
 ---
 
-## 26.6 Ha a régi kódba kell írnod
+## 30.6 Ha a régi kódba kell írnod
 
 A régi oldalak többsége még évekig élni fog, és közben új igények jönnek. Nem kell hozzá az egészet rendbe tenni.
 
@@ -7069,11 +8646,13 @@ A mi actionünk legolcsóbb varrata: a számolás kiemelése egy `static` metód
 | `HttpContext.Current`, `Session` | nem; átmenetre a Microsoft *System.Web Adapters* csomagja ad hasonlót, és a belépést is meg tudja osztani a két alkalmazás között |
 | Web Forms (`.aspx`), WCF-szolgáltatás | nem, ezeket újra kell írni |
 
-> **Jó tudni:** régebbi leírásokban a .NET Upgrade Assistant szerepel, ezt a Microsoft elavultnak jelölte. Átalakító eszközök vannak, és az unalmas részén (projektfájl, névterek, csomagok) sokat gyorsítanak. Az öt rejtett szabályról viszont egyik sem tudja megmondani, melyik hiba: a 26.4 összevetése és a 26.5 kérdései ugyanúgy a tieid.
+> **Jó tudni:** régebbi leírásokban a .NET Upgrade Assistant szerepel, ezt a Microsoft elavultnak jelölte. Átalakító eszközök vannak, és az unalmas részén (projektfájl, névterek, csomagok) sokat gyorsítanak. Az öt rejtett szabályról viszont egyik sem tudja megmondani, melyik hiba: a 30.4 összevetése és a 30.5 kérdései ugyanúgy a tieid.
+
+> **Jó tudni: AI-eszközzel a régi kódban.** Olvasni jó társ: elmagyaráz egy háromszáz soros metódust, megtalálja, honnan hívják, és tesztadatot javasol. Átírni veszélyesebb. A magyarázata akkor is magabiztos, ha téved, és a furcsa sort szívesen „kijavítja”, pedig lehet, hogy az a szabály (30.5). A sorrend ezért ugyanaz, mint nélküle: előbb az összevető teszt, aztán a változtatás, végül a kódátnézés. Két kérdést tegyél fel, mielőtt elfogadod: el tudom-e mondani soronként, mit csinál, és melyik teszt lenne piros, ha rossz? A céges kódot csak olyan eszközbe másold, amelyet a cég engedélyez.
 
 ---
 
-## 26.7 Írjuk át az egészet?
+## 30.7 Írjuk át az egészet?
 
 Minden fejlesztő ezt javasolná az első héten. A legtöbbször nem jó ötlet:
 
@@ -7129,10 +8708,10 @@ Update-Database -Context LegacyContext
 
 1. **A második oldal.** Vedd át a listát is: lapozva, a mi elrendezésünkkel. Bővítsd vele a `compare.cs`-t. Mi az, amiben szándékosan eltér, és hogyan hagyod figyelmen kívül?
 2. **Nyitva maradt.** Karbantartás módban (15.3) a továbbított oldalak tovább működnek. Miért? Zárd be azokat is, a `MaintenanceMiddleware` egy feltételével.
-3. **Hajtás.** Új típus jön: „élményutalvány”, fél évig jó, türelmi idő nélkül. Képzeld azt, hogy a 26.4 még előttetek van. Tedd be a **régi** rendszerbe úgy, hogy az actionben csak egy sor változzon, és az új osztályodra legyen teszt. Miért volna ugyanez a munka hiábavaló a 26.4 **után**?
+3. **Hajtás.** Új típus jön: „élményutalvány”, fél évig jó, türelmi idő nélkül. Képzeld azt, hogy a 30.4 még előttetek van. Tedd be a **régi** rendszerbe úgy, hogy az actionben csak egy sor változzon, és az új osztályodra legyen teszt. Miért volna ugyanez a munka hiábavaló a 30.4 **után**?
 4. **Régészet.** Klónozz egy tízéves, nyílt forrású projektet, keress benne egy furcsa számot vagy feltételt, és a `git log -S`, a `git blame` és a hozzá tartozó hibajegy alapján derítsd ki, miért van ott.
-5. **A döntés.** A megrendelő kéri, hogy a lejárat napja még teljes értékű legyen. Írd meg a változtatást, a tesztet, és hozzá egy ADR-t (25.6). Mit mond ezután a `compare.cs`, és hogyan különbözteted meg a szándékos eltérést?
-6. **Leltár.** Vedd elő az egy évvel ezelőtti saját projektedet, mintha idegené volna, és írd meg róla a 26.1 fél oldalas leltárát. Hány kérdésre nem tudtad a választ?
+5. **A döntés.** A megrendelő kéri, hogy a lejárat napja még teljes értékű legyen. Írd meg a változtatást, a tesztet, és hozzá egy ADR-t (29.6). Mit mond ezután a `compare.cs`, és hogyan különbözteted meg a szándékos eltérést?
+6. **Leltár.** Vedd elő az egy évvel ezelőtti saját projektedet, mintha idegené volna, és írd meg róla a 30.1 fél oldalas leltárát. Hány kérdésre nem tudtad a választ?
 
 > **Interjún.** „Van egy tizenkét éves MVC 5-ös rendszerünk, teszt nélkül. Mi az első heted?” Aki rögtön átírná .NET 10-re, az még nem csinált ilyet. A jó sorrend: elindítom, leltárt írok, megnézem a mentést és a biztonsági hibákat, rögzítő teszteket írok arra a részre, amelyhez hozzá kell nyúlni, és egy kis, látható darabbal kezdek. És egy mondat, amely sokat ér: „megkérdezném, melyik az a része, amelyiktől mindenki fél”.
 
@@ -7313,7 +8892,7 @@ Cégenként más, de a legtöbb folyamat ezekből áll össze:
 | `IEnumerable` vagy `IQueryable`? | az `IQueryable` még SQL lesz, az `IEnumerable` már memóriában szűr | 3.3, 6.1 |
 | Mire jó az `async`? | várakozás közben a szál mást szolgál ki; egy kérés nem lesz tőle gyorsabb, a szerver többet bír | 3.3 |
 | Hitelesítés és jogosultság? | ki vagy; mit szabad. `401` az elsőnél, `403` a másodiknál | 9., 19.1 |
-| XSS, CSRF, SQL-injekció: melyik micsoda? | idegen szkript a te oldaladon; idegen oldal a te nevedben; idegen SQL a te lekérdezésedben. Védelem: kódolás és CSP; token; paraméter | 4.2, 19.5, 26.2 |
+| XSS, CSRF, SQL-injekció: melyik micsoda? | idegen szkript a te oldaladon; idegen oldal a te nevedben; idegen SQL a te lekérdezésedben. Védelem: kódolás és CSP; token; paraméter | 4.2, 19.5, 30.2 |
 | Mit tesztelnél először? | azt a szabályt, amelyik pénzbe kerül, ha elromlik, és amelyik könnyen elromlik | 11. |
 | `merge` vagy `rebase`? | a `merge` megőrzi az elágazást, a `rebase` átírja az előzményt; közös ágat nem írunk át | – |
 
@@ -7348,12 +8927,12 @@ Itt már nincs egy jó válasz. A kérdező azt figyeli, **kérdezel-e**, mielő
 | Kérdés | Merre indulj? | Hol? |
 |---|---|---|
 | Tervezz jegyfoglaló rendszert! | hányan egyszerre, mennyit bír el a késés, mi történik fizetés közben; aztán adat, zár, sor, gyorsítótár | 10.5, 20–22. |
-| Monolit vagy microservice? | hány csapat, mi változik külön; egy moduláris monolit szétvágható, fordítva nehéz | 25.5 |
-| Mikor **nem** használnál Clean Architecture-t? | kis csapat, rövid élet, kevés szabály; mit kapsz cserébe a több fájlért | 25.2 |
-| Teszt nélküli, tízéves rendszert kapsz. | leltár, biztonság, mentés; rögzítő teszt; elé állni, oldalanként kiváltani | 26. |
+| Monolit vagy microservice? | hány csapat, mi változik külön; egy moduláris monolit szétvágható, fordítva nehéz | 29.5 |
+| Mikor **nem** használnál Clean Architecture-t? | kis csapat, rövid élet, kevés szabály; mit kapsz cserébe a több fájlért | 29.2 |
+| Teszt nélküli, tízéves rendszert kapsz. | leltár, biztonság, mentés; rögzítő teszt; elé állni, oldalanként kiváltani | 30. |
 | Mesélj egy éles hibáról! | honnan tudtad meg, mi volt az első lépés, mi lett más utána | 24.6 |
-| Hogyan döntöd el, hogy egy új csomag bekerüljön? | licenc, karbantartják-e, mennyi kódot vált ki, mennyire nehéz megszabadulni tőle | 25.3 |
-| Nem értesz egyet a csapattal egy technikai döntésben. | leírom az érveket és a kockázatot, kisebb próba; ha eldőlt, együtt visszük; ADR | 25.6 |
+| Hogyan döntöd el, hogy egy új csomag bekerüljön? | licenc, karbantartják-e, mennyi kódot vált ki, mennyire nehéz megszabadulni tőle | 29.3 |
+| Nem értesz egyet a csapattal egy technikai döntésben. | leírom az érveket és a kockázatot, kisebb próba; ha eldőlt, együtt visszük; ADR | 29.6 |
 | Hogyan segítesz egy juniornak? | közös kódolás, kis feladat teljes felelősséggel, kérdező review | 16.4 |
 | Mennyi idő alatt van kész? | darabokra bontom, a bizonytalanságot is kimondom, és szólok, amint csúszik | – |
 
@@ -7436,6 +9015,8 @@ Egy befejezett projekt többet ér öt félkésznél. A Korong Kézművesháznak
 
 > **Figyeld meg: a futó oldal a legtöbb jelentkezőnél hiányzik.** Aki ötven projektet néz meg, nem fogja klónozni a tiédet. Egy kattintásra megnyíló oldalt viszont kipróbál. Ezért éri meg a 23. fejezet.
 
+> **„Használsz AI-t?”** Ma ez is szokásos kérdés, és a „nem” sem jobb válasz, mint az „igen, mindenre”. Azt nézik, ki irányít. Jó válasz egy konkrét eset: mire használtad, mit adott, miben tévedett, és miből vetted észre. Utána gyakran jön egy próba: magyarázz el egy részt a **saját** projektedből, vagy írd meg élőben kicsit másképp. Aki csak elfogadta a kódot, az itt áll meg. Készülj úgy, hogy a projekted bármelyik fájlját megnyithatják.
+
 ---
 
 ## F.7 Amit te kérdezz
@@ -7515,5 +9096,7 @@ A technológiák öt év alatt kicserélődnek, ez nem:
 - **HTTP, hálózat, Linux alapok.** Egy éles hiba felénél nem a C# a kérdés.
 - **Írás.** Egy jó pull request-leírás, egy ADR, egy világos hibajegy naponta spórol órákat másoknak. Angolul is.
 - **Akadálymentesség.** Egy nap tanulás, és a felületeid billentyűzetről és képernyőolvasóval is használhatók lesznek. Az EU-ban sok szolgáltatásnál 2025 óta jogi kötelezettség is.
+
+> **És az AI?** A szakmában megkerülhetetlen, és sok unalmas munkát elvégez helyetted. A megértést nem. Egy közel ezer középiskolással végzett [kísérletben](https://doi.org/10.1073/pnas.2422633122) azok, akik gyakorlás közben szabadon használhattak csevegőt, a gyakorló feladatokon 48 százalékkal jobbak lettek, a segítség nélküli dolgozaton viszont 17 százalékkal **rosszabbak**, mint akiknek soha nem volt. Ahol az eszköz csak rávezetett, és nem adta ki a megoldást, ott ez a hátrány nagyrészt eltűnt. Nem az számít tehát, hogy használod-e, hanem hogy a gondolkodást is átadod-e neki.
 
 > **Egy javaslat az első évre.** Fejezd be a saját projektedet, és tedd ki élesbe. Használja legalább öt valódi ember. Többet tanulsz az első hibabejelentésükből, mint a következő három technológiából.

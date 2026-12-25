@@ -76,6 +76,13 @@ Egy feladat felépítése:
 
 A **Jó tudni** dobozok gyakorlati tanácsok. Az **Elmélet** dobozok a minták és a fogalmak hátterét adják, a **Háttér** dobozok olvasnivalók: ezek nélkül is megoldod a feladatot, de az Elméletből érted meg, **miért** így csináljuk. A fejezetek végén a **Mi a hiba?** kérdések kódolvasást gyakoroltatnak: előbb tippelj, utána próbáld ki. A **Gyakorló feladatok** önálló munkára valók.
 
+> **AI-val vagy nélküle?** Egy csevegő a jegyzet minden feladatát megoldja helyetted. Épp ezért nem ér semmit, ha megoldja: a feladat nem azért van, hogy kész legyen, hanem hogy **te** meg tudd csinálni. Használd inkább így:
+>
+> 1. **Előbb te.** Fél órát egyedül. Írd le, mit vársz, és mi történik helyette.
+> 2. **Magyarázatot kérj, ne megoldást.** „Miért `null` itt a `Model`?” jó kérdés. „Írd meg a controllert” nem az.
+> 3. **Csak azt tartsd meg, amit értesz.** Ha egy sort nem tudsz elmondani a melletted ülőnek, töröld ki.
+> 4. **Másnap még egyszer,** üres fájlból, segítség nélkül. Ha megy, a tiéd. Ha nem, most derült ki, és nem a vizsgán.
+
 A 03. fejezet kezdőadatai (`seed-data-1.cs`, `seed-data-2.cs`) a `data` mappában vannak, és a jegyzet [legfrissebb kiadásánál](https://github.com/JuhaszZoltan/AspNetCoreMvc2026/releases/latest) egy zipben is letölthetők. A minta adatokban a foglalkozások dátuma a futtatás napjához igazodik, ezért nálad más dátumok lesznek. A nevek és az adatok kitaláltak. A kódrészletekben a `// …` és az `@* … *@` jel a változatlanul maradó részt jelöli.
 
 ---

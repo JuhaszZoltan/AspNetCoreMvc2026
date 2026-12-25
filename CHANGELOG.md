@@ -6,14 +6,17 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/) ajánlását köve
 
 ### Hozzáadva
 
-- **II. rész** külön fájlban, az I. rész alkalmazásának folytatása, 14 fejezet, lektorálásra vár.
+- **II. rész** külön fájlban, az I. rész alkalmazásának folytatása, 18 fejezet, lektorálásra vár.
   - 13–15. fejezet: repository és unit of work; API-ra épülő nézetek TypeScripttel; middleware, szűrők, beállítások.
   - 16–18. fejezet: pull request, code review, GitHub Actions; indexek, lekérdezési tervek, nagy adatmennyiség; feltöltés, tárolás, export.
   - 19–22. fejezet: biztonság; háttérmunka és e-mail; külső szolgáltatások hibatűréssel; élő oldal SignalR-rel.
-  - 23–26. fejezet: Docker és kiadás; üzemeltetés; architektúra; egy régi MVC 5-ös alkalmazás átvétele.
+  - 23–24. fejezet: Docker és kiadás; üzemeltetés.
+  - 25–28. fejezet: webáruház: kosár sütiben, összevonás belépéskor, rendelés; fizetés próbaszolgáltatóval, a PayPal és a Google Pay menete; visszaigazolás PDF-ben, átvevőpontok térképen; törlés, archívum, visszaállítás.
+  - 29–30. fejezet: architektúra; egy régi MVC 5-ös alkalmazás átvétele.
   - E–G függelék: TypeScript C#-osoknak, interjúra készülve, merre tovább.
 - I. rész: **Elmélet** dobozok az MVC mintáról és rokonairól, a modell fajtáiról, az állapotmentes HTTP-ről, az ellenőrzés szintjeiről, a függőséginjektálásról, a jogosultságról, a tranzakcióról és a tesztekről.
-- `data`: nagy adathalmaz a 17., és egy régi alkalmazás kódrészlete adatbázissal a 26. fejezethez.
+- I. rész: doboz arról, hogyan használd tanuláshoz az AI-t.
+- `data`: nagy adathalmaz a 17., próba-fizetőszolgáltató a 26., és egy régi alkalmazás kódrészlete adatbázissal a 30. fejezethez.
 
 ### Javítva
 

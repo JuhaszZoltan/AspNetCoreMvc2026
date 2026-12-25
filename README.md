@@ -46,8 +46,12 @@ A jegyzet két részből áll. Az **I. rész** a tanórák anyaga: egy működő
 | 22 | Élő oldal: SignalR | medior | lektorálásra vár |
 | 23 | Docker és kiadás | medior | lektorálásra vár |
 | 24 | Üzemeltetés | medior–senior | lektorálásra vár |
-| 25 | Architektúra | senior | lektorálásra vár |
-| 26 | Régi rendszer átvétele | senior | lektorálásra vár |
+| 25 | Webáruház: kosár és rendelés | junior–medior | lektorálásra vár |
+| 26 | Fizetés | medior | lektorálásra vár |
+| 27 | PDF és térkép | junior–medior | lektorálásra vár |
+| 28 | Törlés, archívum, visszaállítás | medior | lektorálásra vár |
+| 29 | Architektúra | senior | lektorálásra vár |
+| 30 | Régi rendszer átvétele | senior | lektorálásra vár |
 | E–G függelék | TypeScript C#-osoknak; interjúra készülve; merre tovább? | | lektorálásra vár |
 
 A jegyzet párja az [ASP.NET Core Web API](https://github.com/JuhaszZoltan/AspNetCoreWebApi2026) jegyzet. Ott a szerver JSON-t küld, itt kész HTML-oldalt. A kettő egymás nélkül is használható. A technikusi vizsga gyakorlati feladataihoz a Web API-jegyzet való, mert ott REST API kell; a szerveroldali renderelést a programtanterv kéri.
@@ -61,7 +65,7 @@ AspNetCoreMvc2026/
 ├── img/
 │   ├── school-logo.png         az iskola logója a fedőlaphoz
 │   └── web_*.png               képernyőképek a mintaalkalmazásról
-├── data/                       a 03., a 17. és a 26. fejezet fájljai (kitalált adatok)
+├── data/                       a 03., a 17., a 26. és a 30. fejezet fájljai (kitalált adatok)
 │   └── README.md               melyik fájl melyik feladathoz kell
 ├── tools/
 │   ├── build.sh                a két PDF újraépítése
@@ -76,7 +80,7 @@ A `<!-- pdf-… -->` megjegyzések csak a PDF-építést vezérlik, a Markdown n
 
 ## A feladatok kipróbálása
 
-Kell hozzá: Visual Studio 2026 az *ASP.NET and web development* munkacsomaggal, .NET 10 SDK, és a Visual Studióval települő SQL Server LocalDB. MySQL-lel vagy MariaDB-vel (XAMPP) is megoldható, az eltéréseket a C függelék írja le. A II. rész 23. fejezetéhez Docker, a 26.-hoz a .NET Framework sablonjai is kellenek. Node.js nem: a TypeScript fordítója NuGet-csomagból jön.
+Kell hozzá: Visual Studio 2026 az *ASP.NET and web development* munkacsomaggal, .NET 10 SDK, és a Visual Studióval települő SQL Server LocalDB. MySQL-lel vagy MariaDB-vel (XAMPP) is megoldható, az eltéréseket a C függelék írja le. A II. rész 23. fejezetéhez Docker, a 30.-hoz a .NET Framework sablonjai is kellenek. Node.js nem: a TypeScript fordítója NuGet-csomagból jön.
 
 ## A PDF elkészítése
 
