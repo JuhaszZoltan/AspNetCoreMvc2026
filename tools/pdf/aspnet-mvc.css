@@ -1,6 +1,8 @@
 /* ASP.NET Core MVC jegyzet: a szövegközi kód (útvonal, hibaüzenet, kapcsolati szöveg)
    hosszú lehet, ezért a bekezdésben, listában és táblázatban törhet. */
 p code, li code, td code, blockquote code { white-space: normal; overflow-wrap: anywhere; }
+/* Az első oszlop fájl- és osztálynevei ne törjenek ketté. */
+td:first-child code { overflow-wrap: break-word; }
 /* A fenti szabály a listában és dobozban álló kódblokkra nem vonatkozhat: ott a sortörés a kód része. */
 li pre code, blockquote pre code, td pre code { white-space: pre-wrap; }
 
