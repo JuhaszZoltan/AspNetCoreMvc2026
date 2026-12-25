@@ -51,7 +51,7 @@ Licenc: [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 | 22 | Élő oldal: SignalR | medior | lektorálásra vár |
 | 23 | Docker és kiadás | medior | lektorálásra vár |
 | 24 | Üzemeltetés | medior–senior | lektorálásra vár |
-| 25 | Architektúra | senior | készül |
+| 25 | Architektúra | senior | lektorálásra vár |
 | 26 | Régi rendszer átvétele | senior | készül |
 | E | Függelék: TypeScript C#-osoknak | junior | lektorálásra vár |
 | F | Függelék: interjúra készülve | minden szint | készül |
@@ -5392,8 +5392,12 @@ Amit a sorrend és a lépcsők adnak:
          Site__BaseUrl: https://${DOMAIN}
          Site__UploadFolder: /data/uploads
          Site__KeysFolder: /data/keys
-         Mail__Host: mail
-         Mail__Port: 2525
+         Mail__Host: ${MAIL_HOST:-mail}
+         Mail__Port: ${MAIL_PORT:-2525}
+         # Érték nélkül: csak akkor kerülnek a konténerbe, ha a .env megadja őket.
+         Mail__From:
+         Mail__User:
+         Mail__Password:
          Staff__Email: ${STAFF_EMAIL}
          Staff__Password: ${STAFF_PASSWORD}
        volumes:
@@ -5414,6 +5418,7 @@ Amit a sorrend és a lépcsők adnak:
    STAFF_PASSWORD=csereld2le
    ```
 
+   Az `SA_PASSWORD` csak az üres kötet **első** indulásakor számít. Ha később írod át, az adatbázis a régi jelszóval megy tovább, a `healthcheck` az újjal kérdezi, és minden más hiába vár rá.
 4. Próbához egy levelező is jár hozzá. Az `smtp4dev` minden levelet elfogad, és semmit nem küld tovább, hanem megmutatja a `http://localhost:5080` címen:
 
    ```yaml
@@ -5425,6 +5430,8 @@ Amit a sorrend és a lépcsők adnak:
          - 127.0.0.1:5080:80
    ```
 
+   **A szerveren** a `.env`-be a szolgáltatód adatai kerülnek (`MAIL_HOST`, `MAIL_PORT`, `Mail__From`, `Mail__User`, `Mail__Password`). Ha elfelejted, az oldal hibátlanul működik, csak éppen minden levél a próbalevelezőben marad.
+
 > **Figyeld meg: a mintaadat az éles adatbázisban.** Az első indításnál tizenhárom foglalkozás fogadott minket, pedig a 12.3 szerint a `UseSeeding` élesben nem fut. A **szkriptből** valóban kimarad. A migrációs csomag viszont magát az `UpdateDatabase`-t futtatja, és ha nem mondod meg neki a környezetet, **fejlesztőinek** hiszi magát. Két helyen javítottuk: a `Dockerfile`-ban ott az `ASPNETCORE_ENVIRONMENT=Production`, a `Program.cs`-ben pedig a feltöltés feltételes:
 >
 > ```csharp
@@ -5435,6 +5442,8 @@ Amit a sorrend és a lépcsők adnak:
 >         SeedData.Fill((ApplicationDbContext)context));
 > }
 > ```
+>
+> Külön-külön egyik sem elég: a feltétel nélküli `UseSeeding` élesben is lefut, a környezet nélkül hagyott csomag pedig a feltételt is teljesíti.
 
 > **Jó tudni: miért nem az alkalmazás migrál induláskor?** A `context.Database.Migrate()` a `Program.cs`-ben kényelmes, és egyetlen példánynál működik. De az alkalmazás felhasználójának ilyenkor táblát is szabad létrehoznia és törölnie, a hibás migráció az oldalt is magával rántja, és nincs pillanat, amikor a mentés elkészülhetne. Külön lépésként mindhárom megoldódik. Ugyanezért nem jó élesben a `sa` fiók: hozz létre egyet a migrációnak, és egy másikat, csak olvasási és írási joggal, az alkalmazásnak.
 
@@ -5626,27 +5635,32 @@ A 11. fejezet tesztjei a HTML-t nézik, a szkripteket senki. A 22. fejezet élő
              cache-to: type=gha,scope=${{ matrix.target }},mode=max
    ```
 
-2. A szerveren **nincs forráskód**, csak három fájl: `compose.yaml`, `Caddyfile`, `.env`. Az utóbbiban két új sor: `IMAGE` és `VERSION`.
+2. A szerveren **nincs forráskód**, csak három fájl: `compose.yaml`, `Caddyfile`, `.env`. Az utóbbiban két új sor: `IMAGE` és `VERSION`. Az image-ek privát repónál szintén privátok: a szerveren egyszer `docker login ghcr.io` kell, egy csak olvasásra jó tokennel.
 3. Frissítés: írd át a `VERSION` értékét, aztán
 
    ```text
    docker compose pull
-   docker compose up -d --no-build
+   docker compose run --rm migrate
+   docker compose up -d --no-build --no-deps web
    ```
 
-4. Visszaállás: a `VERSION` a régi értékre, és ugyanez a két parancs.
+4. Visszaállás: a `VERSION` a régi értékre, és ugyanez, a középső sor nélkül.
 
-**Mérve**, saját image-tárolóval: a csere alatt az alkalmazás hat másodpercig nem volt elérhető. A `lb_try_duration` nélkül közben tizenhét kérés kapott `502`-t. Vele egyetlen kérés sem hibázott, csak egy látogató várt 5,9 másodpercet.
+**Mérve**, saját image-tárolóval: a `lb_try_duration` nélkül a csere közben tizenhét kérés kapott `502`-t. Vele egyetlen kérés sem hibázott, csak a legtürelmesebb látogató várt négy másodpercet.
+
+> **Figyeld meg: miért nem elég egy `up -d`?** Az is lefuttatja a migrációt, csak rossz sorrendben: előbb leállítja a régi alkalmazást, aztán migrál, és csak a siker után indítja az újat. Jó migrációnál ez két másodperccel hosszabb várakozás. Hibásnál viszont az oldal `502`-t ad, amíg valaki közbe nem lép. A külön parancs hibája után a **régi változat zavartalanul megy tovább**, és van időd gondolkodni.
 
 > **Elmélet: a visszaállás az adatbázison múlik.**
 >
-> Az image egy perc alatt visszacserélhető, a lefutott migráció nem. Ha az új változat **átnevezett** egy oszlopot, a régi kód az új adatbázissal azonnal elszáll. A csere közben ráadásul néhány másodpercig mindkettő futhat. A szabály: minden migráció után az **előző** kód is működjön. Az átnevezés ezért három kiadás:
+> Az image egy perc alatt visszacserélhető, a lefutott migráció nem. Ha az új változat **átnevezett** egy oszlopot, a régi kód az új adatbázissal azonnal elszáll. A migráció és a csere között ráadásul a régi kód fut az új adatbázissal, több példánynál pedig a kettő egyszerre. A szabály: minden migráció után az **előző** kód is működjön. Az átnevezés ezért három kiadás:
 >
-> | Kiadás | Adatbázis | Kód |
+> | Kiadás | Migráció | Kód |
 > |---|---|---|
-> | 1. bővít | új oszlop is van, az adat átmásolva | mindkettőbe ír, a régiből olvas |
-> | 2. átáll | – | csak az újat használja |
-> | 3. szűkít | a régi oszlop törölve | – |
+> | 1. bővít | új oszlop; mindkettő üresen hagyható; az adat átmásolva | mindkettőbe ír; az újat olvassa, és ha üres, a régit |
+> | 2. átáll | újabb átmásolás: a csere közben a régi kód még csak a régibe írt | csak az újat használja |
+> | 3. szűkít | a régi oszlop törlése | – |
+>
+> A 2. lépésnél a régi tulajdonság kikerül a modellből, ezért az `Add-Migration` magától is ír egy `DropColumn` sort. Vedd ki belőle, és a 3. kiadásban tedd be kézzel egy üres migrációba. Ha a 2. kiadáshoz nem készül migráció, a csomag megáll: a modell és a migrációk eltérnek (`PendingModelChangesWarning`).
 >
 > A neve *expand and contract*. Új, üresen hagyható oszlophoz elég egy lépés, és a legtöbb migráció ilyen. Átnevezni, törölni, kötelezővé tenni: ehhez kell a három.
 
@@ -5747,7 +5761,7 @@ Az alkalmazás fut a szerveren, te pedig hazamentél. Este kilenckor betelik a l
 
 **Működés:** NuGet: `Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore` (10-es főverzió).
 
-1. Az adatbázis ellenőrzése kész, a leveleké saját. Új mappa: `Monitoring`, benne `OutboxHealthCheck.cs`:
+1. Az adatbázis ellenőrzése kész, a leveleké saját. A `Mail` mappába, `OutboxHealthCheck.cs`:
 
    ```csharp
    // Az oldal levelezőszerver nélkül is működik, ezért ez csak Degraded, nem Unhealthy.
@@ -5759,11 +5773,16 @@ Az alkalmazás fut a szerveren, te pedig hazamentél. Este kilenckor betelik a l
            HealthCheckContext healthContext, CancellationToken cancellationToken = default)
        {
            DateTime limit = time.GetLocalNow().DateTime - patience;
-           int stuck = await context.OutboxMessages
-               .CountAsync(m => m.SentAt == null && m.CreatedAt < limit, cancellationToken);
-           return stuck == 0
-               ? HealthCheckResult.Healthy()
-               : HealthCheckResult.Degraded($"{stuck} levél vár több mint negyedórája.");
+           // Ha a feladása óta elment egy másik levél, akkor a sor halad,
+           // csak ezzel az eggyel van baj (például rossz a címe).
+           bool isStuck = await context.OutboxMessages
+               .Where(m => m.SentAt == null && m.Attempts < OutboxSender.MaxAttempts
+                   && m.CreatedAt < limit)
+               .AnyAsync(m => !context.OutboxMessages.Any(sent => sent.SentAt > m.CreatedAt),
+                   cancellationToken);
+           return isStuck
+               ? HealthCheckResult.Degraded("Negyedórája vár egy levél, és azóta egy sem ment el.")
+               : HealthCheckResult.Healthy();
        }
    }
    ```
@@ -5800,9 +5819,12 @@ Az alkalmazás fut a szerveren, te pedig hazamentél. Este kilenckor betelik a l
 |---|---|---|
 | Minden fut | `200`, `Healthy` | `200`, `Healthy` |
 | Rossz `Mail:Host`, és van negyedóránál régebbi levél | `200`, `Degraded` | `200`, `Healthy` |
+| Jó levelező, egy elgépelt cím, közben a többi levél elmegy | `200`, `Healthy` | `200`, `Healthy` |
 | `docker compose stop db` | `503`, `Unhealthy` | `200`, `Healthy` |
 
 > **Figyeld meg: miért kell kettő?** Aki az élő-e kérdésére is az adatbázist nézi, az egy adatbázis-hiba közben az összes példányt újraindíttatja a környezettel. Az adatbázis ettől nem javul meg, viszont az újraindult alkalmazások egyszerre rohannak rá. Az újraindítás csak a **saját** bajunkon segít. A `ready` arra való, hogy a terheléselosztó máshová küldje a kérést, vagy valaki értesítést kapjon.
+
+> **Figyeld meg: mit is kérdezünk a levelekről?** Az első változat azt nézte, van-e negyedóránál régebbi levél. Egyetlen elgépelt cím elég volt hozzá, hogy az oldal **örökre** `Degraded` legyen, miközben minden más levél másodpercek alatt kiment. Egy állapotjelzés akkor jó, ha arra felel, amit tudni akarsz: nem azt, hogy van-e baj egy levéllel, hanem hogy **áll-e a sor**.
 
 > **Figyeld meg: a lassú nem.** Az első változatunk leállított adatbázis mellett 17,6 másodperc után válaszolt, mert a 21.6 újrapróbálása itt is dolgozik. A legtöbb figyelő szolgáltatás addigra feladja. Az időkorláttal 3 másodperc lett. A leállás utáni **legelső** kérdésnél még így is 14,6, mert a kapcsolat megnyitását nem minden szakaszában lehet megszakítani.
 
@@ -5853,16 +5875,18 @@ A 8.3 óta sablonnal naplózol: `"Új jelentkezés: foglalkozás {WorkshopId}, {
 3. Keresés a szerveren, a `jq` paranccsal:
 
    ```text
-   docker compose logs web --no-log-prefix | jq 'select(.LogLevel == "Error")'
-   docker compose logs web --no-log-prefix | jq 'select(.State.Elapsed > 1000) | .State.Path'
+   docker compose logs web --no-log-prefix | jq -R 'fromjson? | select(.LogLevel == "Error")'
+   docker compose logs web --no-log-prefix | jq -R 'fromjson? | select(.State.Elapsed > 1000) | .State.Path'
    docker compose logs web --no-log-prefix | grep b8e1bd2854908d764fa7ebf8c50a594a
    ```
 
 A harmadik a legfontosabb. A `TraceId`-t a keretrendszer adja minden kérésnek, és ugyanez áll a hibaoldalon az „Azonosító” középső részében (8.2): `00-b8e1bd28…-6d333875…-00`. Egy azonosítóval megvan **minden** sor, amelyet az a kérés írt, bármelyik osztályból.
 
+A `-R` és a `fromjson?` azért kell, mert ha a folyamat összeomlik, a futtatókörnyezet sima szöveget ír (`Unhandled exception. …`). Nélkülük a `jq` ott megállna, és éppen az összeomlás utáni sorokat nem látnád. Ékezetes szóra se `grep`-pel keress: a JSON-ban `Lass\u00FA` áll.
+
 > **Figyeld meg: a sablon nem összefűzés.** A `$"Új jelentkezés: {workshopId}"` ugyanúgy néz ki a konzolon, de a JSON-ban nincs `WorkshopId` mező, és minden sor más sablonnak számít. Nem lehet megszámolni, hányszor fordult elő. A kódelemző `CA2254` néven jelzi.
 
-> **Figyeld meg: mi ne legyen benne?** Jelszó, süti, token, bankkártya: soha. Az e-mail-cím és a név személyes adat: a naplót hónapokig őrzöd, többen olvassák, és ha valaki a törlését kéri, a naplóból nem tudod kivenni. Az azonosító elég, abból az adatbázisban megvan, ki az. A `Path` is lehet kényes: a jelszócsere hivatkozása (20.5) tokent visz magával, de az a kérdőjel után áll, és azt a `Path` nem tartalmazza.
+> **Figyeld meg: mi ne legyen benne?** Jelszó, süti, token, bankkártya: soha. Az e-mail-cím és a név személyes adat: a naplót hónapokig őrzöd, többen olvassák, és ha valaki a törlését kéri, a naplóból nem tudod kivenni. Az azonosító elég, abból az adatbázisban megvan, ki az. A cím is lehet kényes: a jelszócsere hivatkozása (20.5) tokent visz magával. Az a kérdőjel után áll, ezért a `Path` nem tartalmazza, a 24.3 nyomkövetése pedig magától kitakarja (`?token=Redacted`).
 
 > **Jó tudni: mennyi ideig?** A Docker alapból korlát nélkül gyűjti a konzol kimenetét, amíg be nem telik a lemez. A `compose.yaml`-ben minden szolgáltatáshoz járjon egy `logging` szakasz: `max-size: 10m`, `max-file: 5`. Nagyobb rendszerben a napló egy közös helyre megy (Seq, Grafana Loki, Azure Monitor), ahol keresni is kényelmesebb.
 
@@ -5878,7 +5902,7 @@ A harmadik a legfontosabb. A `TraceId`-t a keretrendszer adja minden kérésnek,
 
 **Működés:** NuGet: `OpenTelemetry.Extensions.Hosting`, `OpenTelemetry.Exporter.OpenTelemetryProtocol`, és három mérőcsomag: `OpenTelemetry.Instrumentation.AspNetCore`, `.Http`, `.SqlClient`.
 
-1. A `Monitoring/TelemetrySetup.cs` egy kiterjesztő metódus, hogy a `Program.cs` ne nőjön tovább. A közepe:
+1. Új mappa: `Monitoring`. A `TelemetrySetup.cs` egy kiterjesztő metódus, hogy a `Program.cs` ne nőjön tovább. A közepe:
 
    ```csharp
    builder.Services.AddOpenTelemetry()
@@ -5984,7 +6008,7 @@ A keretrendszer sok mindent mér magától: kérések száma és hossza, belép�
 | `Degraded` fél órája: állnak a levelek | egy levél második próbája |
 | a lemez 85 százalékon | – |
 
-Az elsőhöz elég egy ingyenes külső figyelő, amely percenként lekéri a címet, és levelet vagy SMS-t küld. Fontos, hogy **kívülről** nézzen: ha a szerver áll, a rajta futó riasztás is áll.
+Az elsőhöz elég egy ingyenes külső figyelő, amely percenként lekéri a címet, és levelet vagy SMS-t küld. A negyedikhez a **szöveget** is néznie kell: a `Degraded` kódja is `200`, tehát azt állítsd be, hogy a válaszban a `Healthy` szót keresse. Fontos, hogy **kívülről** nézzen: ha a szerver áll, a rajta futó riasztás is áll.
 
 > **Figyeld meg: a hamis riasztás ára.** Ha naponta tízszer csipog, és tízből kilencszer nincs teendő, két hét múlva a tizediket sem nézi meg senki. Minden riasztáshoz tartozzon egy mondat: mit csinál, aki megkapta. Ha nincs ilyen mondat, az nem riasztás, hanem egy grafikon.
 
@@ -6000,8 +6024,11 @@ Az elsőhöz elég egy ingyenes külső figyelő, amely percenként lekéri a c�
 
    ```bash
    #!/bin/sh
-   # Mentés a szerveren, a compose.yaml mellől: sh tools/backup.sh
+   # Mentés a szerveren: sh tools/backup.sh
    set -e
+   cd "$(dirname "$0")/.."
+   # A mentésben személyes adat és titok van: csak a tulajdonosa olvassa.
+   umask 077
    stamp=$(date +%Y%m%d-%H%M)
    mkdir -p backup
    docker compose exec -T db bash -c '/opt/mssql-tools18/bin/sqlcmd -C -b -U sa \
@@ -6009,15 +6036,31 @@ Az elsőhöz elég egy ingyenes külső figyelő, amely percenként lekéri a c�
        TO DISK = N'\''/var/opt/mssql/data/workshop.bak'\'' WITH INIT, CHECKSUM"'
    docker compose cp db:/var/opt/mssql/data/workshop.bak "backup/$stamp.bak"
    docker compose exec -T web tar -cz -C /data . > "backup/$stamp-data.tar.gz"
+   cp .env "backup/$stamp.env"
    ```
 
-   A második fájl a `data` kötet: a képek és az adatvédelmi kulcsok.
-2. Éjszakánként a `cron` indítja, a `backup` mappát pedig egy **másik gépre** vagy tárhelyre kell átmásolni. A saját lemezén lévő mentés a lemezzel együtt vész el. A mentés tele van személyes adattal: titkosítva utazzon, és néhány hét után törlődjön.
+   A második fájl a `data` kötet: a képek és az adatvédelmi kulcsok. Aki a kulcsokat megszerzi, az **belépési sütit gyárthat** bárki nevében, ezért kell az `umask`.
+2. A `tools` mappa a 23.6 három fájlja mellé kerül a szerverre. Éjszakánként a `cron` indítja, a `backup` mappát pedig egy **másik gépre** vagy tárhelyre kell átmásolni. A saját lemezén lévő mentés a lemezzel együtt vész el. A mentés tele van személyes adattal: titkosítva utazzon, és néhány hét után törlődjön.
 3. `tools/restore-check.sh`. Visszaállítja egy **másik** névre, megszámolja a sorokat, és eldobja:
 
    ```text
    sh tools/restore-check.sh backup/20261225-1136.bak
    ```
+4. `tools/restore.sh`: az igazi visszaállítás, felülírja a mostani adatokat. A lépések sorrendje számít:
+
+   | Lépés | Miért? |
+   |---|---|
+   | `up -d --wait db` | új gépen még az adatbázis sem fut |
+   | `stop web` | nyitott kapcsolat mellett a `RESTORE` hibával megáll: „database is in use” |
+   | `.bak` be a konténerbe, `RESTORE … WITH REPLACE` | – |
+   | a `data` kötet kicsomagolása egy eldobható konténerrel | a `web` áll, `exec` nem megy |
+   | `up -d --no-build` | a migráció pótolja, ami a mentés óta jött |
+
+   ```text
+   sh tools/restore.sh 20261225-1136
+   ```
+
+   Üres kötetekre, a próba adatbázisával 17 másodperc volt, amíg az oldal válaszolt.
 
 > **Figyeld meg: a mentés addig csak remény, amíg vissza nem állítottad.** Hónapokig futó, minden éjjel sikeres mentésekről derül ki a baj napján, hogy üres fájlok, vagy nincs meg a jelszavuk. A próba negyedévente legyen naptárban, és mérd meg, mennyi idő alatt lesz belőle működő oldal. Két számot kérdeznek tőled: mennyi adat veszhet el (*RPO*), és mennyi ideig állhat az oldal (*RTO*). A mi válaszunk: egy nap, és ahány perc a próbán kijött.
 
@@ -6027,7 +6070,7 @@ Az elsőhöz elég egy ingyenes külső figyelő, amely percenként lekéri a c�
 
 Este kilenc, csörög a telefon. A sorrend számít:
 
-1. **Állítsd meg a kárt.** Ha a mai kiadás óta rossz, vissza az előző verzióra (23.6). Ha adat romlik, karbantartás mód (15.3). A hiba okát ráérsz utána megkeresni.
+1. **Állítsd meg a kárt.** Ha a mai kiadás óta rossz, vissza az előző verzióra (23.6). Ha adat romlik, karbantartás mód (15.3). Konténerben az `appsettings.json` nem írható át, ezért a `web` környezetébe kerül egy érték nélküli `Site__MaintenanceMode:` sor, és a `.env` kapcsolja: `Site__MaintenanceMode=true`, majd `docker compose up -d --no-build --no-deps web`. A hiba okát ráérsz utána megkeresni.
 2. **Szólj.** Egy mondat az érintetteknek: mi nem megy, dolgozunk rajta, mikor jelentkezel legközelebb. Akkor is, ha még semmit nem tudsz.
 3. **Mi változott?** Kiadás, beállítás, lejárt tanúsítvány, betelt lemez, egy külső szolgáltatás. A legtöbb hiba változás után jön.
 4. **Szűkíts:** állapotjelzés, hibaarány, egy rossz kérés nyoma, a `TraceId` naplósorai. Egyszerre egy dolgot változtass, és írd fel, mikor mit.
@@ -6039,7 +6082,7 @@ Este kilenc, csörög a telefon. A sorrend számít:
 
 > **Jó tudni: ha maga a folyamat beteg.** Nő a memória, vagy száz százalékon a processzor: a .NET saját eszközei élő folyamatból olvasnak. `dotnet-counters`: élő számok; `dotnet-trace`: mi fut éppen; `dotnet-dump`: a memória pillanatképe. A Visual Studio mindhárom fájlját megnyitja. A pillanatfelvételben jelszó és személyes adat is van, úgy vigyázz rá, mint a mentésre.
 
-**A tesztekben:** a `HealthTests` egy húsz perce várakozó levelet tesz a táblába, és azt nézi, hogy a válasz `Degraded`, de még mindig `200`.
+**A tesztekben:** a `HealthTests` egy húsz perce várakozó levelet tesz a táblába, és azt nézi, hogy a válasz `Degraded`, de még mindig `200`. Aztán mellé tesz egy frissen elküldöttet, és a válasz újra `Healthy`.
 
 ## Mi a hiba?
 
@@ -6085,6 +6128,490 @@ logger.LogWarning("Sikertelen belépés: {Email}, {Password}", form.Email, form.
 6. **Írd meg.** Válassz egy hibát, amelyet ebben a félévben élesben vagy vizsgaremekben elkövettél, és írj róla fél oldalas postmortemet, nevek nélkül.
 
 > **Interjún.** „Mesélj egy éles hibáról!” Ez szinte mindig előkerül, és nem a hiba érdekli őket. Azt figyelik, honnan tudtad meg, hogyan szűkítetted, mit tettél előbb, a javítást vagy a visszaállást, és mi lett más **utána**. Ha még nem volt éles rendszered, a 2. feladat története is jó válasz, ha őszintén elmondod, hogy az volt.
+
+---
+
+# 25 – Architektúra: hová kerüljön, és ki tudhat róla?
+
+| | |
+|---|---|
+| **Témakör** | függőségek iránya; Clean Architecture; vertikális szelet; CQRS; események az alkalmazáson belül; moduláris monolit; szerkezeti tesztek; döntési napló |
+| **Előfeltétel** | 13., 17. és 20. fejezet |
+| **Emlékeztető** | a függőség megfordítása: 13.1; sorzár: 10.5; kimenő postaláda: 20.2; view component: 6.4 |
+| **Becsült idő** | 1 hét (kb. 5 óra) |
+
+Az alkalmazásban huszonnégy fejezet után több mint húsz mappa van, és minden új funkció nyolc helyen nyúl bele. Két ember még elboldogul vele. Ez a fejezet arról szól, mi történik ötnél, és mitől lehet egy funkciót két év múlva is **kivenni**. Közben elkészül a várólista: aki egy betelt foglalkozásról lemaradt, levelet kap, ha valaki lemondja.
+
+**Olvasnivaló a fejezethez:** [Common web application architectures](https://learn.microsoft.com/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures) (Microsoft Learn, angolul).
+
+> **Elmélet: mi az architektúra?**
+>
+> Azok a döntések, amelyeket **drága megváltoztatni**. Hogy egy metódusnak mi a neve, tíz perc alatt átírod. Hogy a jelentkezés tud-e a levélküldésről, azt két év múlva hónapok alatt. Két kérdés köré rendezhető:
+>
+> - **Összetartás** (*cohesion*): ami együtt változik, egymás mellett van-e?
+> - **Csatolás** (*coupling*): ha ezt átírom, mi törik el máshol?
+>
+> Minden mintának ebben a fejezetben ez a kettő a tétje. És mindegyiknek ára van: több fájl, több ugrás olvasás közben. Az a jó szerkezet, amelyik a **ti** változásaitokat teszi olcsóvá, nem az, amelyikből a legszebb ábra rajzolható.
+
+---
+
+## 25.1 Merre mutatnak a nyilak?
+
+**Cél:** tudd, melyik mappa melyiktől függ, és ezt ne neked kelljen fejben tartanod.
+
+Nézd végig a `using` sorokat mappánként. Nálunk ez jött ki, a lényeg:
+
+```text
+Controllers → Services, Repositories, Queries, ViewModels, …
+Services    → Data, Mail, Models, ViewModels, …
+Data        → Models, Services    ← ez meg mit keres itt?
+Models      → (semmi)
+```
+
+A `Models` a legbelső, rá mindenki mutathat, ő senkire: ez jó. A `Data → Services` viszont kör: a szolgáltatások használják az adatréteget, az adatréteg pedig a szolgáltatásokat. A tettes a 17.4 naplózó interceptora, amely megkérdezi, ki van belépve, és ehhez az `ICurrentUser` a `Services` mappában volt.
+
+**Működés:**
+
+1. Az interfész oda költözik, **ahol használják**, a megvalósítása oda, ahol a tudás van:
+
+   ```text
+   Data/ICurrentUser.cs             az adatréteg kérése: „kell egy azonosító”
+   Authorization/CurrentUser.cs     a válasz: a sütiből olvassa ki
+   ```
+
+   ```csharp
+   namespace WorkshopWeb.Data;
+
+   // Az adatréteg csak ennyit kér. Hogy sütiből vagy máshonnan jön, nem tudja.
+   public interface ICurrentUser
+   {
+       string? Id { get; }
+   }
+   ```
+
+   Egyetlen működő sor sem változott, a nyíl mégis megfordult: most az `Authorization` mutat a `Data`-ra. Ez a 13.1 elve egy valódi hibán.
+2. Hogy ne jöjjön vissza, teszt lesz belőle. NuGet a tesztprojektbe: `TngTech.ArchUnitNET.xUnit`. Új fájl: `ArchitectureTests.cs`:
+
+   ```csharp
+   // A docs/adr mappa döntései, lefuttatható alakban.
+   public class ArchitectureTests
+   {
+       private static readonly Architecture app =
+           new ArchLoader().LoadAssemblies(typeof(Program).Assembly).Build();
+
+       [Theory]
+       [InlineData("Models", "Data|Services|Repositories|Queries|Controllers|Features")]
+       [InlineData("Data", "Services|Repositories|Queries|Controllers|Features")]
+       [InlineData("Services", "Controllers|Live|Features")]
+       [InlineData("Features", "Controllers|Services|Repositories")]
+       public void Folder_DoesNotDependOn(string folder, string forbidden)
+       {
+           IArchRule rule = Types().That()
+               .ResideInNamespaceMatching($@"^WorkshopWeb\.{folder}(\.|$)")
+               .Should().NotDependOnAny(Types().That()
+                   .ResideInNamespaceMatching($@"^WorkshopWeb\.({forbidden})(\.|$)"));
+
+           rule.Check(app);
+       }
+   ```
+
+   A `Types()` ebből jön: `using static ArchUnitNET.Fluent.ArchRuleDefinition;`. A `Features` mappa a 25.3-ban születik, addig az utolsó sor pirosat ad.
+
+**Ellenőrizd:** tedd vissza az interfészt a régi helyére. A teszt nevet mond:
+
+```text
+WorkshopWeb.Data.AuditInterceptor does depend on "WorkshopWeb.Services.ICurrentUser"
+```
+
+> **Figyeld meg: a lefordított kódot nézi, nem a `using` sorokat.** Egy teljes névvel leírt hivatkozás egy metódus közepén is lebukik. Az a szabály viszont, amely egyetlen típust sem talál (elírt mappanév), szintén piros lesz. Ez fontos: egy ellenőrzés, amely csendben semmit nem ellenőriz, rosszabb, mint a semmi.
+
+---
+
+## 25.2 Négy projekt vagy négy mappa?
+
+A legtöbb cégnél, ahol „Clean Architecture” áll a hirdetésben, ilyen megoldás fogad:
+
+```text
+Korong.Domain           Workshop, Booking, szabályok           → semmi
+Korong.Application      használati esetek, interfészek         → Domain
+Korong.Infrastructure   EF Core, levél, fájl, külső API        → Application
+Korong.Web              controllerek, nézetek, Program.cs      → Application, Infrastructure
+```
+
+> **Új elem: Clean Architecture**
+>
+> A nyilak **befelé** mutatnak. Középen az üzleti szabályok vannak, amelyek nem tudják, hogy van adatbázis vagy web. A külső rétegek a belsők interfészeit valósítják meg. Ugyanezt a gondolatot hívják *onion* és *hexagonal* (*ports and adapters*) architektúrának is, kis eltérésekkel. A külön projekt annyit ad hozzá, hogy a rossz irányú hivatkozás **le sem fordul**.
+
+Mi kellene hozzá nálunk? A `BookingService` közvetlenül az EF Core-t használja: `FromSql`, `ExecuteDeleteAsync`, tranzakció. Az `Application` projektben ezt nem tehetné, ott csak interfész lehet. Ki kellene mondani, mit kér valójában: `LockWorkshopAsync`, `CountSeatsAsync`, `AddAsync`, `InTransactionAsync`. Ezeket az `Infrastructure` írja meg.
+
+| | Egy projekt, mappákkal | Négy projekt |
+|---|---|---|
+| Új mező a jelentkezésen | 3–4 fájl | 5–7 fájl, három projektben |
+| Rossz irányú hivatkozás | a teszt szól | a fordító szól |
+| Szabály tesztje adatbázis nélkül | csak ahol szétválasztottuk (13.4) | mindenhol lehet |
+| Második belépési pont (mobil API, konzol) | másolás vagy átszervezés | új projekt az `Application` mellé |
+| Kezdőnek | gyorsan megtalál mindent | az első hét ugrálással telik |
+
+Mi az elsőnél maradunk, és ezt a 25.6-ban le is írjuk. Az átállás útja nyitva van: ha a mappák nyilai jó irányba mutatnak, a szétszedés jórészt fájlmozgatás. Fordítva sokkal nehezebb.
+
+> **Elmélet: gazdag és vérszegény modell**
+>
+> Nálunk a `Booking` csak adat, minden szabály a `BookingService`-ben van. Ezt **vérszegény** (*anemic*) modellnek hívják, és sok szabálynál gond: bárki megteheti, hogy új `Booking`-ot ad a contexthez, és kikerüli az ellenőrzést. A **gazdag** modellben a szabály az adat mellett lakik, a kívülről írható tulajdonság eltűnik:
+>
+> ```csharp
+> public BookingResult TryBook(string userId, int seats, DateTime now)
+> {
+>     if (StartsAt <= now) { return BookingResult.AlreadyStarted; }
+>     if (FreeSeats < seats) { return BookingResult.NotEnoughSeats; }
+>     bookings.Add(new Booking(this, userId, seats, now));
+>     return BookingResult.Success;
+> }
+> ```
+>
+> Adatbázis nélkül tesztelhető, és nem lehet megkerülni. Az ára: ehhez a foglalkozás **összes** jelentkezését be kell tölteni, és a zárolás akkor is kell. A **DDD** (*domain-driven design*) ezt a gondolatot viszi végig. A két szava, amelyet interjún kérdeznek: *aggregate*, az együtt betöltött és együtt mentett objektumok köre (itt a foglalkozás és a jelentkezései), és *bounded context*, az a terület, amelyen belül egy szó egyet jelent (a „vendég” mást jelent a könyvelésnek és az oktatónak).
+
+---
+
+## 25.3 Egy funkció, egy mappa
+
+**Cél:** a várólista minden sora egy helyen legyen, és egy év múlva egy mozdulattal törölhető.
+
+A mappáink eddig **fajta** szerint álltak: minden controller egy helyen, minden nézetmodell egy helyen. A várólista így nyolc mappába szóródna. A **vertikális szelet** (*vertical slice*) a funkció szerint csoportosít:
+
+```text
+Features/
+  _ViewImports.cshtml
+  Waitlist/
+    WaitlistEntry.cs           tábla és beállítása
+    JoinWaitlist.cs            „szóljatok, ha lesz hely”
+    NotifyWaitlist.cs          szól, ha lett
+    WaitlistController.cs      POST /waitlist/5
+    WaitlistViewComponent.cs   a gomb vagy a „várólistán vagy” felirat
+    Waitlist.cshtml
+    WaitlistSetup.cs           bejegyzés a Program.cs-nek
+```
+
+**Működés:**
+
+1. A tábla a szeletben írja le magát, így az `ApplicationDbContext`-nek nem kell tudnia róla. Nincs `DbSet` sem, a szelet `context.Set<WaitlistEntry>()`-vel éri el:
+
+   ```csharp
+   public class WaitlistEntryConfiguration : IEntityTypeConfiguration<WaitlistEntry>
+   {
+       public void Configure(EntityTypeBuilder<WaitlistEntry> builder)
+       {
+           builder.ToTable("WaitlistEntries");
+           builder.HasIndex(e => new { e.WorkshopId, e.UserId }).IsUnique();
+       }
+   }
+   ```
+
+   Az `OnModelCreating` végére egy sor kerül, és minden későbbi szelettel is működik: `modelBuilder.ApplyConfigurationsFromAssembly(GetType().Assembly);`. Utána `Add-Migration AddWaitlist`.
+
+2. A művelet egy adat és egy osztály, amely végrehajtja:
+
+   ```csharp
+   public record JoinWaitlist(int WorkshopId, string UserId);
+
+   public class JoinWaitlistHandler(ApplicationDbContext context, TimeProvider time)
+   {
+       // false, ha nincs miért várni: nincs ilyen, elkezdődött, van még hely,
+       // vagy már jelentkezett.
+       public Task<bool> HandleAsync(JoinWaitlist command)
+       {
+           return context.InTransactionAsync(() => TryJoinAsync(command));
+       }
+
+       private async Task<bool> TryJoinAsync(JoinWaitlist command)
+       {
+           DateTime now = time.GetLocalNow().DateTime;
+           Workshop? workshop = await context.LockWorkshopAsync(command.WorkshopId);
+           if (workshop is null || workshop.StartsAt <= now)
+           {
+               return false;
+           }
+           IQueryable<Booking> bookings = context.Bookings
+               .Where(b => b.WorkshopId == command.WorkshopId);
+           if (await bookings.SumAsync(b => b.Seats) < workshop.Capacity
+               || await bookings.AnyAsync(b => b.UserId == command.UserId))
+           {
+               return false;
+           }
+   ```
+
+   A folytatás felveszi a sort, ha még nincs, és ha már szóltunk neki, újra a sor végére állítja. A `LockWorkshopAsync` a 10.5 sorzárja: most már három helyen kell, ezért a `BookingService`-ből a `Data/TransactionExtensions.cs`-be került.
+
+3. A controller és a view component a szokásos, csak a helyük új. A nézet útvonalát ki kell írni, mert a keretrendszer a `Views` mappában keresné:
+
+   ```csharp
+   return View("~/Features/Waitlist/Waitlist.cshtml",
+       new WaitlistViewModel(workshopId, isWaiting));
+   ```
+
+   A `Features` mappának saját `_ViewImports.cshtml` kell, a `Views` mappáé ide nem ér el.
+
+4. Bekötés, két sor a szeleten kívül. A `Program.cs`-ben `builder.Services.AddWaitlist();`, a `_Booking.cshtml` „már nem lehet jelentkezni” ágában pedig:
+
+   ```html
+   @if (User.Identity?.IsAuthenticated == true)
+   {
+       <vc:waitlist workshop-id="Model.Workshop.Id" />
+   }
+   ```
+
+5. És a szabály, amely miatt ez több, mint mappázás:
+
+   ```csharp
+   // Ezért lehet a várólistát egyetlen mozdulattal kivenni.
+   [Fact]
+   public void Features_AreKnownOnlyByTheComposition()
+   {
+       IArchRule rule = Types().That()
+           .ResideInNamespaceMatching(@"^WorkshopWeb\.(?!Features(\.|$)|Migrations)")
+           .Should().NotDependOnAny(Types().That()
+               .ResideInNamespaceMatching(@"^WorkshopWeb\.Features(\.|$)"));
+
+       rule.Check(app);
+   }
+   ```
+
+**Ellenőrizd:** töröld (próbából) a mappát, a `Program.cs` két sorát, és fordíts. A többi kód hibátlanul lefordul. A táblát a következő `Add-Migration` dobja el.
+
+> **Figyeld meg: a nézet nem szólt.** A próba után a `<vc:waitlist …>` ott maradt a `_Booking.cshtml`-ben, és a fordító nem jelzett: az ismeretlen címkét sima HTML-ként kiírja. A Razor címkéinél a fordító nem véd meg, keress rá a névre.
+
+> **Elmélet: CQRS**
+>
+> A *command–query responsibility segregation* annyit mond: az **írás** és az **olvasás** külön úton jár, mert mást kívánnak. Az írásnak szabály, zár és tranzakció kell, az olvasásnak gyors, laposra vetített sor. Nálunk már a 17. fejezet óta így van: a `Queries` mappa csak olvas, `Select`-tel, követés nélkül, a `BookingService` csak ír. A `JoinWaitlist` ennek a formálisabb alakja. **Nem** kell hozzá két adatbázis, eseménytár vagy külső csomag; azok a nagyobb rendszerek további lépései.
+
+> **Jó tudni: MediatR.** Sok projektben a controller nem a handlert kapja meg, hanem egy közvetítőt: `await mediator.Send(new JoinWaitlist(id, userId))`. Az előnye a **csővezeték**: naplózás, ellenőrzés, tranzakció minden kérés köré egyszer megírva. Az ára, hogy a „Go to Definition” nem visz el a végrehajtó kódhoz. A legismertebb csomag, a **MediatR** a 13-as verziótól kereskedelmi licencű (a 12.5 még Apache 2.0). Meglévő projektben gyakran találkozol vele, újban előbb kérdezd meg, kell-e.
+
+---
+
+## 25.4 A jelentkezés ne tudjon a várólistáról
+
+**Cél:** lemondáskor a várólista értesüljön, de a `BookingService`-ben ne szerepeljen a neve.
+
+A kézenfekvő megoldás a `CancelAsync` végén egy `await waitlist.NotifyAsync(…)`. Jövőre jön a hűségpont, a statisztika és a naptárszinkron, és a lemondásnak öt új függősége lesz. A megfordítás: a lemondás **bejelenti**, mi történt, és akit érdekel, figyel rá.
+
+**Működés:**
+
+1. Új mappa: `Events`. Az esemény múlt időben szól:
+
+   ```csharp
+   // Múlt időben: már megtörtént, nem lehet visszautasítani.
+   // A küldő a foglalkozás sorát zárolva tartja, amíg a figyelők futnak.
+   public record SeatsFreed(int WorkshopId, int Seats);
+   ```
+
+2. A továbbító elfér egy képernyőn. A DI-tárolótól több bejegyzést is lehet kérni ugyanarra az interfészre (`GetServices`):
+
+   ```csharp
+   public interface IEventHandler<in TEvent>
+   {
+       Task HandleAsync(TEvent happened);
+   }
+
+   // A küldő nem tudja, ki figyel. A figyelők sorban, a küldő tranzakciójában
+   // futnak: ha az egyik hibázik, a kiváltó művelet is visszagördül.
+   public class EventPublisher(IServiceProvider services)
+   {
+       public async Task PublishAsync<TEvent>(TEvent happened)
+       {
+           foreach (IEventHandler<TEvent> handler in
+               services.GetServices<IEventHandler<TEvent>>())
+           {
+               await handler.HandleAsync(happened);
+           }
+       }
+   }
+   ```
+
+3. A `CancelAsync` eddig egyetlen utasítás volt, most tranzakció lett:
+
+   ```csharp
+   private async Task<bool> TryCancelAsync(int bookingId, int workshopId, string userId)
+   {
+       await context.LockWorkshopAsync(workshopId);
+       int seats = await context.Bookings
+           .Where(b => b.Id == bookingId)
+           .Select(b => b.Seats)
+           .FirstOrDefaultAsync();
+       // Egyetlen utasítás: ha közben megjön a fizetés, már nem töröl.
+       int changed = await context.Bookings
+           .Where(b => b.Id == bookingId
+               && b.UserId == userId
+               && b.PaidAt == null
+               && b.Workshop.StartsAt > DateTime.Now)
+           .ExecuteDeleteAsync();
+       if (changed == 0)
+       {
+           return false;
+       }
+       await events.PublishAsync(new SeatsFreed(workshopId, seats));
+       return true;
+   }
+   ```
+
+4. A figyelő a szeletben lakik. Annyi embernek szól, ahány hely felszabadult:
+
+   ```csharp
+   public class NotifyWaitlist(ApplicationDbContext context, Outbox outbox,
+       TimeProvider time, IOptions<SiteOptions> options) : IEventHandler<SeatsFreed>
+   {
+       public async Task HandleAsync(SeatsFreed happened)
+       {
+           List<WaitlistEntry> next = await context.Set<WaitlistEntry>()
+               .Include(e => e.User)
+               .Include(e => e.Workshop)
+               .Where(e => e.WorkshopId == happened.WorkshopId && e.NotifiedAt == null)
+               // Aki közben magától jelentkezett, annak már nem kell szólni.
+               .Where(e => !e.Workshop.Bookings.Any(b => b.UserId == e.UserId))
+               .OrderBy(e => e.CreatedAt)
+               .Take(happened.Seats)
+               .ToListAsync();
+   ```
+
+   A ciklusa levelet tesz a postaládába (20.2), és kitölti a `NotifiedAt` mezőt.
+5. Bejegyzés a `WaitlistSetup`-ban: `services.AddScoped<IEventHandler<SeatsFreed>, NotifyWaitlist>();`, a `Program.cs`-ben pedig `builder.Services.AddScoped<EventPublisher>();`.
+
+**Ellenőrizd:**
+
+| Mit csinálsz? | Mi történik? |
+|---|---|
+| Betelt foglalkozás, belépve | „Szóljatok, ha felszabadul egy hely” gomb |
+| Megnyomod | „Várólistán vagy” felirat, a második kattintás nem ront a helyeden |
+| Valaki lemond egy helyet | a sorban **első** levele a postaládában, a többi vár tovább |
+| Kiveszed az `AddScoped<IEventHandler…` sort | a lemondás ugyanúgy működik, levél nincs |
+
+> **Figyeld meg: a zár nélkül két ember kapott tíz levelet.** Tíz egyszerre érkező lemondás, tizenketten a várólistán. A `LockWorkshopAsync` sora nélkül a próbán tíz helyett **két** különböző ember kapta mind a tíz levelet, mert a lemondások egyszerre olvasták ki ugyanazt az „első várakozót”. A sorzárral tízen kaptak egyet-egyet. Ez a hiba egyesével kattintgatva soha nem jön elő, ezért teszt őrzi (`Cancel_TenAtOnce_NotifiesTenPeople`).
+
+> **Elmélet: tranzakcióban vagy utána?**
+>
+> | | A tranzakcióban (mi) | A véglegesítés után |
+> |---|---|---|
+> | Ha a figyelő hibázik | a lemondás is visszagördül | a lemondás megvan, a figyelő dolga elveszett |
+> | Mit tehet? | ugyanabba az adatbázisba ír | bármit, de újra kell tudni próbálni |
+> | Lassú figyelő | a zárat is tovább tartja | csak a választ késlelteti |
+>
+> Ezért a szabály: a figyelő **nem hív külső szolgáltatást**, legfeljebb a postaládába ír. A kettő jó tulajdonságait éppen a 20.2 postaládája köti össze: a feladat a tranzakcióval együtt rögzül, az elvégzése utána, akárhányszor újrapróbálva. Ha a figyelő egy **másik alkalmazásban** lakik, ugyanez történik, csak a postaládát egy üzenetsor (RabbitMQ, Azure Service Bus) üríti.
+
+> **Figyeld meg: az esemény ára.** A `TryCancelAsync`-et olvasva nem látszik, hogy levél megy ki. Ha csak egy figyelő van, és mindig is egy lesz, a közvetlen hívás őszintébb. Esemény akkor kell, ha a küldőnek tényleg **nem kell tudnia** a fogadóról. A szabad helyek élő frissítése (22. fejezet) ezért maradt közvetlen hívás: az a jelentkezés része.
+
+---
+
+## 25.5 Moduláris monolit, és amikor már nem elég
+
+Gondold tovább a szeletet. A foglalkozások, a jelentkezés, a számlázás és a hírlevél egy-egy **modul**: saját mappa vagy projekt, saját táblák saját sémában (`billing.Invoices`), és egy szűk felület, amelyen a többi megszólítja. Egy modul **nem olvassa** a másik tábláit, hanem kérdez vagy eseményt figyel. Mindez egy folyamatban, egy adatbázissal, egy kiadással. Ez a **moduláris monolit**.
+
+A *microservice* ennek a szétvágott változata: minden modul külön alkalmazás, külön adatbázissal, külön kiadással. A kettő közti különbség nem a kód szépsége:
+
+| | Moduláris monolit | Microservice |
+|---|---|---|
+| Hívás a másik modulba | metódus, ezredmásodperc töredéke | hálózat: időkorlát, újrapróbálás (21. fejezet) |
+| Két modul egy tranzakcióban | igen | nem, helyette esemény és kiegyenlítő lépés (*saga*) |
+| Egy hiba nyoma | egy veremkövetés | elosztott nyomkövetés (24.3), több napló |
+| Külön kiadás, külön méretezés | nem | igen |
+| Kinek való? | egy–három csapatnak | sok csapatnak, amelyek egymást várják |
+
+A microservice elsősorban **szervezeti** kérdésre válasz: hogyan adjon ki nyolc csapat naponta anélkül, hogy egyeztetnének. Ha ez nem a ti kérdésetek, csak az árát fizetitek meg. Ha pedig egyszer az lesz, egy jól elválasztott modul kivágható. Egy összegabalyodott monolitból szétvágott rendszer ugyanolyan gabalyodott marad, csak hálózattal a szálak között.
+
+---
+
+## 25.6 Miért csináltuk így?
+
+**Cél:** két év múlva egy új kolléga ne „megjavítsa” azt, amit okkal döntöttetek el.
+
+> **Új elem: döntési napló (ADR)**
+>
+> Az *architecture decision record* egy fél oldalas `.md` a repóban, döntésenként egy: **helyzet, döntés, következmények**. Dátuma van, és utólag nem írjuk át. Ha változik a döntés, új készül, a régi állapota pedig „felváltotta: 7.” lesz.
+
+`docs/adr/0002-waitlist-as-slice.md`:
+
+```markdown
+# 2. A várólista külön szeletben, MediatR nélkül
+
+Dátum: 2026-12-25. Állapot: elfogadva.
+
+## Helyzet
+
+A várólista önálló funkció: a jelentkezés nem függ tőle, és lehet, hogy egy év
+múlva kivesszük. A megrendelő kérése: „próbáljuk ki egy szezonban”.
+
+## Döntés
+
+- Minden fájlja a `Features/Waitlist` mappában van.
+- A jelentkezés a `SeatsFreed` eseménnyel szól, és nem tudja, ki figyel rá.
+- Az eseményt saját, húszsoros osztály továbbítja. A MediatR ugyanezt tudja, de
+  a 13-as verziótól kereskedelmi licencű, és nekünk egy eseményünk van.
+
+## Következmények
+
+- A figyelők a kiváltó tranzakcióban futnak. Ha a várólista hibázik, a lemondás
+  is meghiúsul. Ezért figyelő nem hív külső szolgáltatást, csak a postaládába ír.
+- A meglévő funkciókat nem szervezzük át. Két elrendezés él egymás mellett:
+  új, önálló funkció szeletbe kerül, a régi bővítése a régi helyére.
+```
+
+A legértékesebb rész a **következmények**, és abban is az, ami rossz. Aki csak előnyöket ír, az nem döntést rögzített, hanem reklámot. Az első napló (`0001-single-project.md`) azt mondja ki, miért nem bontottuk négy projektre, és **mikor vennénk elő újra**: ha lesz második belépési pont, vagy ötnél többen dolgozunk rajta.
+
+> **Jó tudni:** ezt a döntést egy pull request (16. fejezet) leírásában is meg lehet írni, de azt két év múlva senki nem találja meg. A repóban lévő fájl a kóddal együtt utazik, és a keresésben is előjön.
+
+**A tesztekben:** a `WaitlistTests` böngésző nélkül, valódi kérésekkel járja végig a várólistát, és egy próbában tízen mondanak le egyszerre. Az `ArchitectureTests` egy-két másodperc, adatbázis nem kell hozzá. A `BookingService` tesztjei olyan küldőt kapnak, amelyre senki nem figyel (`TestEvents.NobodyListens`).
+
+## Mi a hiba?
+
+**A)** Működik. Mi lesz, ha a levelezőszerver tíz másodpercig nem válaszol?
+
+```csharp
+public class NotifyWaitlist(IMailSender mail) : IEventHandler<SeatsFreed>
+{
+    public async Task HandleAsync(SeatsFreed happened)
+    {
+        await mail.SendAsync(…);
+    }
+}
+```
+
+**B)** Az esemény neve elárulja, hogy nem esemény. Mi lenne helyette?
+
+```csharp
+public record SendWaitlistEmail(int WorkshopId);
+```
+
+**C)** A Clean Architecture ábráján minden rendben. Miért nem az?
+
+```csharp
+namespace Korong.Domain;
+
+[Table("Bookings")]
+[JsonConverter(typeof(BookingJsonConverter))]
+public class Booking { … }
+```
+
+**D)** Nyolc interfész, nyolc osztály, mindegyikből pontosan egy megvalósítás, a tesztek is az igazit használják. Mit kérdeznél a szerzőtől?
+
+```csharp
+builder.Services.AddScoped<IWaitlistEntryFactoryProvider, WaitlistEntryFactoryProvider>();
+```
+
+**E)** Két szelet. Mi romlott el, és milyen teszt vette volna észre?
+
+```csharp
+namespace WorkshopWeb.Features.Loyalty;
+
+public class AddPoints(WorkshopWeb.Features.Waitlist.JoinWaitlistHandler waitlist) { … }
+```
+
+## Gyakorló feladatok
+
+1. **Leiratkozás.** Legyen a várólistáról „Mégsem kérem” gomb. Hány fájlhoz nyúltál a szeleten kívül? Ha nem nullához, miért?
+2. **Második figyelő.** A `SeatsFreed` eseményre kapjon értesítést a munkatársi oldal is (22.4). Melyik mappába kerül az új figyelő, és mit szól hozzá az `ArchitectureTests`?
+3. **Elcsúszott határ.** A `WorkshopService.GetCategoryItemsAsync` `SelectListItem`-et ad vissza, vagyis a szolgáltatás tud az MVC legördülő listájáról. Tiltsd meg egy szerkezeti teszttel a `Microsoft.AspNetCore.Mvc` névteret a `Services` mappában, és javítsd ki, amit talál.
+4. **Gazdag modell.** Írd át próbából a jelentkezést a 25.2 `TryBook` metódusára, és írj hozzá három tesztet adatbázis nélkül. Mi lett jobb, és mi történik egy kétszáz fős rendezvénynél?
+5. **Átszervezés.** Tedd át a hónap végi CSV-exportot (18.3) a `Features/Export` mappába úgy, hogy a tesztek változatlanul zöldek maradjanak. Külön pull request legyen, és abban semmi más.
+6. **Írd meg.** Fogalmazz ADR-t a saját projekted egyik döntéséről: miért ez az adatbázis, miért nem SPA. Legalább két **hátrányt** írj bele.
+
+> **Interjún.** „Milyen architektúrát választanál?” Aki rögtön nevet mond, az elvérzett. A jó válasz kérdéssel kezdődik: hányan dolgoznak rajta, meddig él, mi változik benne gyakran, van-e második kliens. Utána jöhet egy konkrét döntés az árával együtt: „egy projektnél maradtunk, mert ketten voltunk; az lett a hátránya, hogy…”. A medior ismeri a mintákat. A senior azt is el tudja mondani, mikor **nem** használta őket.
 
 ---
 
