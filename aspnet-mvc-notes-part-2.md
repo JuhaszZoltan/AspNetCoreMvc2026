@@ -8144,6 +8144,7 @@ A 10.2 jelentkezése is több-több kapcsolat volt, de ott a kapcsolótáblának
            : page == nameof(Summary) && !TryValidateModel(GroupContactStep.From(draft))
                ? nameof(Contact)
            : null;
+       // …
    ```
 
    A `TryValidateModel` a modellkötéskor lefutó ellenőrzés, csak kézzel indítva.
@@ -8352,7 +8353,7 @@ A 29. fejezetben bárki rendelhetett bármennyiért. Egy valódi cégnél az els
 | Anna beküldi, majd megnyitja újra | nincs *Módosítás*, és nincs *Jóváhagyás* sem |
 | Béla kerete 100 000 Ft, a rendelés 186 000 Ft | Béla látja a rendelést, a gombot nem |
 | *Elutasítás* indoklás nélkül | a böngésző kéri az indoklást, a szerver is elutasítaná |
-| Béla elutasítja, Anna javítja és újra beküldi | az *Előzmények* között négy sor, időrendben |
+| Béla elutasítja, Anna javítja és újra beküldi | az *Előzmények* között három sor, időrendben: beküldés, elutasítás, újabb beküldés |
 
 > **Figyeld meg: ki az a „másik”?** Az első gondolat: aki felvette, ne hagyhassa jóvá. Ez kevés. Anna felveszi, Béla átírja a tízet százra, beküldi, és jóvá is hagyja, hiszen nem ő vette fel. A szabály ezért a **beküldőre** szól: aki a végleges változatot beküldte, az látta, aki jóváhagyja, az egy másik ember. Ez a négy szem elv (*four-eyes principle*).
 
@@ -8804,7 +8805,7 @@ Az előző két fejezet a munkatársaknak készült, ez azoknak, akik még nem i
 2. Ha a nézet nem mond mást, a `canonical` a mostani cím a kérdőjel utáni rész **nélkül**, kisbetűkkel. A `/workshops?sort=price&pageNumber=2` és a `/Workshops` így ugyanarra mutat.
 3. A keresés eredménye `noindex`. A keresőmezőbe bármit be lehet írni, ebből végtelen sok, értéktelen oldal lenne.
 4. A JSON-LD-t az `EventData.Create` egy szótárból állítja elő. A `<script type="application/ld+json">` adat, nem kód, ezért a CSP ezt is átengedi (30.4).
-5. A `SeoController` két szöveget ad vissza. A `robots.txt` a **próbaszerveren mindent tilt**, különben a vevő a tesztadatokat találja meg:
+5. A `SeoController` két szöveget ad vissza. A `robots.txt` a **próbaszerveren mindent tilt**, így a keresőrobotok nem járják végig a tesztadatokat. Elrejteni ez nem rejti el (lásd lejjebb), a próbaszervert jelszó védi:
 
    ```csharp
    string text = environment.IsProduction()
@@ -8864,7 +8865,7 @@ Egy nyilvános űrlapot órákon belül megtalálnak a kitöltő programok. Nég
    </div>
    ```
 
-2. A megnyitás ideje rejtett mezőben utazik, ezért a látogató átírhatná. A `SpamGuard` az adatvédelmi szolgáltatással (*Data Protection*) titkosítja, ugyanazzal, amellyel a keretrendszer a belépési sütit:
+2. A megnyitás ideje rejtett mezőben utazik, ezért a látogató átírhatná. A `SpamGuard` az adatvédelmi szolgáltatással (*Data Protection*) titkosítja, ugyanazzal, amellyel a keretrendszer a belépési sütit. Visszaolvasáskor felső határ is van: a 12 óránál régebbi pecsétet nem fogadja el, mert egy tegnap lementett oldalt többnyire program küld el újra:
 
    ```csharp
    private readonly IDataProtector protector = provider.CreateProtector("contact-form");
@@ -8898,13 +8899,13 @@ Egy nyilvános űrlapot órákon belül megtalálnak a kitöltő programok. Nég
 |---|---|
 | Kitöltés, küldés | „Köszönjük…”, az `App_Data/Mail` mappában egy levél, benne `Reply-To` |
 | F12: `document.querySelector("#Website").value = "x"`, küldés | ugyanaz a „Köszönjük…”, levél nincs, a naplóban figyelmeztetés |
-| Hat küldés egymás után | a hatodik: `429` |
+| Az alkalmazás újraindítása (a számláló nulláról indul), majd hat küldés egymás után | a hatodik: `429` |
 
 > **Figyeld meg: ne a látogató nevében írj.** Kézenfekvőnek tűnik, hogy a feladó a látogató címe legyen, hiszen ő írta. A gmail.com viszont közzéteszi, melyik szerver küldhet a nevében (SPF, DKIM, DMARC), és a miénk nincs közöttük. A levél a szemétbe kerül, vagy meg sem érkezik. A kapcsolati űrlapok „eltűnő” üzeneteinek ez a leggyakoribb oka.
 
 > **Figyeld meg: visszaigazolást sem küldünk.** Az űrlapra bárki bármilyen címet beírhat. Ha a „másolatot kapsz az üzenetedről” levél tartalmazza a szöveget, akkor az űrlapunkkal idegeneknek lehet reklámot küldeni, a mi nevünkben.
 
-> **Figyeld meg: a régi pecsét visszajön.** Hiba után a `ShowContact` új pecsétet tesz a modellbe, a nézet mégis a régit írná ki. A tag helper hiba esetén a `ModelState`-ben lévő, **beküldött** értéket tekinti erősebbnek (ezért marad meg a beírt szöveg is). A tegnap megnyitott oldalról így soha nem lehetne üzenetet küldeni. Ezért kell a `ModelState.Remove(nameof(form.Stamp))`.
+> **Figyeld meg: a régi pecsét visszajön.** Hiba után a `ShowContact` új pecsétet tesz a modellbe, a nézet mégis a régit írná ki. A tag helper hiba esetén a `ModelState`-ben lévő, **beküldött** értéket tekinti erősebbnek (ezért marad meg a beírt szöveg is). Aki 12 óránál régebben nyitotta meg az oldalt, az így hiába próbálná újra, mindig a lejárt pecsétet küldené. Ezért kell a `ModelState.Remove(nameof(form.Stamp))`.
 
 > **Jó tudni: ha ez kevés.** Célzott támadás ellen ezek nem elegek. Ilyenkor jön a CAPTCHA, lehetőleg olyan, amelyik nem kérdez semmit (Cloudflare Turnstile, reCAPTCHA v3). Az oldalra egy szkript kerül (a CSP-be fel kell venni), a szerver pedig egy HTTP-kéréssel ellenőrzi a kapott jelet, a 21. fejezet időkorlátjával. Adatot küld egy harmadik félnek, ezért az adatkezelési tájékoztatóba is bele kell írni.
 
@@ -9632,7 +9633,7 @@ Két hírt kaptál egy napon. A megrendelő tavasszal csak a látogatók **egy r
 | Visszaírod | újra ott van |
 | *Run All Tests* | 287 zöld teszt |
 
-> **Figyeld meg: ugyanaz az ember mindig ugyanazt látja.** A 25 százalék nem kockadobás. A csomag a felhasználó és a funkció nevéből számol egy számot 0 és 100 között, ezért aki egyszer benne van, a következő oldalon is benne lesz, és 50 százaléknál is bent marad. Létezik egyszerű véletlen szűrő is (`Microsoft.Percentage`), ott a gomb frissítésenként megjelenne és eltűnne. A `Rollout_IsPartialAndStable` teszt ezer látogatóval ellenőrzi.
+> **Figyeld meg: ugyanaz az ember mindig ugyanazt látja.** A 25 százalék nem kockadobás. A csomag a felhasználó és a funkció nevéből számol egy számot 0 és 100 között, ezért aki egyszer benne van, a következő oldalon is benne lesz, és 50 százaléknál is bent marad. Létezik egyszerű véletlen szűrő is (`Microsoft.Percentage`), ott a gomb frissítésenként megjelenne és eltűnne. A `Rollout_IsPartialAndStable` teszt ezer látogatóval ellenőrzi. A **névtelen** látogatóknak viszont nincs nevük, a csomag mindannyiukat ugyanannak az egy embernek látja: vagy mindenki megkapja a funkciót, vagy senki. A várólistához be kell lépni, ezért itt ez nem gond.
 
 > **Figyeld meg: mi legyen azzal, aki már várt?** A `NotifyWaitlist` szándékosan **nem** nézi a kapcsolót. Aki feliratkozott, annak levelet ígértünk, és ezt a kikapcsolás nem vonja vissza. A kapcsolónál mindig két kérdés van: ki kezdheti el, és mi legyen azzal, aki már elkezdte. A másodikat szokták elfelejteni.
 
