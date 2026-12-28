@@ -17,3 +17,5 @@ p.figure img.shot { max-width: 100%; border: 1px solid #c8c8c8; }
 /* Több kódblokkos lépés: a kódblokkok és a bekezdések között törhet, a kód előtti mondat a kódjával marad. */
 li:has(> div.sourceCode), li:has(> pre) { break-inside: auto; }
 li > p:has(+ div.sourceCode), li > p:has(+ pre) { break-inside: avoid; }
+/* A JSON-részlet (egyetlen kulcs, külső kapcsos zárójel nélkül) nem hiba: ne legyen piros. */
+pre code span.er { color: inherit; font-weight: inherit; }

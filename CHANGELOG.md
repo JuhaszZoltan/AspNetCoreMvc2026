@@ -22,6 +22,8 @@ A II. rész négy új fejezete: az irodai munka és a nyilvános oldal gyakori f
 ### Javítva
 
 - 27. fejezet: a böngészős tesztre a 23.5 hivatkozik.
+- C függelék: a MySQL- és MariaDB-változatban a kódolás is szerepel (`CharSet=utf8mb4`), mert egy `latin1` szerver az `ő` és az `ű` betűt szó nélkül lecseréli.
+- PDF: a JSON-részletek nem jelennek meg pirossal.
 
 ## [0.30] – 2026-12-25
 

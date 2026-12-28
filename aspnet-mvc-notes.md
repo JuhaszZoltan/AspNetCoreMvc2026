@@ -5288,11 +5288,18 @@ A XAMPP adatbázisa a **MariaDB**, a MySQL közeli rokona. A mintaalkalmazás n�
 2. **Kapcsolati szöveg** a XAMPP alapbeállításaival:
 
    ```json
-   "DefaultConnection": "Server=localhost;Port=3306;Database=workshop_web;User=root;Password="
+   "DefaultConnection": "Server=localhost;Port=3306;Database=workshop_web;User=root;Password=;CharSet=utf8mb4"
    ```
 
 3. **`Program.cs`:** `UseSqlServer` helyett `UseMySQL`, és a kapcsolati szöveg után egy `!`.
-4. **Migrációk.** Az SQL Serverhez készült migrációk itt nem használhatók. Töröld a `Migrations` mappát, és készíts egy új `InitialCreate`-et.
+4. **Migrációk.** Az SQL Serverhez készült migrációk itt nem használhatók. Töröld a `Migrations` mappát, és készíts egy új `InitialCreate`-et. Az `Up` metódus elejére:
+
+   ```csharp
+   migrationBuilder.Sql("ALTER DATABASE CHARACTER SET utf8mb4 "
+       + "COLLATE utf8mb4_hungarian_ci;");
+   ```
+
+   A XAMPP mai változatai alapból `utf8mb4` kódolásúak, egy `latin1` beállítású szerver viszont az `ő` és az `ű` helyett szó nélkül `o`-t és `u`-t tárol. Ezért van a kódolás a kapcsolati szövegben is.
 5. **Zárolás** (10.5):
 
    ```csharp
@@ -5361,7 +5368,7 @@ Ha az adatbázis már készen van (a vizsgán gyakori), nem te írod az osztály
 Scaffold-DbContext "Server=localhost;Port=3306;Database=…;User=root;Password=" MySql.EntityFrameworkCore -OutputDir Models
 ```
 
-Migráció ilyenkor nincs. A lépéseket és a generált kód rendbetételét a [Web API-jegyzet](https://github.com/JuhaszZoltan/AspNetCoreWebApi2026) írja le részletesen; a kapott context és az osztályok MVC-ben ugyanúgy használhatók.
+Migráció ilyenkor nincs. (Ha az osztályaidban `DateOnly` vagy `TimeOnly` van, értékátalakító is kell hozzájuk: Web API-jegyzet, kiegészítők, B.5.) A lépéseket és a generált kód rendbetételét a [Web API-jegyzet](https://github.com/JuhaszZoltan/AspNetCoreWebApi2026) írja le részletesen; a kapott context és az osztályok MVC-ben ugyanúgy használhatók.
 
 ---
 
