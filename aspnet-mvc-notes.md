@@ -5292,14 +5292,7 @@ A XAMPP adatbázisa a **MariaDB**, a MySQL közeli rokona. A mintaalkalmazás n�
    ```
 
 3. **`Program.cs`:** `UseSqlServer` helyett `UseMySQL`, és a kapcsolati szöveg után egy `!`.
-4. **Migrációk.** Az SQL Serverhez készült migrációk itt nem használhatók. Töröld a `Migrations` mappát, és készíts egy új `InitialCreate`-et. Az `Up` metódus elejére:
-
-   ```csharp
-   migrationBuilder.Sql("ALTER DATABASE CHARACTER SET utf8mb4 "
-       + "COLLATE utf8mb4_hungarian_ci;");
-   ```
-
-   A XAMPP mai változatai alapból `utf8mb4` kódolásúak, egy `latin1` beállítású szerver viszont az `ő` és az `ű` helyett szó nélkül `o`-t és `u`-t tárol. Ezért van a kódolás a kapcsolati szövegben is.
+4. **Migrációk.** Az SQL Serverhez készült migrációk itt nem használhatók. Töröld a `Migrations` mappát, és készíts egy új `InitialCreate`-et. Az `Up` metódus első sora legyen: `migrationBuilder.Sql("ALTER DATABASE CHARACTER SET utf8mb4 COLLATE utf8mb4_hungarian_ci;");`. A kódolás itt is és a kapcsolati szövegben is kell: egy `latin1` beállítású szerver az `ő` és az `ű` helyett szó nélkül `o`-t és `u`-t tárol.
 5. **Zárolás** (10.5):
 
    ```csharp
