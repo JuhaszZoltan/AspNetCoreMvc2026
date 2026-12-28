@@ -4,6 +4,25 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/) ajánlását köve
 
 ## [Kiadatlan]
 
+A II. rész négy új fejezete: az irodai munka és a nyilvános oldal gyakori feladatai, valamint a több ügyfelet kiszolgáló alkalmazás.
+
+### Hozzáadva
+
+- 29. fejezet: ügyviteli űrlapok: rendelés tételekkel, egymástól függő legördülők, címkék jelölőnégyzetekkel, több lépéses űrlap.
+- 30. fejezet: jóváhagyási folyamat, tömeges művelet, árlista betöltése CSV-ből és Excelből előnézettel, irányítópult diagrammal.
+- 31. fejezet: beszédes cím, keresőknek szánt adatok, oldaltérkép; kapcsolati űrlap levélszemét ellen védve; magyar és angol felület.
+- 33. fejezet: funkciókapcsoló; több bérlő egy alkalmazásban.
+- F függelék: hat új interjúkérdés.
+
+### Módosítva
+
+- Az architektúra a 29. helyett a 32., a régi rendszer átvétele a 30. helyett a 34. fejezet.
+- `data/ch30-legacy`: az új neve `data/legacy-vouchers`.
+
+### Javítva
+
+- 27. fejezet: a böngészős tesztre a 23.5 hivatkozik.
+
 ## [0.30] – 2026-12-25
 
 A jegyzet második része: tizennyolc új fejezet és három függelék arról, ami a munkahelyen vár. Lektorálásra vár az egész.

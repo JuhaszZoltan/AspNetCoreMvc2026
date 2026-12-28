@@ -29,7 +29,7 @@ Licenc: [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 
 **Mivel több?** Az I. rész végén van egy működő alkalmazás. A II. rész arról szól, ami egy munkahelyi projektben köré épül: hogyan dolgozik rajta egyszerre több ember, hogyan bírja a sok adatot és a hibázó külső szolgáltatást, hogyan kerül ki élesbe, és mit kezdesz egy tízéves kóddal.
 
-**Hogyan épül fel?** Ugyanúgy, mint az I. rész, és ugyanazon az alkalmazáson, a **Korong Kézművesházon**. Az alap a 12. fejezet végi állapot. A 13–18. fejezetet érdemes sorban végigvenni, a többit tetszőleges sorrendben is lehet. A 25–28. fejezet egyetlen webáruház négy lépésben: ezt akkor is elkezdheted, ha csak az I. résszel végeztél, a fejezetek eleje megmondja, mit kell hozzá átvenned.
+**Hogyan épül fel?** Ugyanúgy, mint az I. rész, és ugyanazon az alkalmazáson, a **Korong Kézművesházon**. Az alap a 12. fejezet végi állapot. A 13–18. fejezetet érdemes sorban végigvenni, a többit tetszőleges sorrendben is lehet. A 25–28. fejezet egyetlen webáruház négy lépésben: ezt akkor is elkezdheted, ha csak az I. résszel végeztél, a fejezetek eleje megmondja, mit kell hozzá átvenned. A 29–30. fejezet az irodai munkát támogatja (rendelés, jóváhagyás, import, kimutatás), a 31. pedig azoknak szól, akik a keresőből érkeznek.
 
 **Új jelölések.** Az **Elmélet** doboz a fogalmak és a döntések hátterét adja. A fejezetek végén a *Vizsgaszemmel* helyett **Interjún** doboz áll. Az, hogy melyik téma milyen szinten várható el, szakmai becslés, nem felmérés eredménye.
 
@@ -55,8 +55,12 @@ Licenc: [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 | 26 | Fizetés | medior | lektorálásra vár |
 | 27 | PDF és térkép | junior–medior | lektorálásra vár |
 | 28 | Törlés, archívum, visszaállítás | medior | lektorálásra vár |
-| 29 | Architektúra | senior | lektorálásra vár |
-| 30 | Régi rendszer átvétele | senior | lektorálásra vár |
+| 29 | Ügyviteli űrlapok | medior | lektorálásra vár |
+| 30 | Jóváhagyás, import, irányítópult | medior | lektorálásra vár |
+| 31 | Nyilvános oldal: keresők, kapcsolati űrlap, két nyelv | medior | lektorálásra vár |
+| 32 | Architektúra | senior | lektorálásra vár |
+| 33 | Funkciókapcsoló és több bérlő | senior | lektorálásra vár |
+| 34 | Régi rendszer átvétele | senior | lektorálásra vár |
 | E | Függelék: TypeScript C#-osoknak | junior | lektorálásra vár |
 | F | Függelék: interjúra készülve | minden szint | lektorálásra vár |
 | G | Függelék: merre tovább? | minden szint | lektorálásra vár |
@@ -395,7 +399,7 @@ A 8. fejezetben a controllerből kikerült az adatbázis, és a szolgáltatásba
 
 > **Jó tudni:** egy repository metódusa **listát, objektumot vagy számot** adjon vissza, `IQueryable<T>`-t ne. Az `IQueryable` egy el nem küldött lekérdezés: aki megkapja, tovább írja, és ő dönti el, milyen SQL fut le. A határ ilyenkor csak látszólag van meg. Tesztben is ez okozza a legtöbb gondot, mert egy lista mögé tett `IQueryable` olyat is lefuttat, amit az adatbázis nem tud.
 
-> **Háttér: a nézetmodell és a rétegek.** A `SearchAsync` `WorkshopFilter`-t vár, és `WorkshopListItem`-et ad vissza, mindkettő a `ViewModels` mappában van. Szigorúan nézve az adatréteg ezzel a megjelenítésre hivatkozik. Egyetlen projektnél ez vállalható, mert a másik megoldás két egyforma osztály és egy átmásolás lenne. Ha a rétegek külön projektbe kerülnek (29. fejezet), a két típusnak a belső rétegbe kell költöznie.
+> **Háttér: a nézetmodell és a rétegek.** A `SearchAsync` `WorkshopFilter`-t vár, és `WorkshopListItem`-et ad vissza, mindkettő a `ViewModels` mappában van. Szigorúan nézve az adatréteg ezzel a megjelenítésre hivatkozik. Egyetlen projektnél ez vállalható, mert a másik megoldás két egyforma osztály és egy átmásolás lenne. Ha a rétegek külön projektbe kerülnek (32. fejezet), a két típusnak a belső rétegbe kell költöznie.
 
 ---
 
@@ -1980,7 +1984,7 @@ public class MaintenanceMiddleware(RequestDelegate next, IOptions<SiteOptions> o
 1. **Pontosabb napló.** A `StaffActivityFilter` a `409`-cel elutasított mentésre is azt írja, hogy „rendben”. Az `executed.Result` alapján különböztesd meg. (Segítség: `IStatusCodeActionResult`.)
 2. **Nyitvatartás.** A `Site` szakaszba kerüljön `MaintenanceUntil` időpont. A `Retry-After` ebből számolódjon, és az oldal is írja ki, mikor nyit újra a weboldal. Mi legyen, ha az időpont már elmúlt?
 3. **Biztonsági fejlécek.** Írj middleware-t, amely minden válaszhoz hozzáadja az `X-Content-Type-Options: nosniff` és a `Referrer-Policy: strict-origin-when-cross-origin` fejlécet. A statikus fájlokhoz is odakerül? A 19. fejezetben folytatjuk.
-4. **Két nyelv.** A `UseRequestLocalization` most csak a `hu-HU`-t ismeri. Vedd fel az `en-US`-t is, és nézd meg, mi változik a `?culture=en-US` paraméterrel: a dátum, a tizedesjel, a hibaüzenetek? Írd össze, mi kellene még egy valódi kétnyelvű oldalhoz.
+4. **Két nyelv.** A `UseRequestLocalization` most csak a `hu-HU`-t ismeri. Vedd fel az `en-US`-t is, és nézd meg, mi változik a `?culture=en-US` paraméterrel: a dátum, a tizedesjel, a hibaüzenetek? Írd össze, mi kellene még egy valódi kétnyelvű oldalhoz. (A 31.4-ben el is készül.)
 5. **Kérésazonosító.** Ha a kérésnek van `X-Request-Id` fejléce, kerüljön bele minden naplósorba (`logger.BeginScope`), ha nincs, kapjon egyet, és a válaszban is legyen ott. Mire jó ez, ha a `WorkshopPartner` hívja a Korongot?
 
 > **Interjún.** A „mi történik, amikor megérkezik egy kérés?” az egyik legtöbbet eláruló kérdés, mert bármilyen mélyen lehet rá válaszolni. Kezdd a lánccal és a sorrenddel, utána jöhet a végpont, a modellkötés, a szűrők, az action és a nézet. Az élettartamokból a tipikus továbbkérdezés: mi történik, ha egy singleton scoped szolgáltatást kap?
@@ -3231,7 +3235,7 @@ public IAsyncEnumerable<BookingRow> StreamYear(int year)
 1. **Előnézet.** A fájl kiválasztásakor TypeScripttel mutasd meg a képet (`URL.createObjectURL`), és 10 MB fölött már a böngésző szóljon. A szerveroldali ellenőrzés miért marad?
 2. **Bélyegkép.** A lista kártyáin 1200 képpontos kép töltődik le 300 képpontos helyre. Mentsen a szolgáltatás egy kisebb változatot is, és a nézet az `srcset` attribútummal kínálja fel mindkettőt.
 3. **Gazdátlan fájlok.** Írj metódust, amely összeveti a mappát az adatbázissal, és kilistázza, amelyikre senki sem hivatkozik. A visszaállítható törlés (17.3) miatt mire kell figyelned?
-4. **Import.** A munkatárs CSV-ből is felvehessen foglalkozásokat. Minden sort ellenőrizz a meglévő szabályokkal, és ha bármelyik hibás, egy se kerüljön be. A hibákat sorszámmal írd ki.
+4. **Import.** A munkatárs CSV-ből is felvehessen foglalkozásokat. Minden sort ellenőrizz a meglévő szabályokkal, és ha bármelyik hibás, egy se kerüljön be. A hibákat sorszámmal írd ki. (Egy árlistával, előnézettel a 30.3 is megoldja.)
 5. **Ismétlés képpel.** A 16.4 gombjával készült másolatnak nincs képe. Miért rossz megoldás az `ImageName` egyszerű átmásolása? (Mi történik, ha az egyiken kicserélik a képet?) Készítsd el jól.
 6. **Másik tár.** Készíts egy `MemoryFileStorage` osztályt a tesztekhez, és cseréld le vele a mappás változatot a `WorkshopWebFactory`-ban. Mit nyer vele a teszt, és mit nem fog ellenőrizni?
 
@@ -7123,7 +7127,7 @@ Két olyan dolog jön, amely sok vizsgaremekben ott van, és jól mutat, ha rend
 >
 > | Módszer | Előnye | Hátránya |
 > |---|---|---|
-> | HTML-ből, böngészővel (Playwright, 15. fejezet) | a meglévő Razor-nézet és css jó hozzá | egy egész böngésző fut a szerveren, több száz MB |
+> | HTML-ből, böngészővel (Playwright, 23.5) | a meglévő Razor-nézet és css jó hozzá | egy egész böngésző fut a szerveren, több száz MB |
 > | kódból felépítve (QuestPDF) | gyors, csak egy NuGet-csomag, tesztelhető | az elrendezést C#-ban kell leírni |
 > | kész sablon kitöltése (Word, PDF-űrlap) | a sablont más is szerkesztheti | drága könyvtárak, kényes formátum |
 >
@@ -7338,7 +7342,7 @@ A kiállított számlát ráadásul évekig meg kell őrizni, módosítani pedig
 
 A PDF kinézetét teszt nem nézi, azt neked kell. Készíts egy hatvan tételes rendelést is: ott látszik, jó-e az oldaltörés.
 
-Ha a térképet böngészős teszttel nézed (15. fejezet), a csempéket **helyettesítsd**. Az OpenStreetMap szabályzata tiltja az automatikus letöltést, a teszted pedig ne egy idegen kiszolgálótól függjön:
+Ha a térképet böngészős teszttel nézed (23.5), a csempéket **helyettesítsd**. Az OpenStreetMap szabályzata tiltja az automatikus letöltést, a teszted pedig ne egy idegen kiszolgálótól függjön:
 
 ```text
 await page.RouteAsync("https://tile.openstreetmap.org/**",
@@ -7780,7 +7784,1268 @@ modelBuilder.Entity<Product>().HasIndex(p => p.Name).IsUnique();
 
 ---
 
-# 29 – Architektúra: hová kerüljön, és ki tudhat róla?
+# 29 – Ügyviteli űrlapok: tételek, legördülők, címkék, lépések
+
+| | |
+|---|---|
+| **Témakör** | fej–tétel űrlap (*master–detail*) változó számú sorral, `Items[0].Quantity`; egymástól függő legördülők; több-több kapcsolat jelölőnégyzetekkel; több lépéses űrlap piszkozattal |
+| **Előfeltétel** | 14. fejezet (TypeScript); a 29.3-hoz a 25., a 29.4-hez a 20. fejezet |
+| **Emlékeztető** | űrlap, `asp-for`: 4. fejezet; `FormError` és `CheckAsync`: 8.1; változatszám: 8.4; szűrt egyedi index: 26.2 |
+| **Becsült idő** | 1 hét (kb. 6 óra) |
+
+Az eddigi űrlapjaink egyetlen sort írtak egyetlen táblába. Egy cég belső rendszerében ez a ritkább: a számla, a munkalap, a szállítólevél, a rendelés mind egy **fej** és alatta tetszőleges számú **tétel**. Ez a fejezet négy olyan űrlapot mutat, amely szinte minden ügyviteli rendszerben előkerül. A Korong most nem elad, hanem vásárol: agyagot, mázat és fonalat rendel a beszállítóitól.
+
+**Olvasnivaló a fejezethez:** [Model binding: Collections](https://learn.microsoft.com/aspnet/core/mvc/models/model-binding?view=aspnetcore-10.0#collections) és [Many-to-many relationships](https://learn.microsoft.com/ef/core/modeling/relationships/many-to-many) (Microsoft Learn, angolul).
+
+---
+
+## 29.1 Fej és tételek egy űrlapon
+
+**Cél:** az *Anyagrendelés* űrlapján a munkatárs annyi sort vesz fel, amennyit akar, törölhet közülük, és egyetlen *Mentés* mindent elküld.
+
+**Oldalak:** `/admin/purchases`, `/admin/purchases/create`, `/admin/purchases/edit/3`
+
+> **Új elem: lista a modellkötésben**
+>
+> A HTML-űrlap név–érték párokat küld, listát nem ismer. Az ASP.NET a **névből** tudja meg, melyik érték hová tartozik:
+>
+> ```text
+> SupplierId=1
+> Items[0].MaterialId=3   Items[0].Quantity=5
+> Items[1].MaterialId=7   Items[1].Quantity=2
+> ```
+>
+> Ebből egy `List<PurchaseRowViewModel> Items` lesz, két elemmel. A sorszámozás nulláról indul, és **nem lehet benne hézag**: ha a `[0]` után a `[2]` következik, a kötés a hiányzó `[1]`-nél megáll.
+
+**Működés:**
+
+1. Négy új entitás: `Supplier` (beszállító), `Material` (egy tétel az árlistáján: cikkszám, név, egység, ár), `Purchase` (a fej) és `PurchaseItem` (egy sor). `Add-Migration AddPurchasing`, `Update-Database`. A mintaadatok három beszállítót és kilenc anyagot tartalmaznak.
+2. Az űrlapmodellben a sorok saját típust kapnak, saját szabályokkal. Az ellenőrzés a lista minden elemére lefut:
+
+   ```csharp
+   [MinLength(1, ErrorMessage = "Legalább egy tétel kell.")]
+   public List<PurchaseRowViewModel> Items { get; set; } = [];
+   ```
+
+   ```csharp
+   public class PurchaseRowViewModel
+   {
+       // Nulla, ha a sor még nincs az adatbázisban.
+       public int Id { get; set; }
+
+       [Required(ErrorMessage = "Válassz anyagot.")]
+       public int? MaterialId { get; set; }
+
+       [Required(ErrorMessage = "Add meg a mennyiséget.")]
+       [Range(1, 1000, ErrorMessage = "A mennyiség 1 és 1000 között lehet.")]
+       public int? Quantity { get; set; }
+   }
+   ```
+
+3. A sor egy részleges nézet, a `_PurchaseRow.cshtml`. A `for` attribútum nemcsak a modellt adja át, hanem a név elejét is, ezért lesz a benne lévő `asp-for="Quantity"`-ből `Items[2].Quantity`:
+
+   ```html
+   @for (int i = 0; i < Model.Items.Count; i++)
+   {
+       <partial name="_PurchaseRow" for="Items[i]" />
+   }
+   ```
+
+   A `foreach` itt nem jó: abban nincs sorszám, minden sor ugyanazt a nevet kapná.
+4. Az új sor mintája egy `<template>`, amelyet a böngésző nem jelenít meg, és az űrlappal sem küld el:
+
+   ```html
+   <template id="row-template">
+       <partial name="_PurchaseRow" model="new PurchaseRowViewModel()" />
+   </template>
+   ```
+
+5. A `Scripts/purchase-form.ts` ezt másolja le. Hozzáadás és törlés után újraszámozza a sorokat, így nem marad hézag:
+
+   ```ts
+   function addRow(): void {
+       rows.append(template.content.cloneNode(true));
+       renumber();
+       find<HTMLSelectElement>("tr:last-child select", rows).focus();
+   }
+
+   // A modellkötés 0-tól induló, hézag nélküli sorszámokat vár.
+   function renumber(): void {
+       [...rows.children].forEach((row, index) => {
+           // Items[3].Quantity vagy Quantity: az utolsó pont utáni rész kell.
+           const rename = (name: string) => `Items[${index}].${name.split(".").pop()}`;
+           const fields = row.querySelectorAll<HTMLInputElement | HTMLSelectElement>("[name]");
+           for (const field of fields) {
+               if (field.name === "__Invariant") {
+                   // Az ASP.NET rejtett mezője: az értéke egy számmező neve.
+                   field.value = rename(field.value);
+               } else {
+                   field.name = rename(field.name);
+                   field.id = field.name.replace(/\W/g, "_");
+               }
+           }
+       });
+       showTotals();
+   }
+   ```
+
+   A `focus()` apróság, de aki naponta húsz rendelést rögzít, annak ez a különbség az egér és a billentyűzet között.
+6. Mindkét gomb `type="button"`. Enélkül a gomb alapértelmezése `submit`, és az *Új sor* elküldené az űrlapot.
+
+**Mentés: mi változott?** Módosításkor háromféle sor jön vissza: ami megmaradt, ami új, és van, ami nem jön vissza, mert kitörölték. A `Purchasing/PurchaseService.cs`-ben:
+
+```csharp
+// Ami nem jött vissza az űrlappal, azt a felhasználó kitörölte.
+purchase.Items.RemoveAll(item => form.Items.All(row => row.Id != item.Id));
+List<PurchaseItem> saved = purchase.Items.ToList();
+foreach (PurchaseRowViewModel row in form.Items)
+{
+    PurchaseItem? item = saved.Find(i => i.Id == row.Id);
+    if (item is null)
+    {
+        item = new PurchaseItem();
+        purchase.Items.Add(item);
+    }
+    item.MaterialId = row.MaterialId!.Value;
+    item.Quantity = row.Quantity!.Value;
+    // Az ár soha nem az űrlapból jön.
+    item.UnitPrice = prices[item.MaterialId];
+}
+```
+
+A listából kivett tételt az EF törli az adatbázisból is, mert a `PurchaseItem` rendelés nélkül nem létezhet (kötelező kapcsolat). Ehhez a rendelést a tételeivel együtt kell betölteni: `Include(p => p.Items)`.
+
+**Képernyőkép:**
+
+<!-- kép: web_purchase -->
+<p class="figure"><img class="shot" src="img/web_purchase.png" alt="Új anyagrendelés: beszállító, határidő, három tétel, soronkénti és teljes összeg" width="560"></p>
+
+**Ellenőrizd:**
+
+| Mit csinálsz? | Mi az elvárt eredmény? |
+|---|---|
+| Három sor, a középső törlése, *Mentés* | két tétel, a harmadik nem veszett el |
+| Módosítás: egy sor törlése, egy átírása, egy új | mind a három változás látszik, az átírt sor azonosítója a régi |
+| Minden sor törlése, *Mentés* | „Legalább egy tétel kell.” |
+| Kétszer ugyanaz az anyag | a **második** sor alatt: „Ez az anyag már szerepel feljebb.” |
+
+A legutolsó hibát a `CheckAsync` találja meg (8.1), és a sor nevével adja vissza: `new FormError($"Items[{i}].MaterialId", …)`. Mivel ugyanaz a név, mint az űrlapmezőé, az üzenet a megfelelő sorba kerül.
+
+> **Figyeld meg: a hézag csendben töröl.** Vedd ki a törlés utáni `renumber()` hívást, és töröld a három sor közül a középsőt. Nincs hibaüzenet, a mentés sikeres, és a harmadik tétel eltűnt. A kötés a hiányzó `[1]`-nél abbahagyta, neki ez egy egyelemű lista. Ez a fej–tétel űrlapok leggyakoribb hibája, és csak akkor derül ki, amikor a beszállító kevesebb agyagot hoz.
+
+> **Figyeld meg: a tételek nem módosítják a fejet.** A 8.4 változatszáma az a sor, amelyik megváltozott. Ha két munkatárs csak a mennyiségeket írja át, a `Purchases` sora érintetlen marad, a `Version` is, és az ütközést senki nem veszi észre. Ezért van a fejen egy `ModifiedAt`, amelyet minden mentés átír. Vedd ki, és az `Edit_OnlyARowChangedMeanwhile_IsConflict` teszt piros lesz.
+
+> **Figyeld meg: a rejtett `__Invariant` mező.** A `type="number"` mező mellé az ASP.NET egy rejtett mezőt is tesz: `name="__Invariant" value="Items[0].Quantity"`. Ezzel jelzi, hogy annak a mezőnek az értékét ne magyarul olvassa, hiszen a böngésző tizedespontot küld (4.2). Az első változatunk ezt is átnevezte `Items[0].__Invariant`-ra. Egész számoknál semmi nem látszik belőle, a 2,5 kilós tétel viszont hibás értéket jelezne.
+
+> **Jó tudni: van más megoldás is.** Ha minden sor elé kerül egy rejtett `Items.Index` mező egy tetszőleges kulccsal (`Items.Index=a1`, `Items[a1].Quantity=5`), a kötés a kulcsokon megy végig, és nem kell újraszámozni. Cserébe hiba esetén a kiszolgáló 0-tól számozott sorokat rajzol vissza, a hibaüzenetek viszont az `a1` névhez tartoznak, és nem jelennek meg. Ezért maradtunk az újraszámozásnál.
+
+> **Jó tudni: hány sor fér bele?** Egy űrlap alapbeállítással legfeljebb 1024 értéket küldhet. Nálunk egy sor négy érték, tehát a 255. sor körül a kérés `400`-as hibával elakad, mielőtt az actionhöz érne. Ennyi tételt kézzel nem ír be senki, azt fájlból töltik be (30.3).
+
+---
+
+## 29.2 Egymástól függő legördülők
+
+**Cél:** az anyagok listája mindig a kiválasztott beszállítóé legyen.
+
+Ez a „megye, aztán település” feladat, csak más szavakkal. Három dolgot kell megoldani: honnan jön a második lista, mi legyen azzal, amit már kiválasztottak, és mi történik hiba után.
+
+**Működés:**
+
+1. Egy JSON-választ adó action a `PurchasesController`-ben:
+
+   ```csharp
+   // GET: /admin/purchases/materials?supplierId=2: a legördülőkbe, JSON-ban
+   public async Task<IActionResult> Materials(int supplierId)
+   {
+       return Json(await purchaseService.GetMaterialsAsync(supplierId));
+   }
+   ```
+
+   A címét a nézet írja a legördülőre (`data-materials-url="@Url.Action("Materials")"`), így a szkriptben nincs beégetett cím.
+2. A beszállító váltása. Ha már van kitöltött sor, előbb kérdez:
+
+   ```ts
+   async function changeSupplier(): Promise<void> {
+       const hasMaterial = [...rows.querySelectorAll("select")].some(s => s.value !== "");
+       if (hasMaterial && !confirm("Más beszállítónál más az árlista, a tételek törlődnek. Folytatod?")) {
+           supplier.value = chosenSupplier;
+           return;
+       }
+       chosenSupplier = supplier.value;
+       setMaterials([]);
+
+       // Ha gyorsan vált kétszer, az első válasza ne írja felül a másodikat.
+       request.abort();
+       request = new AbortController();
+       if (chosenSupplier !== "") {
+           const url = `${supplier.dataset.materialsUrl}?supplierId=${chosenSupplier}`;
+           setMaterials(await getJson<MaterialItem[]>(url, request.signal));
+       }
+   }
+   ```
+
+3. A `setMaterials` a **sablon** legördülőjét tölti fel, majd egyetlen üres sorral indul újra. Minden későbbi *Új sor* már ezt a listát másolja.
+4. Az oldal első megjelenésekor és hiba után nem a szkript, hanem a szerver tölti fel a listát. A `ShowFormAsync` ezért a `form.SupplierId` alapján kéri le az anyagokat, ahogy a 4.1-ben a kategóriákat.
+5. A szerver nem hiszi el, hogy a kettő összetartozik. A böngészőben bárki átírhat egy `value`-t, ezért a `CheckAsync` ezt is megnézi:
+
+   ```csharp
+   if (materials.All(m => m.Id != materialId))
+   {
+       errors.Add(new FormError(field, "Ezt nem ez a beszállító árulja."));
+   }
+   ```
+
+**Ellenőrizd:**
+
+| Mit csinálsz? | Mi az elvárt eredmény? |
+|---|---|
+| *Agyagbánya Kft.*, egy tétel, majd *Fonalvilág Bt.*, *Mégse* | az *Agyagbánya* marad, a tétel is |
+| Ugyanez, *OK* | egy üres sor, benne három fonal |
+| Hibás mennyiség, *Mentés* (a böngésző ellenőrzése nélkül) | az oldal újra megjelenik, a legördülők tele vannak, a választás megmaradt |
+| F12, *Network*, lassított kapcsolat, két gyors váltás | a másodikként választott beszállító anyagai látszanak |
+
+> **Figyeld meg: a lassú válasz.** Az `AbortController` nélkül a két válasz sorrendjét a hálózat dönti el. Ha az elsőé később ér be, a *Fonalvilág* neve alatt agyagok sorakoznak. A saját gépeden soha nem fordul elő, telefonon, térerő szélén igen. A böngészős teszt az első választ szándékosan 700 ezredmásodpercig visszatartja.
+
+> **Jó tudni: ha ötszáz anyag van.** A legördülő húsz-harminc elemig kényelmes. Fölötte keresőmező kell, amely gépelés közben kérdez (7.3), és csak a talált tízet mutatja. Ugyanez a helyzet a települések listájával: megyénként is több száz van.
+
+---
+
+## 29.3 Címkék jelölőnégyzettel
+
+**Cél:** egy termékhez több címke is tartozhat (*Ajándéknak*, *Kezdőknek*), a boltban pedig címkére lehet szűrni.
+
+A 10.2 jelentkezése is több-több kapcsolat volt, de ott a kapcsolótáblának saját adatai voltak, ezért saját osztályt kapott. A címkénél csak az számít, hogy van-e kapcsolat. Ilyenkor a kapcsolótáblát az EF Core elkészíti magától.
+
+**Működés:**
+
+1. Két lista, egymás felé. Más nem kell hozzá:
+
+   ```csharp
+   // Models/Tag.cs
+   public List<Product> Products { get; set; } = [];
+   ```
+
+   ```csharp
+   // Models/Product.cs
+   public List<Tag> Tags { get; set; } = [];
+   ```
+
+   Az `Add-Migration AddProductTags` ebből egy `ProductTag` nevű táblát készít `ProductsId` és `TagsId` oszloppal, a kettő együtt a kulcs.
+2. Az űrlapmodellben a bejelölt azonosítók és a kínálat két külön lista (`TagIds` és `Tags`). A nézetben minden jelölőnégyzetnek **ugyanaz a neve**, csak az értéke más:
+
+   ```html
+   <input type="checkbox" name="TagIds" value="@tag.Id" id="tag-@tag.Id"
+          checked="@Model.TagIds.Contains(tag.Id)" class="form-check-input" />
+   ```
+
+   A Razor a `checked="false"` attribútumot kihagyja, a `true`-ból pedig `checked="checked"` lesz.
+3. A mentés a `ProductService`-ben:
+
+   ```csharp
+   List<Tag> tags = await context.Tags
+       .Where(t => form.TagIds.Contains(t.Id))
+       .ToListAsync();
+   product.Tags.Clear();
+   product.Tags.AddRange(tags);
+   ```
+
+   Ez kegyetlennek látszik, pedig nem töröl ki mindent. Az EF a mentéskor hasonlítja össze a régi és az új listát. Ha az 1, 2, 3 címkéből 2, 3, 4 lesz, a naplóban egyetlen `DELETE` és egyetlen `INSERT` látszik.
+4. A szűrés egy feltétel: `.Where(p => tagId == null || p.Tags.Any(t => t.Id == tagId))`.
+
+**Képernyőkép:**
+
+<!-- kép: web_tags -->
+<p class="figure"><img class="shot" src="img/web_tags.png" alt="A bolt „Természetes anyag” címkére szűrve, két termékkel" width="560"></p>
+
+**Ellenőrizd:**
+
+| Mit csinálsz? | Mi az elvárt eredmény? |
+|---|---|
+| Két címke bejelölése, *Mentés*, *Módosítás* újra | ugyanaz a kettő van bejelölve |
+| Minden pipa kivétele, *Mentés* | a termékhez nem tartozik címke |
+| Üres név és egy új pipa, *Mentés* | hibaüzenet, és az új pipa megmaradt |
+
+> **Figyeld meg: az üres és a hiányzó.** A be nem jelölt négyzetet a böngésző egyáltalán nem küldi el. Ha egy sincs bejelölve, a kérésben nincs `TagIds`, a modellben pedig üres lista marad. Ezért a szerver nem tudja megkülönböztetni azt, hogy „vegyél le mindent” attól, hogy „ezen az űrlapon nincsenek is címkék”. Ha egy másik oldal vagy egy API is menti a terméket, és nem küld címkéket, az összeset letörli. Az API-ban (14.1) ezért legyen a mező `null`, ha nem küldték, és csak akkor nyúlj a listához, ha nem `null`.
+
+> **Figyeld meg: `Include` nélkül.** Ha a terméket a címkéi nélkül töltöd be, a `Tags` üres. A `Clear` nem töröl semmit, az `AddRange` pedig a már meglévőket is beszúrná: `Violation of PRIMARY KEY constraint 'PK_ProductTag'`. Ezért került az `Include(p => p.Tags)` a `FindAsync`-be.
+
+---
+
+## 29.4 Több lépésben
+
+**Cél:** egy iskola vagy egy cég saját foglalkozást kérhet: mit és mikor, kik jönnek, végül ellenőrzés és elküldés. Bármikor félbehagyhatja, és másnap, másik gépről folytathatja.
+
+**Oldalak:** `/grouprequests`, `/grouprequests/plan`, `/grouprequests/contact`, `/grouprequests/summary`
+
+> **Elmélet: hol várakozzon a félkész adat?**
+>
+> | Hely | Előnye | Hátránya |
+> |---|---|---|
+> | rejtett mezők, lépésről lépésre visszaküldve | a szerver nem tárol semmit | az *Előző* gomb és az oldal bezárása mindent eldob; a felhasználó átírhatja |
+> | `TempData`, `Session` | kevés kód | húsz perc tétlenség után üres; két lapon összekeveredik |
+> | egyetlen oldal, a lépéseket JavaScript váltja | gyors | a mentést és a folytatást ez sem oldja meg |
+> | **piszkozat az adatbázisban** | napokkal később, másik gépen is megvan | be kell lépni hozzá; a régi piszkozatokat takarítani kell |
+>
+> Két-három rövid lépésnél az első is elég. Ahol az emberek félbehagyják (pályázat, biztosítás, jelentkezés), ott a negyedik kell.
+
+**Működés:**
+
+1. A `GroupRequest` entitás minden mezője lehet `null`, mert a piszkozatból bármi hiányozhat. A `SubmittedAt` dönti el, hogy piszkozat-e. Egy felhasználónak egyszerre egy lehet, ezt szűrt egyedi index tartja be:
+
+   ```csharp
+   // Egy felhasználónak egyszerre egy félbehagyott kérése lehet.
+   modelBuilder.Entity<GroupRequest>()
+       .HasIndex(r => r.UserId)
+       .IsUnique()
+       .HasFilter("[SubmittedAt] IS NULL");
+   ```
+
+2. **Minden lépésnek saját űrlapmodellje van**, csak a saját szabályaival: `GroupPlanStep` és `GroupContactStep`. Mindkettő tud olvasni a piszkozatból (`From`) és írni bele (`CopyTo`). A „legalább két héttel előre” szabály egy kis saját attribútum, mint az 5.3-ban: `[DaysAhead(14, ErrorMessage = "…")]`.
+3. Egy lépés mentése. Az oldalon két elküldő gomb van, a másodiknak neve és értéke is:
+
+   ```html
+   <button type="submit" class="btn btn-primary">Tovább</button>
+   <button type="submit" name="later" value="true" formnovalidate class="btn btn-outline-secondary">Mentem, később folytatom</button>
+   ```
+
+   ```csharp
+   // POST: /grouprequests/plan
+   [HttpPost]
+   public async Task<IActionResult> Plan(GroupPlanStep step, bool later)
+   {
+       if (!CanSave(later))
+       {
+           return await ShowPlanAsync(step);
+       }
+       await requests.SaveAsync(UserId, step.CopyTo);
+       return later ? ContinueLater() : RedirectToAction(nameof(Contact));
+   }
+   ```
+
+   Csak annak a gombnak a neve megy el, amelyikre kattintottak. A `formnovalidate` a böngésző ellenőrzését kapcsolja ki ennél az egy gombnál.
+4. Félbehagyáskor az **üres** mező nem baj, a **rosszul kitöltött** igen. Ami egy `nvarchar(30)` oszlopba nem fér bele, az piszkozatként sem menthető:
+
+   ```csharp
+   private bool CanSave(bool later)
+   {
+       return ModelState.IsValid || later && ModelState.Values.All(entry =>
+           entry.ValidationState != ModelValidationState.Invalid
+           || string.IsNullOrEmpty(entry.AttemptedValue));
+   }
+   ```
+
+5. A címsorba bárki beírhatja a harmadik lépés címét. Minden lépés megnyitásakor végignézzük az előzőeket, ugyanazokkal a szabályokkal, amelyekkel mentettük őket:
+
+   ```csharp
+   // Az első lépés, amely még nincs kész; null, ha a kért oldal megnyitható.
+   private IActionResult? FindUnfinished(GroupRequest? draft, string page)
+   {
+       string? unfinished = !TryValidateModel(GroupPlanStep.From(draft)) ? nameof(Plan)
+           : page == nameof(Summary) && !TryValidateModel(GroupContactStep.From(draft))
+               ? nameof(Contact)
+           : null;
+   ```
+
+   A `TryValidateModel` a modellkötéskor lefutó ellenőrzés, csak kézzel indítva.
+6. Az elküldés ugyanezt futtatja le, és a változatszámmal azt is megnézi, hogy azt küldi-e el, amit a felhasználó átnézett. A visszaigazoló levél ugyanabban a mentésben kerül a kimenő postaládába (20.2). Az elküldött kérések a munkatársnál a `/admin/grouprequests` listájában jelennek meg.
+
+**Képernyőkép:**
+
+<!-- kép: web_steps -->
+<p class="figure"><img class="shot" src="img/web_steps.png" alt="A harmadik lépés: a kérés összefoglalása, Elküldöm és Módosítom" width="560"></p>
+
+**Ellenőrizd:**
+
+| Mit csinálsz? | Mi az elvárt eredmény? |
+|---|---|
+| Csak a létszámot töltöd ki, *Mentem, később folytatom* | a listában „piszkozat”, a *Folytatom* után a létszám megvan |
+| Ugyanez 500 fővel | hibaüzenet: 6 és 40 fő között |
+| A *3. Ellenőrzés* fülre kattintasz, amíg az első lépés félkész | az első lépés, felette: „Előbb ezt a lépést fejezd be.” |
+| Az ellenőrzés oldalán állsz, másik lapon átírod a létszámot, *Elküldöm* | „Közben egy másik lapon módosítottad. Nézd át újra.” |
+| *Run All Tests* | 214 zöld teszt |
+
+> **Figyeld meg: ami tegnap jó volt, ma már nem.** A piszkozat szeptember elsején készült, szeptember huszadikára. Aki tizedikén folytatja, annál az első lépés rég kész, a „két héttel előre” szabálynak viszont már nem felel meg. Ezért nem elég lépésenként ellenőrizni és egy `IsStep1Done` oszlopot tárolni. Az elküldés mindent újra ellenőriz, és ha kell, visszavisz az első lépéshez. A `Submit_DateTooCloseByNow_GoesBackToTheFirstStep` teszt pontosan ezt játssza el.
+
+> **Figyeld meg: a dupla kattintás itt kétféleképpen fáj.** Az első lépésnél két egyszerre érkező kérés két piszkozatot szúrna be, ezt az egyedi index állítja meg. Később pedig mindkettő ugyanazt a sort írná, és a változatszám miatt a második kap `DbUpdateConcurrencyException`-t. A felhasználó egyikről sem tehet. A `SaveAsync` ezért elkapja a hibát, és még egyszer megpróbálja, az új állapotból kiindulva. Az utódosztály miatt (`DbUpdateConcurrencyException : DbUpdateException`) egyetlen `catch` elég.
+
+## Mi a hiba?
+
+**A)** Öt tétel látszik az űrlapon, a mentés után mégis csak egy marad.
+
+```html
+@foreach (PurchaseRowViewModel item in Model.Items)
+{
+    <input name="Items[0].Quantity" value="@item.Quantity" />
+}
+```
+
+**B)** Két **új** sort veszel fel egyszerre, és csak a második mentődik el. Miért?
+
+```csharp
+foreach (PurchaseRowViewModel row in form.Items)
+{
+    PurchaseItem? item = purchase.Items.Find(i => i.Id == row.Id);
+    if (item is null)
+    {
+        item = new PurchaseItem();
+        purchase.Items.Add(item);
+    }
+    …
+}
+```
+
+**C)** Az *Új sor* gomb megnyomásakor az oldal újratöltődik, és hibaüzenetek jelennek meg.
+
+```html
+<button id="add-row" class="btn btn-outline-primary">Új sor</button>
+```
+
+**D)** Egy felhasználó 1 forintért rendelt 200 zsák agyagot. Mit kell kivenni az űrlapmodellből?
+
+```csharp
+public class PurchaseRowViewModel
+{
+    public int? MaterialId { get; set; }
+    public int? Quantity { get; set; }
+    public int UnitPrice { get; set; }
+}
+```
+
+**E)** Mi történik annál a terméknél, amelyet egy régi mobilalkalmazás ment el, amely még nem tud a címkékről?
+
+```csharp
+product.Tags = await context.Tags
+    .Where(t => request.TagIds.Contains(t.Id)).ToListAsync();
+```
+
+## Gyakorló feladatok
+
+1. **Sorrend.** A tételeket fel-le lehessen mozgatni két gombbal, és a sorrend maradjon meg. Milyen új oszlop kell hozzá, és ki tölti ki: a böngésző vagy a szerver?
+2. **JavaScript nélkül is.** Az *Új sor* legyen `formaction`-nel küldött gomb, amely egy üres sorral egészíti ki a listát, és mentés nélkül mutatja újra az űrlapot. Miért kell előtte a `ModelState.Clear()`?
+3. **Egység és tizedes.** A mennyiség lehessen 2,5 kg is, de csak annál az anyagnál, amelyiket kilóra mérik. Hol dől el, hogy melyiknél szabad?
+4. **Címkék karbantartása.** A munkatárs vehessen fel és nevezhessen át címkét, és egyet összevonhasson egy másikkal: a termékek ne vesszenek el. A 28.3 archívumából visszahozott termékről hiányoznak a címkék. Miért, és hol javítanád?
+5. **Régi piszkozatok.** Fél évnél régebbi piszkozat ne maradjon az adatbázisban. Hová kerül a takarítás (20.3), és kell-e előtte levél?
+6. **Alkategóriák.** A kategóriának lehessen szülője (*Textil → Szövés*). Írd meg a függő legördülőt hozzá, és oldd meg, hogy egy kategória ne lehessen a saját unokája gyereke.
+
+> **Interjún.** A „hogyan küldenél el egy számlát a tételeivel?” kérdésre két jó válasz van: indexelt mezőnevek egy hagyományos űrlapon, vagy JSON egy API-nak. Mondd el, melyik mikor jó, és utána azt, amit kevesen szoktak: honnan tudod, melyik sort törölték, és mi történik, ha ketten szerkesztik ugyanazt a rendelést.
+
+---
+
+# 30 – Jóváhagyás, tömeges művelet, import, irányítópult
+
+| | |
+|---|---|
+| **Témakör** | jóváhagyási folyamat (*workflow*) állapotokkal, négy szem elvvel és összeghatárral; tömeges művelet kijelölt sorokon; CSV- és Excel-fájl betöltése előnézettel; irányítópult (*dashboard*) diagrammal |
+| **Előfeltétel** | 29. fejezet |
+| **Emlékeztető** | erőforrás-alapú jogosultság: 19.1; változatszám: 8.4; kimenő postaláda: 20.2; feltöltés: 18.1; CSP: 19.5 |
+| **Becsült idő** | 1 hét (kb. 6 óra) |
+
+A 29. fejezetben bárki rendelhetett bármennyiért. Egy valódi cégnél az első kérdés az, hogy **ki hagyta jóvá**, a második az, hogy *száz rendelésnél is egyenként kell-e kattintani*, a harmadik az, hogy *a beszállító az árlistát Excelben küldi, ki gépeli be*, a negyediket pedig a tulajdonos teszi fel: *hogy állunk*. Ez a fejezet ezt a négyet építi meg.
+
+**Olvasnivaló a fejezethez:** [Resource-based authorization](https://learn.microsoft.com/aspnet/core/security/authorization/resourcebased?view=aspnetcore-10.0) (Microsoft Learn, angolul), [CsvHelper](https://joshclose.github.io/CsvHelper/), [Chart.js](https://www.chartjs.org/docs/latest/) (angolul).
+
+---
+
+## 30.1 Beküldés és jóváhagyás
+
+**Cél:** a rendelés piszkozatként indul, beküldik, és egy másik munkatárs jóváhagyja vagy indoklással elutasítja. Utólag is látszik, ki, mikor, mit döntött.
+
+**Oldalak:** `/admin/purchases/details/3`, `/admin/approvals`
+
+> **Új elem: állapotgép**
+>
+> A folyamat néhány **állapot** és a köztük megengedett **lépések**. Papíron ez egy rajz nyilakkal, kódban egy táblázat:
+>
+> | Miből? | Mit tesznek? | Mi lesz? |
+> |---|---|---|
+> | Piszkozat | beküldik | Jóváhagyásra vár |
+> | Jóváhagyásra vár | visszavonják | Piszkozat |
+> | Jóváhagyásra vár | jóváhagyják | Jóváhagyva |
+> | Jóváhagyásra vár | elutasítják | Elutasítva |
+> | Elutasítva | újra beküldik | Jóváhagyásra vár |
+> | Jóváhagyva | megérkezik az áru | Megérkezett |
+>
+> Ami nincs benne, az tilos. Nem kell külön leírni, hogy a megérkezett rendelést nem lehet elutasítani.
+
+**Működés:**
+
+1. Két enum: `PurchaseStatus` (hol tart) és `PurchaseAction` (mit tesznek vele). A táblázat a `Purchasing/PurchaseFlow.cs`:
+
+   ```csharp
+   private static readonly Dictionary<(PurchaseStatus, PurchaseAction), PurchaseStatus> steps = new()
+   {
+       [(PurchaseStatus.Draft, PurchaseAction.Submit)] = PurchaseStatus.Submitted,
+       [(PurchaseStatus.Rejected, PurchaseAction.Submit)] = PurchaseStatus.Submitted,
+       [(PurchaseStatus.Submitted, PurchaseAction.Withdraw)] = PurchaseStatus.Draft,
+       [(PurchaseStatus.Submitted, PurchaseAction.Approve)] = PurchaseStatus.Approved,
+       [(PurchaseStatus.Submitted, PurchaseAction.Reject)] = PurchaseStatus.Rejected,
+       [(PurchaseStatus.Approved, PurchaseAction.Receive)] = PurchaseStatus.Received
+   };
+
+   public static bool Allows(PurchaseStatus from, PurchaseAction action)
+   {
+       return steps.ContainsKey((from, action));
+   }
+   ```
+
+   A nézet ugyanebből tudja, melyik gombot rajzolja ki. Egy új állapot egy új sor, nem tíz új `if`.
+2. A `PurchaseEvent` a napló: ki, mikor, mit, miért. Csak beszúrunk bele, soha nem írjuk át. Minden lépés ugyanazon az egy metóduson megy át:
+
+   ```csharp
+   purchase.Status = PurchaseFlow.Next(purchase.Status, step.Kind);
+   if (step.Kind == PurchaseAction.Submit)
+   {
+       purchase.SubmittedById = userId;
+   }
+   purchase.Events.Add(new PurchaseEvent
+   {
+       Action = step.Kind, UserId = userId,
+       Reason = step.Reason, CreatedAt = DateTime.Now
+   });
+   Notify(purchase, step);
+   return await SaveAsync(purchase, step.Version);
+   ```
+
+   A `Notify` a döntésről levelet tesz a kimenő postaládába. Az állapot, a napló és a levél egyetlen mentés: vagy mind megvan, vagy egyik sem.
+3. **Ki hagyhatja jóvá?** Nem elég egy szerepkör, mert a válasz a rendeléstől is függ. Az `AppUser` egy új mezőt kap, az `ApprovalLimit`-et: mekkora összegig dönthet. A `null` azt jelenti, hogy semekkoráig. A szabály a 19.1 mintájára:
+
+   ```csharp
+   // Az adatbázisból, nem a sütiből: a visszavont keret azonnal él.
+   AppUser? user = await userManager.GetUserAsync(context.User);
+   if (user is not null
+       && user.Id != purchase.SubmittedById
+       && user.ApprovalLimit >= purchase.Total)
+   {
+       context.Succeed(requirement);
+   }
+   ```
+
+   A keretet a *Felhasználók* oldalon lehet megadni, a sajátját senki nem állíthatja.
+4. A 19.1 kezelője `AddSingleton` volt, ez `AddScoped`, mert a `UserManager` is az. `AddSingleton`-nal az alkalmazás el sem indul.
+5. Beküldés után a rendelés nem szerkeszthető, a `GET` és a `POST` is visszairányít. A jóváhagyó azt hagyja jóvá, amit lát.
+6. Minden gomb űrlapja elküldi a változatszámot is. Ha az oldal megnyitása óta visszavonták, átírták és újra beküldték, akkor a jóváhagyó már nem azt látja, ami az adatbázisban van:
+
+   ```csharp
+   context.Entry(purchase).Property(p => p.Version).OriginalValue = version;
+   try
+   {
+       await context.SaveChangesAsync();
+       return StepResult.Done;
+   }
+   catch (DbUpdateConcurrencyException)
+   {
+       // A félbemaradt módosítás ne menjen rá a következő mentésre.
+       context.ChangeTracker.Clear();
+       return StepResult.Changed;
+   }
+   ```
+
+**Képernyőkép:**
+
+<!-- kép: web_approval -->
+<p class="figure"><img class="shot" src="img/web_approval.png" alt="Anyagrendelés jóváhagyásra várva: tételek, előzmények, Jóváhagyás gomb, elutasítás indoklással" width="560"></p>
+
+**Ellenőrizd** két munkatárssal, két böngészőben (a második lehet privát ablak):
+
+| Mit csinálsz? | Mi az elvárt eredmény? |
+|---|---|
+| Anna beküldi, majd megnyitja újra | nincs *Módosítás*, és nincs *Jóváhagyás* sem |
+| Béla kerete 100 000 Ft, a rendelés 186 000 Ft | Béla látja a rendelést, a gombot nem |
+| *Elutasítás* indoklás nélkül | a böngésző kéri az indoklást, a szerver is elutasítaná |
+| Béla elutasítja, Anna javítja és újra beküldi | az *Előzmények* között négy sor, időrendben |
+
+> **Figyeld meg: ki az a „másik”?** Az első gondolat: aki felvette, ne hagyhassa jóvá. Ez kevés. Anna felveszi, Béla átírja a tízet százra, beküldi, és jóvá is hagyja, hiszen nem ő vette fel. A szabály ezért a **beküldőre** szól: aki a végleges változatot beküldte, az látta, aki jóváhagyja, az egy másik ember. Ez a négy szem elv (*four-eyes principle*).
+
+> **Figyeld meg: a be nem töltött tétel nulla forint.** A `Total` a tételekből számol. Ha a `FindAsync`-ből kimarad az `Include(p => p.Items)`, a lista üres, az összeg 0, és **bármekkora** rendelés belefér **bármekkora** keretbe. Nincs kivétel, nincs figyelmeztetés, a gomb megjelenik. Az `Approve_AboveLimit_IsForbidden` teszt ezt azonnal megfogja. Jogosultságnál mindig nézd meg, merre hibázik a kód, ha hiányzik egy adat: a zárt ajtó felé, vagy a nyitott felé.
+
+> **Jó tudni: mikor kell ennél több?** Egy ilyen táblázat öt-tíz állapotig kényelmes. Ha a jóváhagyás több lépcsős, a lépcsők összegtől függenek, helyettesítés és határidő is van, akkor a folyamat maga is adat lesz, amelyet az ügyfél szerkeszt. Ezt ne írd meg nulláról: vannak hozzá kész munkafolyamat-motorok (például az Elsa Workflows), és sok cégnél ez a feladat eleve nem az alkalmazásé, hanem a vállalatirányítási rendszeré.
+
+---
+
+## 30.2 Tömeges művelet
+
+**Cél:** Béla húsz rendelésből kipipál tizenkettőt, és egy gombbal jóváhagyja őket. Ha valamelyikkel baj van, a többi attól még menjen végbe.
+
+**Oldalak:** `/admin/approvals`
+
+**Működés:**
+
+1. A táblázat egyetlen űrlapban van. A jelölőnégyzetek neve közös, mint a 29.3-ban, a változatszámok viszont egy szótárba kerülnek, a rendelés száma a kulcs:
+
+   ```html
+   <input type="checkbox" name="selected" value="@row.Purchase.Id"
+          disabled="@(!row.CanApprove)" />
+   <input type="hidden" name="versions[@row.Purchase.Id]"
+          value="@Convert.ToBase64String(row.Purchase.Version)" />
+   ```
+
+   ```csharp
+   // POST: /admin/approvals/approve
+   [HttpPost]
+   public async Task<IActionResult> Approve(
+       List<int> selected, Dictionary<int, byte[]> versions)
+   ```
+
+   A lista csak a kipipált számokat tartalmazza, a szótár mindegyiket. A kettőt az azonosító köti össze, nem a sorrend.
+2. Az action egyenként megy végig rajtuk. Mindegyiknél újra ellenőrzi a jogosultságot, és mindegyik külön mentés:
+
+   ```csharp
+   // null, ha sikerült; különben az oka. Minden rendelés külön mentés.
+   private async Task<string?> ApproveOneAsync(int id, byte[] version)
+   {
+       Purchase? purchase = await purchaseService.FindAsync(id);
+       if (purchase is null
+           || !await approvalService.CanApproveAsync(User, purchase))
+       {
+           return "nem hagyhatod jóvá";
+       }
+       StepResult result = await approvalService.StepAsync(purchase,
+           new PurchaseStep { Kind = PurchaseAction.Approve, Version = version },
+           userManager.GetUserId(User)!);
+       return result == StepResult.Done ? null : "közben megváltozott";
+   }
+   ```
+
+3. A végén egy összesítés: hány sikerült, melyik maradt ki, és miért. „A művelet részben sikertelen” nem hibaüzenet, mert a felhasználó nem tudja, mit tegyen.
+4. A *mindet kijelöli* négyzet a `Scripts/bulk-select.ts`. Bármelyik táblázathoz jó, mert csak `data-` attribútumokat keres:
+
+   ```ts
+   const refresh = () => {
+       const count = boxes.filter(box => box.checked).length;
+       all.checked = count > 0 && count === boxes.length;
+       // Se nem üres, se nem pipa: néhány ki van jelölve. HTML-ből nem adható meg.
+       all.indeterminate = count > 0 && count < boxes.length;
+       find("[data-selected-count]", form).textContent = String(count);
+       find<HTMLButtonElement>("[type=submit]", form).disabled = count === 0;
+   };
+   ```
+
+**Képernyőkép:**
+
+<!-- kép: web_approvals -->
+<p class="figure"><img class="shot" src="img/web_approvals.png" alt="Négy jóváhagyásra váró rendelés, kettő kijelölve, egy nem jelölhető ki, a gombon a kijelöltek száma" width="560"></p>
+
+**Ellenőrizd:**
+
+| Mit csinálsz? | Mi az elvárt eredmény? |
+|---|---|
+| Két sor kijelölése | a fejlécben vonal, a gombon (2) |
+| Közben Anna az egyiket visszavonja és újra beküldi, Béla jóváhagy | „Jóváhagyva: 1 rendelés.” és „Kimaradt: 2. (közben megváltozott)” |
+| F12, a letiltott négyzet `disabled` attribútumának törlése, kijelölés, küldés | „Kimaradt: 3. (nem hagyhatod jóvá)” |
+
+> **Elmélet: mindent vagy semmit, vagy amennyit lehet?**
+>
+> | | Egy tranzakció | Tételenként külön |
+> |---|---|---|
+> | Egy hibás sor | az egész elmarad | a többi elkészül |
+> | Mikor jó? | az adatok csak együtt értelmesek (átutalás két számla között) | független döntések (jóváhagyás, levelek újraküldése) |
+> | Mit mond a felhasználónak? | melyik miatt állt meg | mi készült el, és mi nem |
+>
+> Mindkettő jó. Az a baj, ha senki nem döntötte el, és a ciklus a hetediknél elszáll.
+
+> **Figyeld meg: a hibás mentés tovább él.** Ütközés után a DbContext továbbra is módosítottnak tartja a rendelést. A következő rendelés mentésekor ezt is újra menteni próbálná, megint ütközne, és onnantól **minden** további sor hibás lenne. Ezért kell a `ChangeTracker.Clear()`. Vedd ki, és a `Bulk_OneProblem_DoesNotStopTheRest` teszt piros. Ugyanez a csapda vár minden olyan ciklusban, amely egyetlen contexttel sokszor ment, például a háttérmunkásban.
+
+> **Jó tudni: törölni így ne.** Kijelölt sorok törlésénél két dolog kell még: megerősítés, amely kiírja a darabszámot, és visszavonás (17.3). A „mindet kijelöli” ráadásul csak a látható lapot jelenti. Ha a keresésnek 3 000 találata van, és a felhasználó mindet szeretné, akkor nem azonosítókat, hanem magát a szűrőt kell elküldeni, és a művelet a háttérbe való.
+
+---
+
+## 30.3 Árlista betöltése fájlból
+
+**Cél:** a beszállító új árlistája egy CSV- vagy Excel-fájl. A munkatárs feltölti, **előnézetben** látja, mi változna, és csak utána veszi át.
+
+**Oldalak:** `/admin/imports/create`, `/admin/imports/details/3`
+
+**Csomagok:** `CsvHelper` (34-es) és `ClosedXML` (0.105-ös, az `.xlsx`-hez Excel nélkül is).
+
+> **Jó tudni: a CsvHelper 34-es változata új könyvtár a régi néven.** A neten talált példák többsége a korábbi változatokhoz készült (`CsvConfiguration`, `CsvParser`, `ClassMap`), és a 34-essel nem fordul le. Ha egy példa nem megy, először nézd meg, melyik főverzióhoz írták.
+
+**Működés:** három lépés, mindegyik külön osztály, mert külön romlik el.
+
+1. **Fájlból táblázat** (`Files/TableReader.cs`). Mindkét formátumból ugyanaz lesz: sorszám és szövegek. Az elválasztójelet a könyvtár találja ki, a kódolást mi:
+
+   ```csharp
+   // Az Excel sima „CSV” mentése nem UTF-8, hanem a régi közép-európai kódlap.
+   private static string Decode(byte[] content)
+   {
+       try
+       {
+           UTF8Encoding strict = new(encoderShouldEmitUTF8Identifier: false,
+               throwOnInvalidBytes: true);
+           return strict.GetString(content).TrimStart('\uFEFF');
+       }
+       catch (DecoderFallbackException)
+       {
+           return Encoding.GetEncoding(1250).GetString(content);
+       }
+   }
+   ```
+
+   Az 1250-es kódlap a .NET-ben nem jön magától, egyszer be kell jelenteni: `Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);`. Bármi, ami a beolvasás közben elszáll (átnevezett kép, félbeszakadt letöltés, lezáratlan idézőjel), egyetlen `ImportFormatException` lesz, magyar üzenettel.
+2. **Táblázatból árlista** (`Purchasing/PriceList.cs`). Az oszlopokat a fejléc **neve** alapján keresi, soronként ellenőriz, és nem áll meg az első hibánál:
+
+   ```csharp
+   // Név szerint, nem hely szerint: a beszállító bármikor beszúrhat egy oszlopot.
+   string[] header = table[0].Cells;
+   int[] positions = columns.Select(name => Array.FindIndex(header,
+       cell => cell.Equals(name, StringComparison.OrdinalIgnoreCase))).ToArray();
+   ```
+
+   Az ár lehet `5900`, `5 900`, `5900,00` és `5 900 Ft` is. Ami nem az, abból hiba lesz, nem nulla.
+3. **Összehasonlítás a meglévővel** (`PriceImportService`). Minden sor új, változik, ugyanaz vagy hibás. Az eredmény a `PriceImports` táblába kerül, az árlistához még senki nem nyúlt.
+
+**Hol vannak a sorok az előnézet és az átvétel között?** Rejtett mezőben nem lehetnek, mert ott átírhatók. A fájlt újra feltöltetni kényelmetlen. Ezért az adatbázisban várnak, de nem külön táblában, hiszen egyesével senki nem kérdezi le őket. Egy JSON-oszlopba kerülnek:
+
+```csharp
+// A feltöltött sorokat mindig egyben olvassuk és írjuk.
+modelBuilder.Entity<PriceImport>()
+    .ComplexCollection(i => i.Rows, rows => rows.ToJson());
+```
+
+A `PriceImport.Rows` a kódban továbbra is egy `List<PriceImportRow>`, az adatbázisban egyetlen `nvarchar(max)` érték.
+
+**Az átvétel** újra összehasonlít. Ha közben bárki módosította az árlistát, az előnézet már nem igaz:
+
+```csharp
+// Ugyanaz történne most is, mint amit az előnézet mutatott?
+List<PriceImportRow> fresh = await CompareAsync(import.SupplierId, import.Rows);
+if (!fresh.SequenceEqual(import.Rows))
+{
+    import.Rows = fresh;
+    await context.SaveChangesAsync();
+    return ImportResult.Changed;
+}
+```
+
+A `PriceImportRow` egy `record`, ezért a `SequenceEqual` az értékeket hasonlítja össze.
+
+**Képernyőkép:**
+
+<!-- kép: web_import -->
+<p class="figure"><img class="shot" src="img/web_import.png" alt="Árlista előnézete: két új és két változó sor, áthúzva a régi ár, Átvétel gomb" width="560"></p>
+
+**Ellenőrizd:** készíts Excelben egy árlistát, és mentsd el háromféleképpen: `.xlsx`, *CSV UTF-8* és sima *CSV*.
+
+| Mit csinálsz? | Mi az elvárt eredmény? |
+|---|---|
+| Mind a három feltöltése | ugyanaz az előnézet, helyes ékezetek |
+| Új oszlop a *Megnevezés* elé | semmi nem változik |
+| Az *Egység* oszlop törlése | „Hiányzó oszlop: Egység” |
+| Egy ár helyén „kérdezd meg” | a sor felül, pirossal, a sorszámával; *Átvétel* gomb nincs |
+| Két előnézet, a második átvétele, majd az elsőé | „Közben változott az árlista. Nézd át újra!” |
+
+> **Figyeld meg: az `ag-10` és az `AG-10`.** Az SQL Server alapbeállításával a kettő ugyanaz, a `Dictionary` számára két külön kulcs. Az összehasonlítás újnak látná, a beszúrás pedig beleütközne az egyedi indexbe. Ezért kap a szótár egy `StringComparer.OrdinalIgnoreCase`-t. Ahol a C# és az adatbázis ugyanarról dönt, ott ugyanúgy is kell döntenie.
+
+> **Figyeld meg: az Excel okosabb akar lenni.** A `0012` cikkszámból beíráskor `12` lesz, a `3-5`-ből dátum, és ami már elveszett, azt a beolvasó sem hozza vissza. Kérd a beszállítótól, hogy a cikkszám oszlopa *Szöveg* formátumú legyen. Mi annyit tehetünk, hogy az előnézetben a sok „új” sor feltűnjön.
+
+> **Jó tudni: egy hibás sor miatt az egész?** Igen, nálunk az egész fájl vár, mert egy félig átvett árlistáról később senki nem tudja, melyik fele a friss. Másik döntés is lehet: a jók bemennek, a hibásak letölthetők egy új fájlban, javításra. Ez kényelmesebb, ha 5 000 sorból három rossz. A lényeg, hogy a gomb mondja meg, mi fog történni.
+
+> **Jó tudni: a feltöltött fájl ellenséges is lehet.** Az `.xlsx` valójában ZIP, és 2 MB-ból akár 2 GB is kibomolhat, a feltöltés korlátja tehát önmagában kevés. Nálunk csak belépett munkatárs tölthet fel. Ha bárki feltölthetne, a feldolgozás külön folyamatba kerülne, memória- és időkorláttal.
+
+---
+
+## 30.4 Irányítópult
+
+**Cél:** az `/admin` oldalon egy pillantással látszik, mennyi a bevétel, mi vár döntésre, és merre tart a hónap.
+
+**Oldalak:** `/admin?months=12`
+
+**Működés:**
+
+1. A lekérdezés (`Queries/DashboardQueries.cs`) évre és hónapra csoportosít, az összegzés az adatbázisban történik:
+
+   ```csharp
+   List<MonthSum> workshops = await context.Bookings
+       .Where(b => b.Workshop.StartsAt >= from && b.Workshop.StartsAt < to)
+       .GroupBy(b => new { b.Workshop.StartsAt.Year, b.Workshop.StartsAt.Month })
+       .Select(g => new MonthSum(g.Key.Year, g.Key.Month,
+           g.Sum(b => b.Seats * b.Workshop.Price)))
+       .ToListAsync();
+   ```
+
+2. A `GROUP BY` csak azokat a hónapokat adja vissza, amelyekben volt adat. A többit nekünk kell hozzátenni:
+
+   ```csharp
+   return Enumerable.Range(0, months)
+       .Select(i => first.AddMonths(i))
+       .Select(month => new IncomeMonth(month, Find(workshops, month), Find(shop, month)))
+       .ToList();
+   ```
+
+3. Az időszak a címsorban van (`?months=12`), sima hivatkozásokkal. Így elküldhető egy kollégának, és működik a *Vissza* gomb. A felkínált 6, 12 és 24 hónapon kívül mást nem fogadunk el.
+4. A **Chart.js** a `libman.json`-ból jön, mint a 27.4 térképe. Az adatot a nézet JSON-ként írja az oldalba:
+
+   ```html
+   <script type="application/json" id="income-data">@Json.Serialize(Model.Income)</script>
+   ```
+
+   Ezt a böngésző nem futtatja, mert nem JavaScript a típusa. Ezért a szigorú CSP (19.5) is átengedi, a `Json.Serialize` pedig a `<` jelet is kódolja, így szövegből soha nem lesz elem.
+5. A `Scripts/income-chart.ts` ebből rajzol:
+
+   ```ts
+   const months = JSON.parse(find("#income-data").textContent!) as IncomeMonth[];
+   ```
+
+   ```ts
+   labels: months.map(m => monthName.format(new Date(m.month))),
+   datasets: [
+       { label: "Foglalkozások", data: months.map(m => m.workshops), backgroundColor: "#257de0", ...bar },
+       { label: "Bolt", data: months.map(m => m.shop), backgroundColor: "#f47230", ...bar }
+   ]
+   ```
+
+6. Alatta ugyanez táblázatban. A `<canvas>` a képernyőolvasónak egyetlen kép, a pontos számot pedig a látó felhasználó is innen olvassa le.
+
+**Képernyőkép:**
+
+<!-- kép: web_dashboard -->
+<p class="figure"><img class="shot" src="img/web_dashboard.png" alt="Irányítópult: három szám, tizenkét hónap bevétele halmozott oszlopokkal, buborékkal, alatta táblázat" width="560"></p>
+
+**Ellenőrizd:**
+
+| Mit csinálsz? | Mi az elvárt eredmény? |
+|---|---|
+| `/admin?months=1000000` | hat hónap |
+| Egy hónap, amelyben nem volt bevétel | üres hely a diagramon, a táblázatban 0 |
+| F12, *Console* | nincs CSP-hiba |
+| *Run All Tests* | 253 zöld teszt |
+
+> **Elmélet: milyen diagram?** Az adat kérdéséhez válassz, ne a könyvtár kínálatához. Hogyan változik időben: oszlop vagy vonal. Mekkora az egyik a másikhoz képest: vízszintes oszlopok, nagyság szerint. Miből áll össze: halmozott oszlop, legfeljebb négy-öt résszel. Kördiagramot két-három szeletnél többhöz ne használj, a térbeli változatot pedig soha. Két különböző mértékegység két diagram, nem két függőleges tengely. A függőleges tengely oszlopnál mindig nulláról indul, különben egy ötszázalékos különbség kétszeresnek látszik.
+
+> **Figyeld meg: a hiányzó hónap.** Az első változat csak a `GROUP BY` eredményét rajzolta ki. Az üres április egyszerűen kimaradt, a március mellett május állt, és a visszaesésből szép egyenletes sor lett. Senkinek nem tűnt fel, mert a diagram nem volt hibás, csak nem igaz.
+
+> **Figyeld meg: a `new Date("2026-07-01")` UTC szerint éjfél.** Magyarországon ez július elseje hajnal, Amerikában még június harmincadika este, és minden oszlop alá az előző hónap neve kerülne. Ezért van a formázóban a `timeZone: "UTC"`. A csak dátumot tartalmazó szöveg (`DateOnly`) és az időpont két külön dolog, a JavaScript viszont csak az utóbbit ismeri.
+
+> **Figyeld meg: a tavalyi bevétel eltűnik.** Kapcsold be a 28.2 archiválását, és nézd meg a 24 hónapos nézetet: egy évnél régebben a bolt bevétele nulla, mert a lezárt rendelések átkerültek az archívumba. A diagram és az archívum külön-külön jó, együtt hazudnak. A szokásos megoldás a **havi zárás**: amikor egy hónap véget ér, az összegei egy külön táblába kerülnek, és a kimutatás onnan olvas. Ez az 5. gyakorló feladat.
+
+> **Jó tudni: ha lassú.** Az irányítópultot mindenki megnyitja, naponta tízszer, és mindig ugyanazokat a sorokat adja össze. A 21.3 `HybridCache`-e öt percre elteszi az eredményt, a táblázat fölé pedig kiírhatod, mikori. A havi zárás ezt is megoldja. Ha a kérdések naponta változnak („és ha csak a kezdő foglalkozásokat nézem?”), akkor ne te írd meg mindet: erre való a Power BI vagy a Metabase, egy csak olvasó adatbázis-felhasználóval.
+
+## Mi a hiba?
+
+**A)** Ki tudja jóváhagyni a saját rendelését?
+
+```csharp
+// POST: /admin/purchases/step/3
+if (step.Kind == PurchaseAction.Approve)
+{
+    purchase.Status = PurchaseStatus.Approved;
+}
+```
+
+```html
+@if (Model.CanApprove)
+{
+    <button name="kind" value="Approve">Jóváhagyás</button>
+}
+```
+
+**B)** Tíz rendelésből a harmadik ütközött. Hány maradt ki, és miért?
+
+```csharp
+foreach (Purchase purchase in purchases)
+{
+    purchase.Status = PurchaseStatus.Approved;
+    try
+    {
+        await context.SaveChangesAsync();
+    }
+    catch (DbUpdateConcurrencyException)
+    {
+        skipped.Add(purchase.Id);
+    }
+}
+```
+
+**C)** A magyar Excelből mentett fájlra: „Hiányzó oszlop: Cikkszám, Megnevezés, Egység, Nettó ár”. A fejléc szemre hibátlan.
+
+```csharp
+string[] lines = Encoding.UTF8.GetString(content).Split('\n');
+string[] header = lines[0].Split(',');
+```
+
+**D)** Az import lefutott, hiba nem volt, és tizenkét anyag ára nulla forint lett.
+
+```csharp
+int.TryParse(cells[3], out int price);
+material.Price = price;
+```
+
+**E)** Az irányítópult a fejlesztő gépén jó, feltöltés után a diagram helye üres, a konzolban CSP-hiba.
+
+```html
+<script>
+    const income = @Html.Raw(Json.Serialize(Model.Income));
+</script>
+```
+
+## Gyakorló feladatok
+
+1. **Helyettesítés.** Béla szabadságra megy, és két hétre átadja a keretét Cilinek. A naplóban látszódjon, hogy Cili Béla helyett döntött. Hová kerül a szabály, és mi történik, ha Cili küldte be a rendelést?
+2. **Második jóváhagyó.** 500 000 Ft fölött két különböző ember kell. Milyen új állapot vagy adat kell hozzá, és hogyan nem hagyhatja jóvá ugyanaz kétszer?
+3. **Tömeges visszajelzés.** A csoportos kérések listáján (29.4) a kijelölteknek egy gombbal menjen levél. Miért nem szabad a levelet közvetlenül a ciklusból elküldeni?
+4. **Kimaradt anyagok.** Az előnézet mutassa meg azt is, melyik meglévő anyag hiányzik a fájlból. Törölni nem lehet, mert régi rendelések hivatkoznak rá. Mi legyen vele?
+5. **Havi zárás.** Készíts egy `MonthlyClosings` táblát és egy háttérmunkást, amely az előző hónap összegeit beleírja. Mi történjen, ha a zárás után még visszatérítenek egy vásárlást?
+6. **Lefúrás.** Ha a felhasználó egy oszlopra kattint, a hónap foglalkozásai jelenjenek meg. Hogyan éri el ugyanezt az, aki billentyűzettel vagy képernyőolvasóval dolgozik?
+
+> **Interjún.** „Hogyan építenél jóváhagyási folyamatot?” A jó válasz három mondat: az állapotokat és a lépéseket egy helyen írom le, a jogosultságot a szerveren és az adott rendelésre ellenőrzöm, a naplót ugyanabban a tranzakcióban írom. Ha utána rákérdeznek, hogy mi van, ha ketten egyszerre döntenek, akkor a 8.4 változatszáma a válasz.
+
+---
+
+# 31 – Nyilvános oldal: keresők, kapcsolati űrlap, két nyelv
+
+| | |
+|---|---|
+| **Témakör** | beszédes cím (*slug*) és átirányítás; `canonical`, Open Graph, JSON-LD, `sitemap.xml`, `robots.txt`; kapcsolati űrlap levélszemét ellen védve; magyar és angol felület `.resx` fájlokkal |
+| **Előfeltétel** | 20. fejezet; a 31.1 és a 31.2 önmagában is elvégezhető a 15. fejezet után |
+| **Emlékeztető** | útvonalak: 2.3; átirányítás küldés után, `TempData`: 4.2; sebességkorlát: 19.2; kimenő postaláda: 20.2 |
+| **Becsült idő** | 4–5 óra |
+
+Az előző két fejezet a munkatársaknak készült, ez azoknak, akik még nem ismerik a házat. Egy belső rendszernél mindegy, hogy a Google mit lát belőle. Egy nyilvános oldalnál ezen múlik, hogy jön-e valaki. A fejezet nem keresőoptimalizálási tanfolyam: azt a részt mutatja meg, amelyet csak a **fejlesztő** tud elvégezni.
+
+**Olvasnivaló a fejezethez:** [Globalization and localization in ASP.NET Core](https://learn.microsoft.com/aspnet/core/fundamentals/localization?view=aspnetcore-10.0) (Microsoft Learn, angolul), [SEO starter guide](https://developers.google.com/search/docs/fundamentals/seo-starter-guide) (Google, angolul).
+
+---
+
+## 31.1 Beszédes cím
+
+**Cél:** a `/workshops/details/4` helyett `/workshops/4/szoves-kereten`. Aki egy csevegésben megkapja a linket, kattintás előtt tudja, mi van mögötte.
+
+**Működés:**
+
+1. A címből szövegrész lesz, a *slug*. Az ékezetes betűt a `Normalize` két részre bontja (betű és ékezet), az ékezetet eldobjuk (`Seo/Slug.cs`):
+
+   ```csharp
+   foreach (char c in text.Normalize(NormalizationForm.FormD))
+   {
+       if (char.IsAsciiLetterOrDigit(c))
+       {
+           slug.Append(char.ToLowerInvariant(c));
+       }
+       else if (CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark
+           && slug.Length > 0 && slug[^1] != '-')
+       {
+           slug.Append('-');
+       }
+   }
+   ```
+
+   Ebből lesz a „Gyertyaöntés kezdőknek!” címből `gyertyaontes-kezdoknek`.
+2. A foglalkozást továbbra is az **azonosító** keresi meg, a szöveg csak az embernek szól. Ezért nem kell egyedi oszlop, és két azonos című foglalkozás sem gond:
+
+   ```csharp
+   // GET: /workshops/3/szoves-kereten, és a régi cím: /workshops/details/3
+   [Route("workshops/{id:int}/{slug}")]
+   [Route("workshops/details/{id:int}", Order = 1)]
+   public async Task<IActionResult> Details(int id, string? slug)
+   ```
+
+   Ahol a link kap `asp-route-slug` értéket, ott az első útvonal lesz belőle, ahol nem, ott a régi. A kiküldött levelek és a munkatársak oldalai így változtatás nélkül működnek.
+3. Ha a cím megváltozott, a régi link az újra irányít:
+
+   ```csharp
+   string title = Languages.Choose(workshop.Title, workshop.EnglishTitle);
+   if (slug is not null && slug != Slug.Create(title))
+   {
+       // A böngésző ne jegyezze meg örökre: a címet vissza is írhatják.
+       Response.Headers.CacheControl = "no-cache";
+       return RedirectToActionPermanent(nameof(Details),
+           new { id, slug = Slug.Create(title) });
+   }
+   ```
+
+   (A `Languages.Choose` a 31.4-ben készül el, addig elég a `workshop.Title`.)
+
+**Ellenőrizd:**
+
+| Mit csinálsz? | Mi az elvárt eredmény? |
+|---|---|
+| Kattintás a lista egyik sorára | a címsorban az azonosító és a cím |
+| `/workshops/4/akarmi` | `301`, majd a helyes cím |
+| `/workshops/4/szoves-kereten?x=1` | `200`, nincs átirányítás |
+| A cím átírása, majd a régi link | az új címre visz |
+
+> **Figyeld meg: a „végleges” tényleg végleges.** A `301`-et a böngésző megjegyzi, és legközelebb meg sem kérdezi a szervert. Ha valaki átírja a címet, majd visszaírja, a böngészőben a *régi → új*, a szerveren az *új → régi* átirányítás él, és a látogató `ERR_TOO_MANY_REDIRECTS` hibát kap. Csak ő, csak azon a gépen, és amíg a gyorsítótárát nem törli. A `no-cache` miatt a böngésző mindig megkérdezi a szervert, a kereső pedig így is véglegesnek veszi.
+
+> **Figyeld meg: miért nem `4-szoves-kereten`?** Kézenfekvőnek látszik a `workshops/{id:int}-{slug}` minta, és az első, egyszavas címnél működik is. A `4-szoves-kereten` viszont `404`. Az útválasztó egy szakaszon belül jobbról keresi az elválasztójelet, ezért az `id` értéke `4-szoves` lenne, az pedig nem szám. Külön szakaszban nincs mit félreérteni.
+
+---
+
+## 31.2 Amit a kereső és a közösségi oldal lát
+
+**Cél:** a találati listában dátum és ár, a megosztott linknél kép és leírás, és egy foglalkozás egyetlen címen szerepeljen.
+
+**Új elem:** néhány sor a `<head>`-ben, két szöveges cím a gyökérben:
+
+| Mi az? | Kinek szól? | Mit mond? |
+|---|---|---|
+| `<title>`, `description` | kereső | ez lesz a találat két sora |
+| `rel="canonical"` | kereső | ha több címen is elérhető ugyanaz, ez az igazi |
+| `og:title`, `og:image` (*Open Graph*) | Facebook, Messenger, Teams | ebből készül a kártya |
+| JSON-LD (`schema.org`) | kereső | ez egy esemény, ekkor kezdődik, ennyibe kerül |
+| `noindex` | kereső | ezt az oldalt ne vedd fel |
+| `/sitemap.xml` | kereső | ezek az oldalaim |
+| `/robots.txt` | minden robot | ide ne gyere |
+
+**Működés:**
+
+1. A `ViewData` szövegkulcsai helyett egy kis osztály, a `PageInfo`, kérésenként egy példánnyal (`AddScoped`). A nézet kitölti, a layout kiírja. Ez azért lehetséges, mert a nézet **előbb** fut le, mint a layout:
+
+   ```csharp
+   // Amit a kereső és a közösségi oldal lát. A nézet tölti ki, a layout írja ki.
+   public class PageInfo
+   ```
+
+   ```html
+   @* Views/Workshops/Details.cshtml *@
+   Info.ImagePath = workshop.ImageName is null ? null : $"/images/{workshop.ImageName}";
+   Info.HungarianPath = Slug.WorkshopPath(workshop.Id, workshop.Title);
+   ```
+
+   A nézetekben az `Info` a `_ViewImports.cshtml` `@inject PageInfo Info` sorából jön.
+2. Ha a nézet nem mond mást, a `canonical` a mostani cím a kérdőjel utáni rész **nélkül**, kisbetűkkel. A `/workshops?sort=price&pageNumber=2` és a `/Workshops` így ugyanarra mutat.
+3. A keresés eredménye `noindex`. A keresőmezőbe bármit be lehet írni, ebből végtelen sok, értéktelen oldal lenne.
+4. A JSON-LD-t az `EventData.Create` egy szótárból állítja elő. A `<script type="application/ld+json">` adat, nem kód, ezért a CSP ezt is átengedi (30.4).
+5. A `SeoController` két szöveget ad vissza. A `robots.txt` a **próbaszerveren mindent tilt**, különben a vevő a tesztadatokat találja meg:
+
+   ```csharp
+   string text = environment.IsProduction()
+       ? $"""
+           User-agent: *
+           Disallow: /admin
+           Disallow: /en/admin
+
+           Sitemap: {BaseUrl}/sitemap.xml
+           """
+       : """
+           User-agent: *
+           Disallow: /
+           """;
+   ```
+
+6. Minden teljes cím a `Site:BaseUrl` beállításból indul, nem a kérésből, ahogy a leveleknél is (20.5).
+
+**Ellenőrizd:**
+
+| Mit csinálsz? | Mi az elvárt eredmény? |
+|---|---|
+| Egy foglalkozás forrása (Ctrl+U) | `canonical`, `og:title`, JSON-LD a kezdéssel és az árral |
+| A forrás bemásolása a [Rich Results Test](https://search.google.com/test/rich-results) *Code* fülére | felismer egy eseményt |
+| `/sitemap.xml` | minden jövőbeli foglalkozás |
+| `/robots.txt` fejlesztés közben | `Disallow: /` |
+
+> **Figyeld meg: a `robots.txt` nem rejt el semmit.** Azt mondja, hogy *ne gyere ide*, nem azt, hogy *ne mutasd meg*. Ha egy letiltott oldalra máshonnan mutat link, a címe megjelenhet a találatok között, és mivel a robot nem nyitja meg, a `noindex`-et sem látja rajta. Aki el akar tüntetni egy oldalt, az `noindex`-et tesz rá, és **nem** tiltja le. Ami pedig titkos, azt jogosultság védi (19.1), a `robots.txt` csak felsorolná a kíváncsiaknak, hol érdemes keresgélni.
+
+> **Jó tudni: mit nem old meg a kód?** A gyorsaság és a mobilon is olvasható oldal számít, ezeket a böngésző *Lighthouse* füle méri. A többi, azaz hogy mit keresnek az emberek, és van-e róla jó szöveged és képed, nem programozói kérdés. Aki garantált első helyet ígér, annak ne higgy.
+
+---
+
+## 31.3 Kapcsolati űrlap, levélszemét nélkül
+
+**Cél:** a látogató üzenetet küldhet, a levél megérkezik a házhoz, a *Válasz* gomb a látogatónak ír, a robotok pedig nem árasztják el a postafiókot.
+
+**Oldalak:** `/home/contact`
+
+Egy nyilvános űrlapot órákon belül megtalálnak a kitöltő programok. Négy olcsó akadályt teszünk eléjük, és egyik sem zavarja az embert:
+
+| Akadály | Hogyan? | Kit fog meg? |
+|---|---|---|
+| csapdamező (*honeypot*) | egy *Website* nevű mező a képernyőn kívül | aki minden mezőt kitölt |
+| legkevesebb idő | az oldal megnyitása és a küldés között legalább 3 másodperc | aki azonnal küld |
+| sebességkorlát | egy címről óránként öt | aki sokszor küld |
+| antiforgery token | már megvan (4.2) | aki meg sem nyitja az oldalt |
+
+**Működés:**
+
+1. A csapda nem `display: none`, mert azt sok program felismeri, hanem CSS-ből kerül a képernyőn kívülre. Az `aria-hidden`, a `tabindex="-1"` és az `autocomplete="off"` a képernyőolvasót, a billentyűzetet és a böngésző kitöltőjét tartja távol tőle:
+
+   ```html
+   <div class="trap" aria-hidden="true">
+       <label asp-for="Website"></label>
+       <input asp-for="Website" tabindex="-1" autocomplete="off" />
+   </div>
+   ```
+
+2. A megnyitás ideje rejtett mezőben utazik, ezért a látogató átírhatná. A `SpamGuard` az adatvédelmi szolgáltatással (*Data Protection*) titkosítja, ugyanazzal, amellyel a keretrendszer a belépési sütit:
+
+   ```csharp
+   private readonly IDataProtector protector = provider.CreateProtector("contact-form");
+
+   public string CreateStamp()
+   {
+       return protector.Protect(
+           time.GetUtcNow().ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture));
+   }
+   ```
+
+3. A két akadály **másképp** válaszol. A csapdába esett üzenet sikert mutat, és csak a naplóba kerül. A túl gyors küldésnél az oldal azt kéri, próbálja újra, és a beírt szöveg megmarad. Az elsőt ember gyakorlatilag nem érheti el, a másodikat igen.
+4. A levél a kimenő postaládába kerül. A **feladó mi vagyunk**, a látogató címe a `Reply-To`:
+
+   ```csharp
+   // A feladó mi vagyunk, a látogató címe a válaszcím.
+   outbox.Add(options.Value.ContactEmail, $"Üzenet a honlapról: {form.Name}",
+       $"{form.Name} ({form.Email}) írta:\n\n{form.Message}", replyTo: form.Email);
+   ```
+
+   Ehhez az `OutboxMessage` egy `ReplyTo` oszlopot, az `IMailSender.SendAsync` egy `replyTo` paramétert kap.
+
+**Képernyőkép:** túl gyors küldés után. A beírt szöveg megmaradt.
+
+<!-- kép: web_contact -->
+<p class="figure"><img class="shot" src="img/web_contact.png" alt="A kapcsolati űrlap a megmaradt adatokkal, fölötte: Nem sikerült elküldeni. Próbáld újra!" width="560"></p>
+
+**Ellenőrizd:**
+
+| Mit csinálsz? | Mi az elvárt eredmény? |
+|---|---|
+| Kitöltés, küldés | „Köszönjük…”, az `App_Data/Mail` mappában egy levél, benne `Reply-To` |
+| F12: `document.querySelector("#Website").value = "x"`, küldés | ugyanaz a „Köszönjük…”, levél nincs, a naplóban figyelmeztetés |
+| Hat küldés egymás után | a hatodik: `429` |
+
+> **Figyeld meg: ne a látogató nevében írj.** Kézenfekvőnek tűnik, hogy a feladó a látogató címe legyen, hiszen ő írta. A gmail.com viszont közzéteszi, melyik szerver küldhet a nevében (SPF, DKIM, DMARC), és a miénk nincs közöttük. A levél a szemétbe kerül, vagy meg sem érkezik. A kapcsolati űrlapok „eltűnő” üzeneteinek ez a leggyakoribb oka.
+
+> **Figyeld meg: visszaigazolást sem küldünk.** Az űrlapra bárki bármilyen címet beírhat. Ha a „másolatot kapsz az üzenetedről” levél tartalmazza a szöveget, akkor az űrlapunkkal idegeneknek lehet reklámot küldeni, a mi nevünkben.
+
+> **Figyeld meg: a régi pecsét visszajön.** Hiba után a `ShowContact` új pecsétet tesz a modellbe, a nézet mégis a régit írná ki. A tag helper hiba esetén a `ModelState`-ben lévő, **beküldött** értéket tekinti erősebbnek (ezért marad meg a beírt szöveg is). A tegnap megnyitott oldalról így soha nem lehetne üzenetet küldeni. Ezért kell a `ModelState.Remove(nameof(form.Stamp))`.
+
+> **Jó tudni: ha ez kevés.** Célzott támadás ellen ezek nem elegek. Ilyenkor jön a CAPTCHA, lehetőleg olyan, amelyik nem kérdez semmit (Cloudflare Turnstile, reCAPTCHA v3). Az oldalra egy szkript kerül (a CSP-be fel kell venni), a szerver pedig egy HTTP-kéréssel ellenőrzi a kapott jelet, a 21. fejezet időkorlátjával. Adatot küld egy harmadik félnek, ezért az adatkezelési tájékoztatóba is bele kell írni.
+
+---
+
+## 31.4 Magyarul és angolul
+
+**Cél:** az `/en` kezdetű címeken a látogató oldalai angolul jelennek meg, angol dátummal, és minden link angol marad.
+
+**Oldalak:** `/en`, `/en/workshops`, `/en/workshops/4/weaving-on-a-frame`
+
+> **Elmélet: honnan tudja az oldal, milyen nyelven szóljon?**
+>
+> | Forrás | Előnye | Hátránya |
+> |---|---|---|
+> | a böngésző nyelve (`Accept-Language`) | nem kell kattintani | ugyanaz a link másnak mást mutat; a kereső csak az egyiket látja |
+> | süti | megjegyzi a választást | ugyanaz a gond, és a link elküldve elveszti |
+> | **a cím** (`/en/…`) | egy cím, egy tartalom: linkelhető, kereshető, gyorsítótárazható | minden linkben benne kell lennie |
+>
+> Az ASP.NET alapbeállítása a kérdőjeles paraméter, a süti és a böngésző nyelve, ebben a sorrendben. Belső rendszernél a süti a jó választás, nyilvános oldalnál a cím.
+
+**Két fogalom:** a `CurrentCulture` a számok és a dátumok alakja (`7 500` vagy `7,500`), a `CurrentUICulture` a szövegek nyelve. Nálunk együtt váltanak.
+
+**Működés:**
+
+1. A „minden linkben benne kell lennie” egyetlen sorral megoldható, a `Program.cs` elején:
+
+   ```csharp
+   // /en/workshops → PathBase: /en, Path: /workshops. A hivatkozásokba is visszakerül.
+   app.UsePathBase(Languages.EnglishPrefix);
+   ```
+
+   A `PathBase` eredetileg arra való, hogy az alkalmazás egy almappában is működjön. Az útválasztó csak a maradékot látja, ezért egyetlen útvonalat sem kell módosítani, az `asp-action` és az `Url.Action` viszont a cím elejére mindig odateszi.
+2. A nyelvet egyedül a cím dönti el:
+
+   ```csharp
+   // Csak a cím dönt: se süti, se a böngésző nyelve.
+   options.RequestCultureProviders =
+   [
+       new CustomRequestCultureProvider(context =>
+           Task.FromResult<ProviderCultureResult?>(new(
+               context.Request.PathBase == Languages.EnglishPrefix
+                   ? Languages.EnglishCulture
+                   : Languages.HungarianCulture)))
+   ];
+   ```
+
+3. **A felület szövegei.** A nézetben az `L` egy `IStringLocalizer<SharedResource>`:
+
+   ```html
+   <h1>@L["Foglalkozások"]</h1>
+   ```
+
+   ```html
+   @L["Most {0} foglalkozás közül választhatsz, már {1:N0} Ft-tól.", Model.WorkshopCount, Model.CheapestPrice!]
+   ```
+
+   A kulcs maga a magyar szöveg. Ha a `Resources/SharedResource.en.resx` fájlban nincs hozzá fordítás, a kulcs jelenik meg, tehát magyar fájl nem is kell. A `ContactForm` hibaüzeneteit és mezőneveit az `AddDataAnnotationsLocalization` ugyanebből a fájlból fordítja.
+4. **Az adatok szövegei.** A foglalkozás címét nem lehet `.resx` fájlba tenni, mert a munkatárs írja. A `Workshop` két új oszlopot kap (`EnglishTitle`, `EnglishDescription`), a `Category` egyet. Ha üres, a magyar jelenik meg:
+
+   ```csharp
+   // Ha nincs fordítás, inkább magyarul, mint sehogy.
+   public static string Choose(string hungarian, string? english)
+   {
+       return IsEnglish && !string.IsNullOrEmpty(english) ? english : hungarian;
+   }
+   ```
+
+5. A `<head>`-be a másik nyelv címe is bekerül (`rel="alternate" hreflang="en"`), ebből tudja a kereső, hogy a kettő ugyanaz az oldal, két nyelven. A menü nyelvváltója ugyanezt a címet használja, ezért ugyanott maradsz, nem a kezdőlapra kerülsz.
+
+**Képernyőkép:**
+
+<!-- kép: web_english -->
+<p class="figure"><img class="shot" src="img/web_english.png" alt="A Szövés kereten foglalkozás angol oldala: angol menü, dátum, ár és gombok" width="560"></p>
+
+**Ellenőrizd:**
+
+| Mit csinálsz? | Mi az elvárt eredmény? |
+|---|---|
+| *English* egy foglalkozás oldalán | ugyanaz a foglalkozás, angol címmel, `04/01/2027 17:00` |
+| Kattintgatás az angol menüben | a cím végig `/en`-nel kezdődik |
+| Le nem fordított foglalkozás angolul | magyar cím, angol feliratok |
+| Üres kapcsolati űrlap az `/en/home/contact` oldalon, a böngésző ellenőrzése nélkül | „Please enter your name.” |
+| *Run All Tests* | 272 zöld teszt |
+
+> **Figyeld meg: a süti is megkapja a `/en`-t.** Az első változatban, aki az angol oldalon lépett be, a magyaron kijelentkezve találta magát. Az ASP.NET a belépési süti `Path` értékét a `PathBase`-ből veszi, a böngésző pedig az `/en` alatti sütit a `/workshops` kéréshez nem küldi el. Ezért van a `LocalizationSetup`-ban három `Cookie.Path = "/"`: a belépésé, az antiforgery tokené és a `TempData`-é. A külső belépésnél (19.4) ugyanez a visszatérési címet érinti: a Google konzoljában a `/en/signin-google` címet is fel kell venni.
+
+> **Figyeld meg: `Cím` és `cím`.** A `.resx` kulcsai nem különböztetik meg a kis- és nagybetűt. A táblázat fejlécében *Cím*, a rendezésnél *cím* állt, és a fordító csak figyelmeztetett: `MSB3568: Duplicate resource name "cím" is not allowed, ignored.` A második fordítása egyszerűen elveszett. Ezért lett a rendezésből *cím szerint*. A magyar kulcsnak még egy ára van: ha kijavítasz egy elütést a magyar szövegben, a fordítása is leválik róla. Nagyobb projektben ezért beszédes angol kulcsokat használnak (`Workshops_Title`), és a magyarnak is van fájlja.
+
+> **Jó tudni: három nyelv már más.** Két nyelvnél a két oszlop a legegyszerűbb, a lekérdezés sem változik. A harmadiknál külön tábla kell (`WorkshopTranslation`: foglalkozás, nyelv, cím, leírás), és minden lekérdezésbe egy kapcsolás a tartalékkal együtt. Ha előre tudod, hogy lesz harmadik, kezdd ezzel.
+
+> **Jó tudni: amit könnyű kifelejteni.** A JavaScript üzenetei, a levelek (a címzett nyelvén, nem az éppen futó kérésén: a háttérmunkásnak nincs is `/en`-je), a PDF, a többes szám („1 place”, „2 places”), a hosszabb szavak a gombokon, és az `<html lang="…">`, amelyből a képernyőolvasó tudja, milyen kiejtéssel olvasson.
+
+## Mi a hiba?
+
+**A)** Két foglalkozásnak ugyanaz a címe. Mit lát, aki a másodikra kattint?
+
+```csharp
+// GET: /workshops/szoves-kereten
+[Route("workshops/{slug}")]
+public async Task<IActionResult> Details(string slug)
+{
+    Workshop? workshop = await context.Workshops.FirstOrDefaultAsync(w => w.Slug == slug);
+```
+
+**B)** A próbaszerver oldalai megjelentek a Google-ben, pedig mindenhol ott a `noindex`.
+
+```text
+User-agent: *
+Disallow: /
+```
+
+**C)** Az üzenetek fele nem érkezik meg, a naplóban nincs hiba.
+
+```csharp
+message.From.Add(MailboxAddress.Parse(form.Email));
+message.To.Add(MailboxAddress.Parse("korong@example.com"));
+```
+
+**D)** Az angol oldalon a keresés a magyar oldalra visz.
+
+```html
+<form method="get" action="/workshops">
+```
+
+**E)** Az angol látogató 7.5 eurós árat ír be a szűrőbe, a magyar 7,5-öt. Melyiknek nem működik, ha a `<input type="number">` helyett sima szövegmező van, és a `CurrentCulture` mindkettőnél `hu-HU`?
+
+## Gyakorló feladatok
+
+1. **Termékek is.** A bolt termékei is kapjanak beszédes címet, `Product` típusú JSON-LD-t és helyet a sitemapben. Mi legyen egy törölt termék régi címével: `404`, `410` vagy átirányítás?
+2. **Megosztott kép.** A 18.1 kisképe mellé készüljön 1200 × 630-as változat az `og:image` számára. Mit mutasson az oldal, ha a foglalkozásnak nincs képe?
+3. **Üzenetek az adatbázisban.** A munkatárs egy listában is lássa az üzeneteket, jelölhesse megválaszoltnak, és fél év után törlődjenek. Miért kell a határidőt az adatkezelési tájékoztatóba is beírni?
+4. **Az összes nyilvános oldal.** Fordítsd le a boltot és a csoportos kérést is. Írj egy tesztet, amely végigmegy a nézetek `L["…"]` kulcsain, és szól, ha valamelyik hiányzik a `.resx` fájlból.
+5. **Levél a címzett nyelvén.** Az `AppUser` kapjon `Language` mezőt, és a visszaigazoló levél azon a nyelven menjen. Hogyan adsz nyelvet az `IStringLocalizer`-nek ott, ahol nincs HTTP-kérés?
+6. **Harmadik nyelv.** Vedd fel a szlovákot. Mi változik a `Languages` osztályban, és mi az adatbázisban?
+
+> **Interjún.** A többnyelvűségnél a jó kérdés nem az, hogy melyik osztályt hívod, hanem hogy **hol lakik a szöveg**: a felületé erőforrásfájlban, az adaté az adatbázisban, és a nyelvet a cím mondja meg. Ha SEO kerül szóba, elég a `canonical`, a `sitemap` és az, hogy a szerver kész HTML-t küld. Ez utóbbi az MVC egyik legnagyobb előnye egy csak JavaScriptből felépülő oldallal szemben.
+
+---
+
+# 32 – Architektúra: hová kerüljön, és ki tudhat róla?
 
 | | |
 |---|---|
@@ -7789,7 +9054,7 @@ modelBuilder.Entity<Product>().HasIndex(p => p.Name).IsUnique();
 | **Emlékeztető** | a függőség megfordítása: 13.1; sorzár: 10.5; kimenő postaláda: 20.2; view component: 6.4 |
 | **Becsült idő** | 1 hét (kb. 5 óra) |
 
-Az alkalmazásban huszonnyolc fejezet után több mint harminc mappa van, és minden új funkció nyolc helyen nyúl bele. Két ember még elboldogul vele. Ez a fejezet arról szól, mi történik ötnél, és mitől lehet egy funkciót két év múlva is **kivenni**. Közben elkészül a várólista: aki egy betelt foglalkozásról lemaradt, levelet kap, ha valaki lemondja.
+Az alkalmazásban harmincegy fejezet után több mint harminc mappa van, és minden új funkció nyolc helyen nyúl bele. Két ember még elboldogul vele. Ez a fejezet arról szól, mi történik ötnél, és mitől lehet egy funkciót két év múlva is **kivenni**. Közben elkészül a várólista: aki egy betelt foglalkozásról lemaradt, levelet kap, ha valaki lemondja.
 
 **Olvasnivaló a fejezethez:** [Common web application architectures](https://learn.microsoft.com/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures) (Microsoft Learn, angolul).
 
@@ -7804,7 +9069,7 @@ Az alkalmazásban huszonnyolc fejezet után több mint harminc mappa van, és mi
 
 ---
 
-## 29.1 Merre mutatnak a nyilak?
+## 32.1 Merre mutatnak a nyilak?
 
 **Cél:** tudd, melyik mappa melyiktől függ, és ezt ne neked kelljen fejben tartanod.
 
@@ -7854,6 +9119,7 @@ A `Models` a legbelső, rá mindenki mutathat, ő senkire: ez jó. A `Data → S
        [InlineData("Services", "Controllers|Live|Features")]
        [InlineData("Shop", "Payments|Archive|Services|Controllers|Features")]
        [InlineData("Payments", "Archive|Services|Controllers|Features")]
+       [InlineData("Purchasing", "Shop|Payments|Archive|Controllers|Features")]
        [InlineData("Features", "Controllers|Services|Repositories")]
        public void Folder_DoesNotDependOn(string folder, string forbidden)
        {
@@ -7870,7 +9136,7 @@ A `Models` a legbelső, rá mindenki mutathat, ő senkire: ez jó. A `Data → S
        }
    ```
 
-   A `Types()` ebből jön: `using static ArchUnitNET.Fluent.ArchRuleDefinition;`. A `Features` mappa a 29.3-ban születik: addig hagyd ki a nevét a listákból, és az utolsó sort is. Ha a webáruházat (25–28.) nem csináltad meg, a `Shop` és a `Payments` sora sem kell.
+   A `Types()` ebből jön: `using static ArchUnitNET.Fluent.ArchRuleDefinition;`. A `Features` mappa a 32.3-ban születik: addig hagyd ki a nevét a listákból, és az utolsó sort is. Ha a webáruházat (25–28.) nem csináltad meg, a `Shop` és a `Payments` sora sem kell, a 30. fejezet nélkül pedig a `Purchasing` sora.
 
 **Ellenőrizd:** tedd vissza az interfészt a régi helyére. A teszt nevet mond:
 
@@ -7882,7 +9148,7 @@ WorkshopWeb.Data.AuditInterceptor does depend on "WorkshopWeb.Services.ICurrentU
 
 ---
 
-## 29.2 Négy projekt vagy négy mappa?
+## 32.2 Négy projekt vagy négy mappa?
 
 A legtöbb cégnél, ahol „Clean Architecture” áll a hirdetésben, ilyen megoldás fogad:
 
@@ -7907,7 +9173,7 @@ Mi kellene hozzá nálunk? A `BookingService` közvetlenül az EF Core-t haszná
 | Második belépési pont (mobil API, konzol) | másolás vagy átszervezés | új projekt az `Application` mellé |
 | Kezdőnek | gyorsan megtalál mindent | az első hét ugrálással telik |
 
-Mi az elsőnél maradunk, és ezt a 29.6-ban le is írjuk. Az átállás útja nyitva van: ha a mappák nyilai jó irányba mutatnak, a szétszedés jórészt fájlmozgatás. Fordítva sokkal nehezebb.
+Mi az elsőnél maradunk, és ezt a 32.6-ban le is írjuk. Az átállás útja nyitva van: ha a mappák nyilai jó irányba mutatnak, a szétszedés jórészt fájlmozgatás. Fordítva sokkal nehezebb.
 
 > **Elmélet: gazdag és vérszegény modell**
 >
@@ -7927,7 +9193,7 @@ Mi az elsőnél maradunk, és ezt a 29.6-ban le is írjuk. Az átállás útja n
 
 ---
 
-## 29.3 Egy funkció, egy mappa
+## 32.3 Egy funkció, egy mappa
 
 **Cél:** a várólista minden sora egy helyen legyen, és egy év múlva egy mozdulattal törölhető.
 
@@ -8040,11 +9306,11 @@ Features/
 
 > **Jó tudni: MediatR.** Sok projektben a controller nem a handlert kapja meg, hanem egy közvetítőt: `await mediator.Send(new JoinWaitlist(id, userId))`. Az előnye a **csővezeték**: naplózás, ellenőrzés, tranzakció minden kérés köré egyszer megírva. Az ára, hogy a „Go to Definition” nem visz el a végrehajtó kódhoz. A legismertebb csomag, a **MediatR** a 13-as verziótól kereskedelmi licencű (a 12.5 még Apache 2.0). Meglévő projektben gyakran találkozol vele, újban előbb kérdezd meg, kell-e.
 
-> **Elmélet: réteg vagy szelet?** A két kérdés más. A réteg (29.2) a kódot **fajta** szerint vágja, és a csatolást csökkenti: a szabály ne tudjon az adatbázisról. A szelet **funkció** szerint vág, és az összetartást növeli: ami együtt változik, legyen egymás mellett. Nem zárják ki egymást: négy projektnél a szeletek az `Application` projekten **belül** laknak. A mi szeletünk viszont közvetlenül a `DbContext`-et használja, amit a Clean Architecture tiltana. Ez tudatos engedmény: egy ötven soros funkciónál az interfész csak egy újabb fájl volna.
+> **Elmélet: réteg vagy szelet?** A két kérdés más. A réteg (32.2) a kódot **fajta** szerint vágja, és a csatolást csökkenti: a szabály ne tudjon az adatbázisról. A szelet **funkció** szerint vág, és az összetartást növeli: ami együtt változik, legyen egymás mellett. Nem zárják ki egymást: négy projektnél a szeletek az `Application` projekten **belül** laknak. A mi szeletünk viszont közvetlenül a `DbContext`-et használja, amit a Clean Architecture tiltana. Ez tudatos engedmény: egy ötven soros funkciónál az interfész csak egy újabb fájl volna.
 
 ---
 
-## 29.4 A jelentkezés ne tudjon a várólistáról
+## 32.4 A jelentkezés ne tudjon a várólistáról
 
 **Cél:** lemondáskor a várólista értesüljön, de a `BookingService`-ben ne szerepeljen a neve.
 
@@ -8157,7 +9423,7 @@ A kézenfekvő megoldás a `CancelAsync` végén egy `await waitlist.NotifyAsync
 
 ---
 
-## 29.5 Moduláris monolit, és amikor már nem elég
+## 32.5 Moduláris monolit, és amikor már nem elég
 
 Gondold tovább a szeletet. A foglalkozások, a jelentkezés, a számlázás és a hírlevél egy-egy **modul**: saját mappa vagy projekt, saját táblák saját sémában (`billing.Invoices`), és egy szűk felület, amelyen a többi megszólítja. Egy modul **nem olvassa** a másik tábláit, hanem kérdez vagy eseményt figyel. Mindez egy folyamatban, egy adatbázissal, egy kiadással. Ez a **moduláris monolit**.
 
@@ -8175,7 +9441,7 @@ A microservice elsősorban **szervezeti** kérdésre válasz: hogyan adjon ki ny
 
 ---
 
-## 29.6 Miért csináltuk így?
+## 32.6 Miért csináltuk így?
 
 **Cél:** két év múlva egy új kolléga ne „megjavítsa” azt, amit okkal döntöttetek el.
 
@@ -8266,20 +9532,377 @@ public class AddPoints(WorkshopWeb.Features.Waitlist.JoinWaitlistHandler waitlis
 2. **Második küldő.** A férőhely emelése is helyet szabadít fel. Küldj onnan is `SeatsFreed` eseményt. Hol a tranzakció, és hány sort kellett a várólista mappájában átírnod?
 3. **Második figyelő.** A munkatársi oldal (22.4) is szóljon, ha lemondás történt. Megírhatod figyelőként? Gondold végig, mikor fut a figyelő, és mi lesz az üzenettel, ha utána valami visszagördíti a lemondást (22.3).
 4. **Elcsúszott határ.** A `WorkshopService.GetCategoryItemsAsync` `SelectListItem`-et ad vissza, vagyis a szolgáltatás tud az MVC legördülő listájáról. Tiltsd meg egy szerkezeti teszttel a `Microsoft.AspNetCore.Mvc` névteret a `Services` mappában, és javítsd ki, amit talál.
-5. **Gazdag modell.** Írd át próbából a jelentkezést a 29.2 `TryBook` metódusára, és írj hozzá három tesztet adatbázis nélkül. Mi lett jobb, és mi történik egy kétszáz fős rendezvénynél?
+5. **Gazdag modell.** Írd át próbából a jelentkezést a 32.2 `TryBook` metódusára, és írj hozzá három tesztet adatbázis nélkül. Mi lett jobb, és mi történik egy kétszáz fős rendezvénynél?
 6. **Írd meg.** Fogalmazz ADR-t a saját projekted egyik döntéséről: miért ez az adatbázis, miért nem SPA. Legalább két **hátrányt** írj bele.
 
 > **Interjún.** „Milyen architektúrát választanál?” Aki rögtön nevet mond, az elvérzett. A jó válasz kérdéssel kezdődik: hányan dolgoznak rajta, meddig él, mi változik benne gyakran, van-e második kliens. Utána jöhet egy konkrét döntés az árával együtt: „egy projektnél maradtunk, mert ketten voltunk; az lett a hátránya, hogy…”. A medior ismeri a mintákat. A senior azt is el tudja mondani, mikor **nem** használta őket.
 
 ---
 
-# 30 – Régi rendszer átvétele
+# 33 – Egy alkalmazás, több ügyfél: funkciókapcsoló és bérlők
+
+| | |
+|---|---|
+| **Témakör** | funkciókapcsoló (*feature flag*), fokozatos bevezetés; több bérlő (*multi-tenancy*): elkülönítés szűrővel, mentéskor és az adatbázisban; bérlő a gyorsítótárban, a sütiben és a háttérmunkában |
+| **Előfeltétel** | 17., 20., 21. és 32. fejezet |
+| **Emlékeztető** | globális szűrő: 17.3; interceptor: 17.4; háttérmunkás: 20.3; `HybridCache`: 21.3; a várólista szelete: 32.3 |
+| **Becsült idő** | 4–5 óra |
+
+Két hírt kaptál egy napon. A megrendelő tavasszal csak a látogatók **egy részének** mutatná a várólistát, és ha nem válik be, azonnal kikapcsolná. A szomszéd megyéből pedig egy másik kézművesház kérte, hogy ők is használhassák az oldalt. Mindkettő ugyanaz a kérdés: hogyan viselkedjen **egy** futó alkalmazás másképp különböző embereknek?
+
+**Olvasnivaló a fejezethez:** [Feature management in .NET](https://learn.microsoft.com/azure/azure-app-configuration/feature-management-dotnet-reference), [Multi-tenancy (EF Core)](https://learn.microsoft.com/ef/core/miscellaneous/multitenancy) (Microsoft Learn, angolul).
+
+---
+
+## 33.1 Funkciókapcsoló
+
+**Cél:** a várólista kikapcsolható új kiadás és újraindítás nélkül, és bekapcsolható csak a látogatók negyedének.
+
+> **Elmélet: a kiadás és a bekapcsolás két külön dolog**
+>
+> A 16. fejezet óta minden kész munka a `main` ágra kerül, onnan pedig az élesre. Mi legyen egy háromhetes munkával? Külön ágon tartani veszélyes: mire kész, a `main` elment mellette. A **funkciókapcsolóval** félkészen is bekerül, csak nem látja senki. A bekapcsolás napját így nem a fejlesztő dönti el, és a visszavonás egy beállítás, nem egy éjszakai visszaállítás (23.6).
+
+**Működés:**
+
+1. NuGet: `Microsoft.FeatureManagement.AspNetCore`. A `Program.cs`-be:
+
+   ```csharp
+   // Ki látja az új funkciót? A süti neve és szerepköre alapján is dönthet.
+   builder.Services.AddFeatureManagement().WithTargeting();
+   ```
+
+   Az `appsettings.json`-ba:
+
+   ```json
+   "FeatureManagement": {
+     "Waitlist": true
+   },
+   ```
+
+2. A név egy helyen szerepel, és rögtön ott van mellette, **meddig él** (`Options/FeatureFlags.cs`):
+
+   ```csharp
+   public static class FeatureFlags
+   {
+       // Próba a tavaszi szezonra, lejár: 2027-06-30.
+       public const string Waitlist = "Waitlist";
+   }
+   ```
+
+3. A nézetben egy tag helper. Ha a kapcsoló ki van kapcsolva, a tartalma le sem fut:
+
+   ```html
+   <feature name="@FeatureFlags.Waitlist">
+       <vc:waitlist workshop-id="Model.Workshop.Id" />
+   </feature>
+   ```
+
+   A `_ViewImports.cshtml`-be: `@addTagHelper *, Microsoft.FeatureManagement.AspNetCore`.
+4. A gomb elrejtése nem védelem (9.3), a controllerre is kell:
+
+   ```csharp
+   [Authorize]
+   [FeatureGate(FeatureFlags.Waitlist)]
+   [Route("waitlist")]
+   public class WaitlistController(JoinWaitlistHandler join) : Controller
+   ```
+
+   Kikapcsolva `404` a válasz, mintha nem is létezne.
+5. A negyedüknek így kapcsolod be:
+
+   ```json
+   "Waitlist": {
+     "EnabledFor": [ {
+       "Name": "Targeting",
+       "Parameters": { "Audience": {
+         "Groups": [ { "Name": "Staff", "RolloutPercentage": 100 } ],
+         "DefaultRolloutPercentage": 25
+       } }
+     } ]
+   }
+   ```
+
+   A munkatársak mind látják, a többiek közül minden negyedik. A csoport neve a szerepkör (9.3).
+
+**Ellenőrizd:**
+
+| Mit csinálsz? | Mi az elvárt eredmény? |
+|---|---|
+| Betelt foglalkozás oldala, közben az `appsettings.json`-ban `false`, frissítés | a gomb eltűnik, **újraindítás nélkül** |
+| Visszaírod | újra ott van |
+| *Run All Tests* | 287 zöld teszt |
+
+> **Figyeld meg: ugyanaz az ember mindig ugyanazt látja.** A 25 százalék nem kockadobás. A csomag a felhasználó és a funkció nevéből számol egy számot 0 és 100 között, ezért aki egyszer benne van, a következő oldalon is benne lesz, és 50 százaléknál is bent marad. Létezik egyszerű véletlen szűrő is (`Microsoft.Percentage`), ott a gomb frissítésenként megjelenne és eltűnne. A `Rollout_IsPartialAndStable` teszt ezer látogatóval ellenőrzi.
+
+> **Figyeld meg: mi legyen azzal, aki már várt?** A `NotifyWaitlist` szándékosan **nem** nézi a kapcsolót. Aki feliratkozott, annak levelet ígértünk, és ezt a kikapcsolás nem vonja vissza. A kapcsolónál mindig két kérdés van: ki kezdheti el, és mi legyen azzal, aki már elkezdte. A másodikat szokták elfelejteni.
+
+> **Figyeld meg: a kapcsoló adósság.** Minden kapcsoló megduplázza a lehetséges állapotokat: öt kapcsolónál már harminckettő van, és ennyit senki nem próbál ki. 2012-ben a Knight Capital tőzsdei cég egy régi, bent felejtett kapcsolót használt újra egy másik célra, és mivel az egyik szerveren még a régi kód futott, háromnegyed óra alatt több mint 400 millió dollárt vesztett. Ezért van dátum a kapcsoló mellett. Ha letelt, a kapcsoló is és a **vesztes ág kódja** is törlendő.
+
+> **Jó tudni:** a tartósan kikapcsolható funkció (karbantartás, 15.3) és a jogosultság (19.1) nem funkciókapcsoló, hanem beállítás és szabály. Ha a kapcsolókat nem fejlesztő kezeli, hanem a megrendelő, felület is kell hozzájuk: az *Azure App Configuration*, a *LaunchDarkly* vagy az ingyenes *Unleash* ezt adja.
+
+---
+
+## 33.2 Hol legyen a második ház adata?
+
+A „telepítsük fel nekik is” az első válasz, és két háznál jó is. Húsznál húszszor kell frissíteni, és mindig lesz egy, amelyik kimaradt. Az ügyfelet ilyenkor **bérlőnek** (*tenant*) hívják, mert ugyanabban a házban lakik a többivel, csak másik lakásban.
+
+| | Külön telepítés | Külön adatbázis, közös alkalmazás | Közös táblák |
+|---|---|---|---|
+| **Elkülönítés** | teljes | erős: rossz kapcsolattal sem lát át | egy kifelejtett feltétel, és átlát |
+| **Új ügyfél** | nap | perc: új adatbázis, migráció | egy sor |
+| **Frissítés** | ügyfelenként | egy kiadás, de annyi migráció, ahány ügyfél | egy |
+| **Egy ügyfél visszaállítása mentésből** | könnyű | könnyű | nehéz: csak az ő sorait kell |
+| **Kimutatás az összesről** | nehéz | nehéz | egy lekérdezés |
+| **Költség ügyfelenként** | magas | közepes | közel nulla |
+| **Kinek való?** | néhány nagy, saját igényekkel | tíz–száz, vagy ha a szerződés kéri | sok kicsi |
+
+**A mi válaszunk a Korongnál** a középső lenne: a táblákhoz nem kell nyúlni, csak a kapcsolatot kell házanként kiválasztani. Ez az a pont, ahol egy meglévő alkalmazás pár nap alatt többbérlőssé tehető:
+
+```csharp
+builder.Services.AddDbContext<ApplicationDbContext>((services, options) => options
+    .UseSqlServer(services.GetRequiredService<CurrentTenant>().ConnectionString));
+```
+
+A beállítás kérésenként újra lefut, ezért minden kérés a saját adatbázisát kapja. (Az `AddDbContextPool` újrahasznosítja a példányokat, ott ez nem működik.)
+
+**A fejezet hátralévő része a harmadikat mutatja**, mert abban van a legtöbb csapda, és mert a legtöbb előfizetéses szolgáltatás így működik. Minden tábla érintett, ezért nem a Korongon, hanem egy külön kis alkalmazáson: a `HousesWeb` két házat szolgál ki, foglalkozásokkal, jelentkezésekkel és munkatársi belépéssel.
+
+---
+
+## 33.3 Melyik ház kérése ez?
+
+**Cél:** a `korong.example.com` és a `bagoly.example.com` ugyanaz az alkalmazás, mégis két külön oldal.
+
+**Működés:**
+
+1. A `CurrentTenant` kérésenként egy példány (`AddScoped`), és csak annyit tud, melyik háznak dolgozunk. A lényege az, ami **hiányzik** belőle, az alapérték:
+
+   ```csharp
+   private Tenant Get()
+   {
+       return tenant ?? throw new InvalidOperationException("Nincs kiválasztott ház.");
+   }
+   ```
+
+   Ha valahol kifelejted, hiba lesz belőle, nem egy üres lista, és főleg nem mindenki adata.
+2. Middleware tölti ki, a gépnévből:
+
+   ```csharp
+   public async Task InvokeAsync(HttpContext context, CurrentTenant current,
+       HousesDbContext database)
+   {
+       string host = context.Request.Host.Host;
+       Tenant? tenant = await database.Tenants.AsNoTracking()
+           .FirstOrDefaultAsync(t => t.Host == host, context.RequestAborted);
+       if (tenant is null)
+       {
+           context.Response.StatusCode = StatusCodes.Status404NotFound;
+           return;
+       }
+       current.Set(tenant);
+       await next(context);
+   }
+   ```
+
+   A `Program.cs`-ben a belépés **elé** kerül, mert már a felhasználót is a megfelelő házban kell keresni.
+3. A saját gépeden nem kell domain. A böngészőben a `*.localhost` címek mind a gépedre mutatnak, és a .NET 10 fejlesztői tanúsítványa a `*.dev.localhost` nevekre is érvényes. A két ház: `https://korong.dev.localhost:7180` és `https://bagoly.dev.localhost:7180`. (Ha tanúsítványhibát kapsz, a gépeden még a régi van: `dotnet dev-certs https --clean`, majd `--trust`.)
+
+**Képernyőkép:** egy futó alkalmazás, két cím.
+
+<!-- kép: web_houses -->
+<p class="figure"><img class="shot" src="img/web_houses.png" alt="Ugyanaz az alkalmazás két címen: a Korong Kézművesház és a Bagoly Alkotóház foglalkozásai" width="560"></p>
+
+---
+
+## 33.4 Idegen sor soha
+
+**Cél:** egy kifelejtett `Where` ne lehessen adatszivárgás. Három védvonal, és mindegyik azt fogja meg, amit az előző átengedett.
+
+**Működés:**
+
+1. **Olvasáskor: globális szűrő.** Ami egy házé, az megvalósítja az `ITenantOwned` interfészt (egyetlen `TenantId`), és szűrőt kap:
+
+   ```csharp
+   // Minden kérésnél a saját házát írja be, bár ez a metódus csak egyszer fut le.
+   modelBuilder.Entity<Workshop>()
+       .HasQueryFilter(TenantFilter, w => w.TenantId == tenant.Id);
+   modelBuilder.Entity<Booking>()
+       .HasQueryFilter(TenantFilter, b => b.TenantId == tenant.Id);
+   ```
+
+   A controllerben semmi nem változik. A `FindAsync(id)` egy másik ház foglalkozására `null`, az oldal `404`.
+2. **Íráskor: interceptor.** Az új sorra ráírja a házat, az idegent nem engedi menteni:
+
+   ```csharp
+   if (entry.State == EntityState.Added && entry.Entity.TenantId == 0)
+   {
+       entry.Entity.TenantId = tenant.Id;
+   }
+   else if (entry.State != EntityState.Unchanged && entry.Entity.TenantId != tenant.Id)
+   {
+       throw new InvalidOperationException(
+           $"Másik ház sora: {entry.Metadata.ClrType.Name}.");
+   }
+   ```
+
+3. **Az adatbázisban: összetett kulcs.** A jelentkezés nem mutathat másik ház foglalkozására, akárhogy került oda:
+
+   ```csharp
+   modelBuilder.Entity<Booking>()
+       .HasOne(b => b.Workshop)
+       .WithMany(w => w.Bookings)
+       .HasForeignKey(b => new { b.TenantId, b.WorkshopId })
+       .HasPrincipalKey(w => new { w.TenantId, w.Id });
+   ```
+
+4. Ami eddig egyedi volt, az mostantól **házon belül** egyedi. A `FAZEKAS-1` jelölés mindkét háznál lehet:
+
+   ```csharp
+   modelBuilder.Entity<Workshop>().HasIndex(w => new { w.TenantId, w.Code }).IsUnique();
+   ```
+
+5. Egy új táblánál a szűrőt ki lehet felejteni, ezért teszt őrzi, hogy mindenkinek van:
+
+   ```csharp
+   Assert.All(context.Model.GetEntityTypes().Where(t => t.ClrType != typeof(Tenant)), type =>
+   {
+       Assert.True(typeof(ITenantOwned).IsAssignableFrom(type.ClrType), type.Name);
+       Assert.True(type.FindDeclaredQueryFilter(HousesDbContext.TenantFilter) is not null,
+           type.Name);
+   });
+   ```
+
+**Ellenőrizd:**
+
+| Mit csinálsz? | Mi az elvárt eredmény? |
+|---|---|
+| A két cím egymás után | mindkettő a saját foglalkozását mutatja |
+| A Bagoly foglalkozásának száma a Korong címén (`/workshops/details/2`) | `404` |
+| Jelentkezés az egyiknél, belépés (`anna@example.com`) mindkettőnél | a jelentkezés csak az egyiknél látszik |
+| A `HousesWeb.Tests` tesztjei | 10 zöld teszt |
+
+> **Figyeld meg: a változó, amely mindenkit egy házba költöztet.** Rövidebbnek tűnik a szűrő elé kiírni: `int tenantId = tenant.Id;`, és a lambdában ezt használni. Az `OnModelCreating` viszont **egyszer** fut le az alkalmazás életében, a változó értéke pedig konstansként ég bele a modellbe. Az első látogató háza lesz mindenkié. A `tenant.Id` alakból ezzel szemben paraméter lesz (`WHERE [w].[TenantId] = @ef_filter__Id`), amelyet az EF minden lekérdezésnél újra kiolvas. Nálunk ez a hiba nem jut el a látogatóig: az első használatkor még nincs kiválasztott ház, és a `CurrentTenant` hibát dob.
+
+> **Figyeld meg: ahol a szűrő nem segít.** A LINQ-ra, az `ExecuteUpdateAsync`-re és a `FromSql`-re is érvényes. A `Database.SqlQuery` és az `ExecuteSql` viszont azt futtatja, amit leírtál: a próbán a `SELECT Id FROM Workshops` mindkét ház sorait visszaadta. A név nélküli `IgnoreQueryFilters()` pedig a törölt sorok szűrőjével együtt **ezt is** kikapcsolja. Ezért kell a szűrőnek név (17.3), és ezért érdemes a kódban rákeresni erre a három névre minden kiadás előtt.
+
+---
+
+## 33.5 Ami nem lekérdezés
+
+Az adatbázis most már biztonságos. Az adat viszont máshol is van, és ott nincs szűrő.
+
+**Működés:**
+
+1. **Gyorsítótár.** Közös minden kérésnek, tehát minden háznak:
+
+   ```csharp
+   private static string CacheKey(int tenantId)
+   {
+       return $"workshops:{tenantId}";
+   }
+   ```
+
+   Ha a kulcs csak `workshops`, az első kérdező listáját kapja mindenki, öt percig. Az adatbázist ilyenkor meg sem kérdezi, a szűrő le sem fut.
+2. **Belépési süti.** A böngésző a Korong sütijét nem küldi el a Bagolynak. Egy ember viszont megteheti, kézzel. A süti érvényes, mert ugyanaz az alkalmazás írta alá, ugyanazzal a kulccsal, és az „anna” ott is munkatárs. Ezért a ház azonosítója is belekerül (`TenantClaims.Create`), és minden kérésnél összevetjük:
+
+   ```csharp
+   string? owner = context.Principal?.FindFirstValue(TenantId);
+   if (owner != tenant.Id.ToString(CultureInfo.InvariantCulture))
+   {
+       context.RejectPrincipal();
+   }
+   ```
+
+3. **Háttérmunka.** Nincs kérés, nincs gépnév, nincs ház. A `TenantRunner` házanként külön hatókörben futtatja a munkát, és ha az egyiknél hiba van, a többi attól még sorra kerül:
+
+   ```csharp
+   await using AsyncServiceScope scope = scopes.CreateAsyncScope();
+   scope.ServiceProvider.GetRequiredService<CurrentTenant>().Set(tenant);
+   try
+   {
+       await work(scope.ServiceProvider);
+   }
+   catch (Exception exception)
+   {
+       // Az egyik ház hibája miatt a többi ne maradjon ki.
+       logger.LogError(exception, "Sikertelen kör: {Tenant}", tenant.Name);
+   }
+   ```
+
+**És ami nálunk nincs, de egy valódi alkalmazásban lesz:**
+
+| Hol? | Mi legyen másképp? |
+|---|---|
+| Feltöltött fájlok (18.2) | házanként külön mappa, a letöltő action is ellenőriz |
+| SignalR (22. fejezet) | a csoport nevében is ott a ház: `workshop-3` helyett `2:workshop-3` |
+| Napló (24. fejezet) | minden sorban a ház azonosítója, különben nem tudod, kinél van a baj |
+| Levél (20.5) | a link gépneve a házé, nem egyetlen `BaseUrl` |
+| Sebességkorlát (19.2) | házanként is, hogy egy nagy ne lassítsa le a többit |
+
+> **Jó tudni: „bérlőváltó” a támogatásnak.** Előbb-utóbb a saját munkatársatoknak bele kell néznie egy ügyfél adataiba. Ne a szűrő kikapcsolásával oldjátok meg. Legyen külön szerepkör, a belépés egy **kiválasztott** házba szóljon, és minden ilyen megtekintésről maradjon naplóbejegyzés (17.4). Az ügyfél ezt meg fogja kérdezni, a GDPR pedig el is várja.
+
+> **Jó tudni:** az SQL Server is tud sorszintű szűrést (*row-level security*). Negyedik védvonalnak jó, mert a kézzel írt SQL-re is hat, cserébe minden kapcsolatnyitáskor be kell állítani, ki kérdez.
+
+## Mi a hiba?
+
+**A)** Mindkét ház munkatársa örül, a havi bevételük váratlanul megnőtt.
+
+```csharp
+decimal income = await context.Database
+    .SqlQuery<decimal>($"SELECT SUM(Price) AS Value FROM Orders")
+    .SingleAsync();
+```
+
+**B)** A törölt foglalkozások listájába másik ház sorai is bekerültek.
+
+```csharp
+await context.Workshops.IgnoreQueryFilters()
+    .Where(w => w.DeletedAt != null)
+    .ToListAsync();
+```
+
+**C)** A házat a látogató is megváltoztathatja. Hogyan?
+
+```csharp
+int tenantId = int.Parse(Request.Query["tenant"]!);
+current.Set(await database.Tenants.SingleAsync(t => t.Id == tenantId));
+```
+
+**D)** Mi történik június 30-án, és mi szeptemberben, amikor valaki rákeres?
+
+```csharp
+@if (DateTime.Now < new DateTime(2027, 6, 30))
+{
+    <vc:waitlist workshop-id="Model.Workshop.Id" />
+}
+```
+
+**E)** Az új pénztárnál a fizetés gombja régi, az összesítő új. A kapcsoló ötven százalékon áll.
+
+```csharp
+bool isNew = Random.Shared.Next(2) == 0;
+```
+
+## Gyakorló feladatok
+
+1. **Kapcsoló kivezetése.** A várólista bevált. Töröld a kapcsolót úgy, hogy a funkció maradjon. Hány fájlhoz nyúltál? Írj egy tesztet, amely elbukik, ha egy `FeatureFlags`-beli név megjegyzésében a dátum elmúlt, vagy találj ennél jobb emlékeztetőt.
+2. **Kimutatás a próbáról.** Naplózd, hányan látták a várólista gombját, és hányan nyomták meg. Miből döntenéd el, hogy bevált?
+3. **Csomagok.** A Bagoly az olcsó csomagra fizetett elő, ott nincs jelentkezéslista. Írj saját szűrőt (`IFeatureFilter`), amely a ház csomagja alapján dönt. Miért kell hozzá az `AddScopedFeatureManagement`?
+4. **Saját szín.** Mindkét ház adhasson meg egy színt és egy logót. Hová teszed, hogyan jut el a layoutig, és mit tesz ezzel a 19.5 CSP-je?
+5. **Külön adatbázis.** Alakítsd át a `HousesWeb`-et a 33.2 középső oszlopa szerint. Hol lesz a házak listája, és hogyan futtatod le a migrációt mindegyiken? Mi történjen, ha a hetediknél elakad?
+6. **Kiköltözés.** A Bagoly elmegy, és kéri az adatait. Írj egy parancsot, amely a ház összes sorát JSON-fájlba menti, majd törli. Miért jó, hogy minden táblában ott a `TenantId`?
+
+> **Interjún.** „Hogyan biztosítod, hogy az egyik ügyfél ne lássa a másikét?” Aki azt mondja, hogy *minden lekérdezésbe beírjuk a feltételt*, az azt mondta, hogy egyszer majd kimarad. A jó válasz több védvonalból áll, van benne **teszt**, amely az új táblát is észreveszi, és szóba kerül a gyorsítótár és a háttérmunka is. Ha azt is el tudod mondani, mikor választanál inkább külön adatbázist, az már senior válasz.
+
+---
+
+# 34 – Régi rendszer átvétele
 
 | | |
 |---|---|
 | **Témakör** | ismeretlen kód olvasása; ASP.NET MVC 5; továbbítás egy új alkalmazás mögé (*strangler fig*); régi és új összevetése; rögzítő (karakterizáló) tesztek; biztonságos beavatkozás a régi kódba; átírás vagy fokozatos csere |
-| **Előfeltétel** | 11., 17., 19. és 29. fejezet |
-| **Emlékeztető** | régi és mai nevek: I. rész, A függelék; SQL-injekció: 17.5; CSP: 19.5; szelet: 29.3 |
+| **Előfeltétel** | 11., 17., 19. és 32. fejezet |
+| **Emlékeztető** | régi és mai nevek: I. rész, A függelék; SQL-injekció: 17.5; CSP: 19.5; szelet: 32.3 |
 | **Becsült idő** | 1,5 hét (kb. 7 óra) |
 
 Az első munkahelyeden jó eséllyel nem üres projekttel kezdesz. Kapsz egy tízéves alkalmazást, amelynek a szerzője már nem dolgozik ott, leírás nincs, teszt nincs, és minden nap pénzt keres. Ebben a fejezetben a Korong előkeresi a 2013-as utalványkezelőjét, és mi átvesszük: előbb megértjük, aztán elé állunk, végül oldalanként kiváltjuk. Közben egy percre sem áll le.
@@ -8294,7 +9917,7 @@ Az első munkahelyeden jó eséllyel nem üres projekttel kezdesz. Kapsz egy tí
 
 ---
 
-## 30.1 Az első nap: olvasás
+## 34.1 Az első nap: olvasás
 
 **Cél:** fut nálad a régi oldal, és tudod, miből áll.
 
@@ -8302,7 +9925,7 @@ Az első munkahelyeden jó eséllyel nem üres projekttel kezdesz. Kapsz egy tí
 
 1. A Visual Studio Installerben az *ASP.NET and web development* csomagnál jelöld be a *.NET Framework project and item templates* elemet.
 2. Új projekt: *ASP.NET Web Application (.NET Framework)*, C#, neve `UtalvanyWeb`, *.NET Framework 4.8*, sablon: *MVC*.
-3. A jegyzet mellett, a `data/ch30-legacy` mappában megvan a régi kód. Az `UtalvanyController.cs` a `Controllers`, a három `.cshtml` a `Views/Utalvany` mappába kerül. A *Solution Explorer*be húzd őket: a régi projektfájl egyenként sorolja fel a fájlokat, és amit csak az Intézőben másolsz be, az nem fordul le. Az `utalvany.sql` létrehozza a `KorongRegi` adatbázist 240 kitalált utalvánnyal.
+3. A jegyzet mellett, a `data/legacy-vouchers` mappában megvan a régi kód. Az `UtalvanyController.cs` a `Controllers`, a három `.cshtml` a `Views/Utalvany` mappába kerül. A *Solution Explorer*be húzd őket: a régi projektfájl egyenként sorolja fel a fájlokat, és amit csak az Intézőben másolsz be, az nem fordul le. Az `utalvany.sql` létrehozza a `KorongRegi` adatbázist 240 kitalált utalvánnyal.
 4. A `Web.config` `<configuration>` eleme alá:
 
    ```xml
@@ -8358,7 +9981,7 @@ Egyetlen action, benne az adatbázis, a szabály és a megjelenítés előkész�
 
 ---
 
-## 30.2 Ami nem várhat
+## 34.2 Ami nem várhat
 
 Írd be a kód mezőbe:
 
@@ -8381,7 +10004,7 @@ A sorrend átvételkor mindig ez: előbb a nyitott biztonsági hibák, a mentés
 
 ---
 
-## 30.3 Elé állunk
+## 34.3 Elé állunk
 
 **Cél:** a látogató már az új alkalmazáshoz érkezik, de amit még nem vettünk át, azt a régi szolgálja ki. Egyetlen cím, két rendszer.
 
@@ -8465,7 +10088,7 @@ A régi lista tíz éve bárkinek megnyílt, aki tudta a címét. A kódjához n
 
 ---
 
-## 30.4 Az első oldal
+## 34.4 Az első oldal
 
 **Cél:** az ellenőrzés az új alkalmazásból jöjjön, és **ugyanazt** mondja, mint a régi.
 
@@ -8591,7 +10214,7 @@ A legkisebb, sokat használt, csak olvasó oldallal kezdj. A pénz beváltása m
    dotnet run tools/compare.cs http://localhost:51234 https://localhost:7170
    ```
 
-   A fájl elején áll a 240 kód, az öt rossz, és a párok, hogy melyik régi `id`-nek melyik új felel meg. A `Read` egy reguláris kifejezéssel kiveszi az adott `id`-jű elem szövegét, és eldobja a számok szóközeit meg a dátum végi pontot, mert ezek nem számítanak eltérésnek. A kivétel azért kell, mert két **üres** szöveg egyenlő: nélküle felcserélt címekkel is „0 eltérő” volt az eredmény (29.1: a csendben semmit nem ellenőrző ellenőrzés).
+   A fájl elején áll a 240 kód, az öt rossz, és a párok, hogy melyik régi `id`-nek melyik új felel meg. A `Read` egy reguláris kifejezéssel kiveszi az adott `id`-jű elem szövegét, és eldobja a számok szóközeit meg a dátum végi pontot, mert ezek nem számítanak eltérésnek. A kivétel azért kell, mert két **üres** szöveg egyenlő: nélküle felcserélt címekkel is „0 eltérő” volt az eredmény (32.1: a csendben semmit nem ellenőrző ellenőrzés).
 
    Az első kör eleje:
 
@@ -8655,7 +10278,7 @@ private static DateTime GetExpiry(Voucher voucher)
 
 ---
 
-## 30.5 Hiba vagy szabály?
+## 34.5 Hiba vagy szabály?
 
 Most már tudod, mit csinál a régi. A következő kérdés nem a tiéd: **jól** csinálja-e?
 
@@ -8697,7 +10320,7 @@ public void Check_AroundExpiry_GraceThenNothing(string now, int expected)
 
 ---
 
-## 30.6 Ha a régi kódba kell írnod
+## 34.6 Ha a régi kódba kell írnod
 
 A régi oldalak többsége még évekig élni fog, és közben új igények jönnek. Nem kell hozzá az egészet rendbe tenni.
 
@@ -8720,13 +10343,13 @@ A mi actionünk legolcsóbb varrata: a számolás kiemelése egy `static` metód
 | `HttpContext.Current`, `Session` | nem; átmenetre a Microsoft *System.Web Adapters* csomagja ad hasonlót, és a belépést is meg tudja osztani a két alkalmazás között |
 | Web Forms (`.aspx`), WCF-szolgáltatás | nem, ezeket újra kell írni |
 
-> **Jó tudni:** régebbi leírásokban a .NET Upgrade Assistant szerepel, ezt a Microsoft elavultnak jelölte. Átalakító eszközök vannak, és az unalmas részén (projektfájl, névterek, csomagok) sokat gyorsítanak. Az öt rejtett szabályról viszont egyik sem tudja megmondani, melyik hiba: a 30.4 összevetése és a 30.5 kérdései ugyanúgy a tieid.
+> **Jó tudni:** régebbi leírásokban a .NET Upgrade Assistant szerepel, ezt a Microsoft elavultnak jelölte. Átalakító eszközök vannak, és az unalmas részén (projektfájl, névterek, csomagok) sokat gyorsítanak. Az öt rejtett szabályról viszont egyik sem tudja megmondani, melyik hiba: a 34.4 összevetése és a 34.5 kérdései ugyanúgy a tieid.
 
-> **Jó tudni: AI-eszközzel a régi kódban.** Olvasni jó társ: elmagyaráz egy háromszáz soros metódust, megtalálja, honnan hívják, és tesztadatot javasol. Átírni veszélyesebb. A magyarázata akkor is magabiztos, ha téved, és a furcsa sort szívesen „kijavítja”, pedig lehet, hogy az a szabály (30.5). A sorrend ezért ugyanaz, mint nélküle: előbb az összevető teszt, aztán a változtatás, végül a kódátnézés. Két kérdést tegyél fel, mielőtt elfogadod: el tudom-e mondani soronként, mit csinál, és melyik teszt lenne piros, ha rossz? A céges kódot csak olyan eszközbe másold, amelyet a cég engedélyez.
+> **Jó tudni: AI-eszközzel a régi kódban.** Olvasni jó társ: elmagyaráz egy háromszáz soros metódust, megtalálja, honnan hívják, és tesztadatot javasol. Átírni veszélyesebb. A magyarázata akkor is magabiztos, ha téved, és a furcsa sort szívesen „kijavítja”, pedig lehet, hogy az a szabály (34.5). A sorrend ezért ugyanaz, mint nélküle: előbb az összevető teszt, aztán a változtatás, végül a kódátnézés. Két kérdést tegyél fel, mielőtt elfogadod: el tudom-e mondani soronként, mit csinál, és melyik teszt lenne piros, ha rossz? A céges kódot csak olyan eszközbe másold, amelyet a cég engedélyez.
 
 ---
 
-## 30.7 Írjuk át az egészet?
+## 34.7 Írjuk át az egészet?
 
 Minden fejlesztő ezt javasolná az első héten. A legtöbbször nem jó ötlet:
 
@@ -8782,10 +10405,10 @@ Update-Database -Context LegacyContext
 
 1. **A második oldal.** Vedd át a listát is: lapozva, a mi elrendezésünkkel. Bővítsd vele a `compare.cs`-t. Mi az, amiben szándékosan eltér, és hogyan hagyod figyelmen kívül?
 2. **Nyitva maradt.** Karbantartás módban (15.3) a továbbított oldalak tovább működnek. Miért? Zárd be azokat is, a `MaintenanceMiddleware` egy feltételével.
-3. **Hajtás.** Új típus jön: „élményutalvány”, fél évig jó, türelmi idő nélkül. Képzeld azt, hogy a 30.4 még előttetek van. Tedd be a **régi** rendszerbe úgy, hogy az actionben csak egy sor változzon, és az új osztályodra legyen teszt. Miért volna ugyanez a munka hiábavaló a 30.4 **után**?
+3. **Hajtás.** Új típus jön: „élményutalvány”, fél évig jó, türelmi idő nélkül. Képzeld azt, hogy a 34.4 még előttetek van. Tedd be a **régi** rendszerbe úgy, hogy az actionben csak egy sor változzon, és az új osztályodra legyen teszt. Miért volna ugyanez a munka hiábavaló a 34.4 **után**?
 4. **Régészet.** Klónozz egy tízéves, nyílt forrású projektet, keress benne egy furcsa számot vagy feltételt, és a `git log -S`, a `git blame` és a hozzá tartozó hibajegy alapján derítsd ki, miért van ott.
-5. **A döntés.** A megrendelő kéri, hogy a lejárat napja még teljes értékű legyen. Írd meg a változtatást, a tesztet, és hozzá egy ADR-t (29.6). Mit mond ezután a `compare.cs`, és hogyan különbözteted meg a szándékos eltérést?
-6. **Leltár.** Vedd elő az egy évvel ezelőtti saját projektedet, mintha idegené volna, és írd meg róla a 30.1 fél oldalas leltárát. Hány kérdésre nem tudtad a választ?
+5. **A döntés.** A megrendelő kéri, hogy a lejárat napja még teljes értékű legyen. Írd meg a változtatást, a tesztet, és hozzá egy ADR-t (32.6). Mit mond ezután a `compare.cs`, és hogyan különbözteted meg a szándékos eltérést?
+6. **Leltár.** Vedd elő az egy évvel ezelőtti saját projektedet, mintha idegené volna, és írd meg róla a 34.1 fél oldalas leltárát. Hány kérdésre nem tudtad a választ?
 
 > **Interjún.** „Van egy tizenkét éves MVC 5-ös rendszerünk, teszt nélkül. Mi az első heted?” Aki rögtön átírná .NET 10-re, az még nem csinált ilyet. A jó sorrend: elindítom, leltárt írok, megnézem a mentést és a biztonsági hibákat, rögzítő teszteket írok arra a részre, amelyhez hozzá kell nyúlni, és egy kis, látható darabbal kezdek. És egy mondat, amely sokat ér: „megkérdezném, melyik az a része, amelyiktől mindenki fél”.
 
@@ -8966,7 +10589,7 @@ Cégenként más, de a legtöbb folyamat ezekből áll össze:
 | `IEnumerable` vagy `IQueryable`? | az `IQueryable` még SQL lesz, az `IEnumerable` már memóriában szűr | 3.3, 6.1 |
 | Mire jó az `async`? | várakozás közben a szál mást szolgál ki; egy kérés nem lesz tőle gyorsabb, a szerver többet bír | 3.3 |
 | Hitelesítés és jogosultság? | ki vagy; mit szabad. `401` az elsőnél, `403` a másodiknál | 9., 19.1 |
-| XSS, CSRF, SQL-injekció: melyik micsoda? | idegen szkript a te oldaladon; idegen oldal a te nevedben; idegen SQL a te lekérdezésedben. Védelem: kódolás és CSP; token; paraméter | 4.2, 19.5, 30.2 |
+| XSS, CSRF, SQL-injekció: melyik micsoda? | idegen szkript a te oldaladon; idegen oldal a te nevedben; idegen SQL a te lekérdezésedben. Védelem: kódolás és CSP; token; paraméter | 4.2, 19.5, 34.2 |
 | Mit tesztelnél először? | azt a szabályt, amelyik pénzbe kerül, ha elromlik, és amelyik könnyen elromlik | 11. |
 | `merge` vagy `rebase`? | a `merge` megőrzi az elágazást, a `rebase` átírja az előzményt; közös ágat nem írunk át | – |
 
@@ -8990,6 +10613,10 @@ Cégenként más, de a legtöbb folyamat ezekből áll össze:
 | Mit gyorsítótáraznál, és mit nem? | sokat olvasott, ritkán változó, közös adatot; soha személyeset közös kulcs alatt; és kell terv az érvénytelenítésre | 12.2, 21.4 |
 | Hogyan adsz ki leállás nélkül? | visszafelé kompatibilis migráció, állapotjelzés, új verzió a régi mellé, visszaállási terv | 23.6 |
 | Unit vagy integrációs teszt? | szabályra az előbbi, lekérdezésre, útvonalra és jogosultságra az utóbbi; az utánzott adatbázis nem fogja meg az SQL hibáit | 11., 13.4 |
+| Egy rendelésnek sok tétele van, egy űrlapon. Hogyan? | indexelt mezőnevek, a tételek listája egyben érkezik; szerkesztésnél összevetés a régivel; a végösszeget a szerver számolja | 29.1 |
+| Jóváhagyási folyamatot kell írnod. | állapotok és megengedett lépések **egy** helyen, külön a jogosultság; napló, és mi van, ha ketten egyszerre döntenek | 30.1 |
+| Tízezer soros Excelt töltenek fel. | előnézet, soronkénti hibalista, mentés csak jóváhagyás után, egy tranzakcióban; mi legyen a már meglévőkkel | 30.3 |
+| Hogyan véded a nyilvános űrlapot a robotoktól? | csapdamező, legkevesebb idő, sebességkorlát; CAPTCHA csak ha ez kevés, és tudom az árát | 31.3 |
 | Mit nézel egy code review-ban? | jó-e a feladatra, érthető-e, mi történik rossz adatnál, van-e teszt; a formázás a gépé | 16.4 |
 
 ---
@@ -9001,12 +10628,14 @@ Itt már nincs egy jó válasz. A kérdező azt figyeli, **kérdezel-e**, mielő
 | Kérdés | Merre indulj? | Hol? |
 |---|---|---|
 | Tervezz jegyfoglaló rendszert! | hányan egyszerre, mennyit bír el a késés, mi történik fizetés közben; aztán adat, zár, sor, gyorsítótár | 10.5, 20–22. |
-| Monolit vagy microservice? | hány csapat, mi változik külön; egy moduláris monolit szétvágható, fordítva nehéz | 29.5 |
-| Mikor **nem** használnál Clean Architecture-t? | kis csapat, rövid élet, kevés szabály; mit kapsz cserébe a több fájlért | 29.2 |
-| Teszt nélküli, tízéves rendszert kapsz. | leltár, biztonság, mentés; rögzítő teszt; elé állni, oldalanként kiváltani | 30. |
+| Monolit vagy microservice? | hány csapat, mi változik külön; egy moduláris monolit szétvágható, fordítva nehéz | 32.5 |
+| Mikor **nem** használnál Clean Architecture-t? | kis csapat, rövid élet, kevés szabály; mit kapsz cserébe a több fájlért | 32.2 |
+| Teszt nélküli, tízéves rendszert kapsz. | leltár, biztonság, mentés; rögzítő teszt; elé állni, oldalanként kiváltani | 34. |
 | Mesélj egy éles hibáról! | honnan tudtad meg, mi volt az első lépés, mi lett más utána | 24.6 |
-| Hogyan döntöd el, hogy egy új csomag bekerüljön? | licenc, karbantartják-e, mennyi kódot vált ki, mennyire nehéz megszabadulni tőle | 29.3 |
-| Nem értesz egyet a csapattal egy technikai döntésben. | leírom az érveket és a kockázatot, kisebb próba; ha eldőlt, együtt visszük; ADR | 29.6 |
+| Hogyan döntöd el, hogy egy új csomag bekerüljön? | licenc, karbantartják-e, mennyi kódot vált ki, mennyire nehéz megszabadulni tőle | 32.3 |
+| Hogyan vezetsz be egy kockázatos funkciót? | kapcsoló mögött, először a munkatársaknak, aztán a látogatók egy részének; mérem, és van napja, mikor törlöm a kapcsolót | 33.1 |
+| Több ügyfél egy alkalmazásban: hogyan nem látják egymást? | külön adatbázis vagy közös tábla, az árával; szűrő, mentési ellenőrzés, összetett kulcs, és teszt az új táblákra is | 33.2–33.5 |
+| Nem értesz egyet a csapattal egy technikai döntésben. | leírom az érveket és a kockázatot, kisebb próba; ha eldőlt, együtt visszük; ADR | 32.6 |
 | Hogyan segítesz egy juniornak? | közös kódolás, kis feladat teljes felelősséggel, kérdező review | 16.4 |
 | Mennyi idő alatt van kész? | darabokra bontom, a bizonytalanságot is kimondom, és szólok, amint csúszik | – |
 
