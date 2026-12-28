@@ -8,6 +8,13 @@ const SCALE = 0.9;
   const page = await browser.newPage();
   await page.goto('file://' + require('path').resolve(input));
   await page.evaluate(() => document.fonts.ready);
+  // A repó fájljaira mutató relatív hivatkozás a PDF-ben a helyi mappára vinne: a GitHubra irányítjuk.
+  await page.evaluate((repo) => {
+    for (const a of document.querySelectorAll('a[href]')) {
+      const href = a.getAttribute('href');
+      if (!/^(#|[a-z]+:)/i.test(href)) a.href = repo + href;
+    }
+  }, 'https://github.com/JuhaszZoltan/AspNetCoreMvc2026/blob/main/');
   // Ha valami szélesebb az oldalnál, a böngésző magától lekicsinyítené az egész oldalt: ezt jelezzük.
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   if (overflow > 0) console.error(`FIGYELEM: a tartalom ${overflow}px-lel szélesebb az oldalnál.`);
