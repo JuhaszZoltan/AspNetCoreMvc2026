@@ -4,7 +4,7 @@ Jegyzet és feladatgyűjtemény a szerveroldali webfejlesztéshez: teljes webalk
 
 A jegyzet két részből áll. Az **I. rész** a tanórák anyaga: egy működő, tesztelt, közzétehető alkalmazás. A **II. rész** ugyanezt az alkalmazást viszi tovább oda, ahol egy munkahelyi projekt tart; annak szól, aki fejlesztőként ASP.NET-es csapathoz szeretne csatlakozni.
 
-**Verzió:** [0.30](https://github.com/JuhaszZoltan/AspNetCoreMvc2026/releases/tag/v0.30) (lásd [CHANGELOG.md](CHANGELOG.md)) · **Licenc:** [CC BY-NC-SA 4.0](LICENSE)
+**Verzió:** [0.34](https://github.com/JuhaszZoltan/AspNetCoreMvc2026/releases/tag/v0.34) (lásd [CHANGELOG.md](CHANGELOG.md)) · **Licenc:** [CC BY-NC-SA 4.0](LICENSE)
 
 **Legfrissebb verzió:** <https://github.com/JuhaszZoltan/AspNetCoreMvc2026/releases/latest> (a jegyzet PDF-ben, a feladatok fájljai egy zipben)
 

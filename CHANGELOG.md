@@ -2,7 +2,7 @@
 
 A formátum a [Keep a Changelog](https://keepachangelog.com/) ajánlását követi, a verziószámok a [Semantic Versioning](https://semver.org/lang/hu/) szerint változnak.
 
-## [Kiadatlan]
+## [0.34] – 2026-12-28
 
 A II. rész négy új fejezete: az irodai munka és a nyilvános oldal gyakori feladatai, valamint a több ügyfelet kiszolgáló alkalmazás.
 
@@ -64,6 +64,6 @@ Az első kiadás: mind a tizenkét fejezet és a függelék kész, lektorálásr
 - Függelék: a régi ASP.NET MVC és a mai megfelelői, hibaelhárítás, MySQL és MariaDB, puska.
 - `data`: a 03. fejezet két kezdőadat-fájlja, a kiadás mellől egy zipben is letölthető.
 
-[Kiadatlan]: https://github.com/JuhaszZoltan/AspNetCoreMvc2026/compare/v0.30...HEAD
+[0.34]: https://github.com/JuhaszZoltan/AspNetCoreMvc2026/compare/v0.30...v0.34
 [0.30]: https://github.com/JuhaszZoltan/AspNetCoreMvc2026/compare/v0.12...v0.30
 [0.12]: https://github.com/JuhaszZoltan/AspNetCoreMvc2026/releases/tag/v0.12
