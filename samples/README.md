@@ -49,8 +49,8 @@ A 15., a 17. és a 19. fejezetnek nincs külön mappája: a rákövetkező fejez
 ## Indítás
 
 1. Nyisd meg a mappában lévő `WorkshopWeb.slnx` fájlt a Visual Studióban.
-2. A 3. fejezettől: *Package Manager Console*, `Update-Database` (a `CH34`-ben `Update-Database -Context ApplicationDbContext`). A kezdőadatokat az első indítás tölti be.
-3. A 9. fejezettől add meg az első munkatárs belépési adatait: jobb gomb a projekten, *Manage User Secrets*, `Staff:Email` és `Staff:Password`.
+2. A 3. fejezettől: *Package Manager Console*, `Update-Database` (a `CH34`-ben `Update-Database -Context ApplicationDbContext`). A kezdőadatok is ekkor kerülnek a táblákba.
+3. A 9. fejezettől add meg az első munkatárs belépési adatait: jobb gomb a projekten, *Manage User Secrets*, `Staff:Email` és `Staff:Password`. A munkatársat az első indítás veszi fel.
 4. Indítsd el a `https` profillal: a `WorkshopWeb` a <https://localhost:7170>, a `WorkshopPartner` a <https://localhost:7145> címen indul.
 
 A kapcsolati szövegek LocalDB-re mutatnak (`(localdb)\MSSQLLocalDB`), az `APPENDIX-C-MYSQL` mappában a XAMPP alapbeállítására (3306-os port, `root`, jelszó nélkül). A csomagok a 10.0.16-os verzióval mennek; a *NuGet* ablak *Updates* fülén bátran frissítsd őket a legfrissebb 10.0.x-re.
