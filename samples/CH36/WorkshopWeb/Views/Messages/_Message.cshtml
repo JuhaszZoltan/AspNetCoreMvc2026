@@ -1,0 +1,7 @@
+@* 33.2: egy buborék. A szkript mintája is ez, üres adatokkal. *@
+@model MessageRow
+
+<li class="message @(Model.IsMine ? "mine" : "")" data-id="@Model.Id" data-client-id="@Model.ClientId">
+    <div class="message-text">@Model.Text</div>
+    <small class="message-info text-muted">@Model.Time</small>
+</li>

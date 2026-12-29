@@ -1,0 +1,13 @@
+@* 35.4: a ház jelentkezései. *@
+@model List<Booking>
+@{
+    ViewData["Title"] = "Jelentkezések";
+}
+
+<h1>Jelentkezések</h1>
+<ul>
+    @foreach (Booking booking in Model)
+    {
+        <li>@booking.Workshop.Title: @booking.Email</li>
+    }
+</ul>

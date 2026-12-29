@@ -18,9 +18,7 @@ else if (!Model.IsOpen)
         </p>
         @if (User.Identity?.IsAuthenticated == true)
         {
-            <feature name="@FeatureFlags.Waitlist">
-                <vc:waitlist workshop-id="Model.Workshop.Id" />
-            </feature>
+            <vc:waitlist workshop-id="Model.Workshop.Id" />
         }
     }
 }

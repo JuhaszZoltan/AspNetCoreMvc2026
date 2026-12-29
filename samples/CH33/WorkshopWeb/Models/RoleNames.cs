@@ -4,4 +4,7 @@ namespace WorkshopWeb.Models;
 public static class RoleNames
 {
     public const string Staff = "Staff";
+
+    // A szerepkör azonosítója; a migráció írja be.
+    public const string StaffId = "staff";
 }

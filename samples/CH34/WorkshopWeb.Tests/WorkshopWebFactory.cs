@@ -1,7 +1,9 @@
 using System.Net;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http.Connections;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using WorkshopWeb.Archive;
@@ -30,6 +32,7 @@ public class WorkshopWebFactory : WebApplicationFactory<Program>
         builder.UseSetting("Site:UploadFolder",
             Path.Combine(Path.GetTempPath(), "workshop-tests"));
         builder.UseSetting("Site:LoginsPerMinute", "1000");
+        builder.UseSetting("Site:MessagesPerMinute", "5");
         builder.UseSetting("Staff:Email", StaffEmail);
         builder.UseSetting("Staff:Password", Password);
         builder.UseSetting("Mail:Host", "teszt");
@@ -86,16 +89,32 @@ public class WorkshopWebFactory : WebApplicationFactory<Program>
     }
 
     // A SignalR kliense nem ezt a HttpClientet használja, neki a süti kell.
-    public async Task<string> GetStaffCookieAsync()
+    public async Task<string> GetCookieAsync(string email)
     {
         HttpResponseMessage response = await PostFormAsync(
             CreateAnonymousClient(), "/account/login", "/account/login", new()
             {
-                ["Email"] = StaffEmail,
+                ["Email"] = email,
                 ["Password"] = Password
             });
         return string.Join("; ", response.Headers.GetValues("Set-Cookie")
             .Select(cookie => cookie.Split(';')[0]));
+    }
+
+    public HubConnection CreateHubConnection(string url, string? cookie = null)
+    {
+        return new HubConnectionBuilder()
+            .WithUrl(new Uri(Server.BaseAddress, url), options =>
+            {
+                // A tesztszervernek nincs portja: a kérések memóriában mennek.
+                options.HttpMessageHandlerFactory = _ => Server.CreateHandler();
+                options.Transports = HttpTransportType.LongPolling;
+                if (cookie is not null)
+                {
+                    options.Headers["Cookie"] = cookie;
+                }
+            })
+            .Build();
     }
 
     // Úgy küld űrlapot, mint a böngésző: letölti az oldalt,

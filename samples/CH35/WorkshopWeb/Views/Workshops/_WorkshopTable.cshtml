@@ -1,0 +1,45 @@
+@* 6.1: a táblázat, amelyet a kereső és a naptár is használ. *@
+@model List<WorkshopListItem>
+
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>@L["Cím"]</th>
+            <th>@L["Kategória"]</th>
+            <th>@L["Kezdés"]</th>
+            <th class="text-end">@L["Hossz (óra)"]</th>
+            <th class="text-end">@L["Ár (Ft)"]</th>
+            <th class="text-end">@L["Szabad hely"]</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (WorkshopListItem workshop in Model)
+        {
+            string title = Languages.Choose(workshop.Title, workshop.EnglishTitle);
+            <tr>
+                <td>
+                    <a asp-action="Details" asp-route-id="@workshop.Id" asp-route-slug="@Slug.Create(title)">@title</a>
+                    @if (workshop.IsForBeginners)
+                    {
+                        <span class="badge text-bg-success">@L["kezdőknek is"]</span>
+                    }
+                </td>
+                <td>@Languages.Choose(workshop.CategoryName, workshop.EnglishCategoryName)</td>
+                <td>@workshop.StartsAt.ToString("g")</td>
+                <td class="text-end">@workshop.DurationHours</td>
+                <td class="text-end">@workshop.Price.ToString("N0")</td>
+                <td class="text-end">@(workshop.FreeSeats > 0 ? workshop.FreeSeats : L["Betelt"].Value)</td>
+                <td class="text-end">
+                    @if (User.IsInRole(RoleNames.Staff))
+                    {
+                        <button type="button" class="btn btn-outline-danger btn-sm"
+                                @* 7.1: a szkript innen tudja, mit töröljön. *@
+                                data-delete-url="@Url.Action("Remove", new { id = workshop.Id })"
+                                data-title="@workshop.Title">Törlés</button>
+                    }
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

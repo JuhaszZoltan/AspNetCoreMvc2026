@@ -39,9 +39,11 @@ A „Gyakorló feladatok”-hoz szándékosan nincs megoldás: ezek mutatják me
 | [`CH29`](CH29) | anyagrendelés tételekkel, címkék, több lépéses űrlap | igen |
 | [`CH30`](CH30) | jóváhagyás, tömeges művelet, import, irányítópult | igen |
 | [`CH31`](CH31) | beszédes címek, kapcsolati űrlap, magyar és angol felület | igen |
-| [`CH32`](CH32) | várólista külön szeletben, szerkezeti tesztek, döntési napló (`docs/adr`) | igen |
-| [`CH33`](CH33) | funkciókapcsoló; külön alkalmazás több bérlővel (`HousesWeb`) | igen |
-| [`CH34`](CH34) | a régi rendszer átvétele; a teljes jegyzet végállapota | igen |
+| [`CH32`](CH32) | fórum: részek, témák, formázott hozzászólások, bejelentés | igen |
+| [`CH33`](CH33) | privát üzenetváltás SignalR-rel | igen |
+| [`CH34`](CH34) | várólista külön szeletben, szerkezeti tesztek, döntési napló (`docs/adr`) | igen |
+| [`CH35`](CH35) | funkciókapcsoló; külön alkalmazás több bérlővel (`HousesWeb`) | igen |
+| [`CH36`](CH36) | a régi rendszer átvétele; a teljes jegyzet végállapota | igen |
 | [`APPENDIX-C-MYSQL`](APPENDIX-C-MYSQL) | C függelék: a `CH12` alkalmazása MySQL-lel vagy MariaDB-vel (XAMPP) | – |
 
 A 15., a 17. és a 19. fejezetnek nincs külön mappája: a rákövetkező fejezet mappája az ő kódjukat is tartalmazza.
@@ -49,7 +51,7 @@ A 15., a 17. és a 19. fejezetnek nincs külön mappája: a rákövetkező fejez
 ## Indítás
 
 1. Nyisd meg a mappában lévő `WorkshopWeb.slnx` fájlt a Visual Studióban.
-2. A 3. fejezettől: *Package Manager Console*, `Update-Database` (a `CH34`-ben `Update-Database -Context ApplicationDbContext`). A kezdőadatok is ekkor kerülnek a táblákba.
+2. A 3. fejezettől: *Package Manager Console*, `Update-Database` (a `CH36`-ban `Update-Database -Context ApplicationDbContext`). A kezdőadatok is ekkor kerülnek a táblákba.
 3. A 9. fejezettől add meg az első munkatárs belépési adatait: jobb gomb a projekten, *Manage User Secrets*, `Staff:Email` és `Staff:Password`. A munkatársat az első indítás veszi fel.
 4. Indítsd el a `https` profillal: a `WorkshopWeb` a <https://localhost:7170>, a `WorkshopPartner` a <https://localhost:7145> címen indul.
 
@@ -66,7 +68,7 @@ Mindegyik a *Manage User Secrets* ablakba való, nem az `appsettings.json`-ba. M
 | `External:PaymentSecret` | 21. | a fizetési visszajelzés aláírásához: `proba-titok-fejleszteshez` |
 | `Payments:ApiKey` | 26. | a próbaszolgáltatóhoz: `proba-kulcs` |
 | `Map:GoogleKey` | 27. | Google Maps Embed-kulcs; nélküle a térkép helyén hivatkozás látszik |
-| `Legacy:Url`, `ConnectionStrings:Legacy` | 34. | a régi oldal és az adatbázisa (34.2) |
+| `Legacy:Url`, `ConnectionStrings:Legacy` | 36. | a régi oldal és az adatbázisa (36.2) |
 
 ## Tudnivalók
 
@@ -76,5 +78,5 @@ Mindegyik a *Manage User Secrets* ablakba való, nem az `appsettings.json`-ba. M
 - **Fizetés (26. fejezettől).** A próbaszolgáltatót külön indítsd el, a fejezet mappájából: `dotnet run tools/test-pay.cs`.
 - **Docker (23. fejezettől).** Az `.env.example` másolata legyen `.env`, a jelszavakat cseréld le benne.
 - **Böngészős teszt (23. fejezettől).** Az első futás előtt egyszer: `pwsh WorkshopWeb.Tests/bin/Debug/net10.0/playwright.ps1 install chromium`.
-- **Több bérlő (33. fejezettől).** A `HousesWeb` magától létrehozza az adatbázisát, amikor Development környezetben elindul. Két címe van: <https://korong.dev.localhost:7180> és <https://bagoly.dev.localhost:7180>.
+- **Több bérlő (35. fejezettől).** A `HousesWeb` magától létrehozza az adatbázisát, amikor Development környezetben elindul. Két címe van: <https://korong.dev.localhost:7180> és <https://bagoly.dev.localhost:7180>.
 - **Könyvtárak.** A `wwwroot/lib` mappában csak a használt fájlok maradtak meg. A Bootstrap, a jQuery, a jQuery Validation, a SignalR és a Chart.js MIT licencű, a Leaflet BSD-2; a licencük a mappájukban van. A többi fájlra a jegyzet licence érvényes ([CC BY-NC-SA 4.0](../LICENSE)).

@@ -1,0 +1,13 @@
+@* 34.3: a várólista gombja. *@
+@model WaitlistViewModel
+
+@if (Model.IsWaiting)
+{
+    <p class="alert alert-info">@L["Várólistán vagy, szólunk, ha felszabadul egy hely."]</p>
+}
+else
+{
+    <form asp-controller="Waitlist" asp-action="Join" asp-route-id="@Model.WorkshopId" class="mb-3">
+        <button type="submit" class="btn btn-outline-primary">@L["Szóljatok, ha felszabadul egy hely"]</button>
+    </form>
+}

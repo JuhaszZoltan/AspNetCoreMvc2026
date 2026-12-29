@@ -11,7 +11,8 @@ const statusMessages: Record<number, string> = {
     400: "A szerver nem fogadta el az adatokat.",
     401: "Lejárt a belépésed. Lépj be újra egy másik lapon, és próbáld meg még egyszer.",
     403: "Ehhez nincs jogosultságod.",
-    404: "Ez már nem létezik, lehet, hogy közben törölték."
+    404: "Ez már nem létezik, lehet, hogy közben törölték.",
+    429: "Túl sok kérés jött egyszerre. Várj egy kicsit, és próbáld újra."
 };
 
 export class ApiError extends Error {
@@ -31,9 +32,9 @@ export async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> 
 }
 
 export async function send(
-    method: "POST" | "PUT" | "DELETE", url: string, body?: unknown): Promise<void> {
+    method: "POST" | "PUT" | "DELETE", url: string, body?: unknown): Promise<Response> {
     const token = find<HTMLInputElement>("[name=__RequestVerificationToken]").value;
-    await request(url, {
+    return await request(url, {
         method,
         headers: {
             "Content-Type": "application/json",

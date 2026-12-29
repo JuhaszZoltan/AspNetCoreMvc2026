@@ -2,7 +2,7 @@ using WorkshopWeb.Events;
 
 namespace WorkshopWeb.Features.Waitlist;
 
-// 32.3: a funkció bejegyzése.
+// 34.3: a funkció bejegyzése.
 // Ha a várólistára nincs szükség: ezt a mappát kell törölni, és a hívását a Program.cs-ben.
 public static class WaitlistSetup
 {

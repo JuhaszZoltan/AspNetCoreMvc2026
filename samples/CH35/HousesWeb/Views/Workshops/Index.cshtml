@@ -1,0 +1,16 @@
+@* 35.3: a ház foglalkozásai. *@
+@model List<WorkshopItem>
+@{
+    ViewData["Title"] = "Foglalkozások";
+}
+
+<h1>Foglalkozások</h1>
+<ul>
+    @foreach (WorkshopItem item in Model)
+    {
+        <li>
+            <a asp-action="Details" asp-route-id="@item.Id">@item.Title</a>
+            (@item.Code, @item.StartsAt.ToString("g"))
+        </li>
+    }
+</ul>

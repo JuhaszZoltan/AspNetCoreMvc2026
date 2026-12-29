@@ -1,14 +1,11 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.FeatureManagement.Mvc;
-using WorkshopWeb.Options;
 
 namespace WorkshopWeb.Features.Waitlist;
 
-// 32.3: a várólista címe.
+// 34.3: a várólista címe.
 [Authorize]
-[FeatureGate(FeatureFlags.Waitlist)]
 [Route("waitlist")]
 public class WaitlistController(JoinWaitlistHandler join) : Controller
 {

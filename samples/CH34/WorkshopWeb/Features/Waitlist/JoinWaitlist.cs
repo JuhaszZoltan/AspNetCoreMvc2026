@@ -4,7 +4,7 @@ using WorkshopWeb.Models;
 
 namespace WorkshopWeb.Features.Waitlist;
 
-// 32.3: feliratkozás a várólistára.
+// 34.3: feliratkozás a várólistára.
 public record JoinWaitlist(int WorkshopId, string UserId);
 
 public class JoinWaitlistHandler(ApplicationDbContext context, TimeProvider time)

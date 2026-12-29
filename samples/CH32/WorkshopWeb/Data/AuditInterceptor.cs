@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using WorkshopWeb.Models;
+using WorkshopWeb.Services;
 
 namespace WorkshopWeb.Data;
 

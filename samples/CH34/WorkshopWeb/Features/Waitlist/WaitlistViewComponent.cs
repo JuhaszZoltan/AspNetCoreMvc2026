@@ -5,7 +5,7 @@ using WorkshopWeb.Data;
 
 namespace WorkshopWeb.Features.Waitlist;
 
-// 32.3: a gomb az adatlapon; az oldal ennyit tud a várólistáról.
+// 34.3: a gomb az adatlapon; az oldal ennyit tud a várólistáról.
 public record WaitlistViewModel(int WorkshopId, bool IsWaiting);
 
 public class WaitlistViewComponent(ApplicationDbContext context) : ViewComponent

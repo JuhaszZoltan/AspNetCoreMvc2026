@@ -63,6 +63,12 @@
   <data name="Ebben a hónapban" xml:space="preserve">
     <value>This month</value>
   </data>
+  <data name="Üzenetek" xml:space="preserve">
+    <value>Messages</value>
+  </data>
+  <data name="Fórum" xml:space="preserve">
+    <value>Forum</value>
+  </data>
   <data name="Elérhetőség" xml:space="preserve">
     <value>Contact</value>
   </data>

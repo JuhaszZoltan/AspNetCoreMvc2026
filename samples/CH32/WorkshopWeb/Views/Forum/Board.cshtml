@@ -1,0 +1,22 @@
+@* 32.2: a fórum egy része. *@
+@model BoardPage
+@{
+    ViewData["Title"] = Model.Name;
+    Info.Description = Model.Description;
+}
+
+<nav aria-label="Hol vagyok?">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-action="Index">Fórum</a></li>
+        <li class="breadcrumb-item active">@Model.Name</li>
+    </ol>
+</nav>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1>@Model.Name</h1>
+    <a asp-action="Create" asp-route-boardId="@Model.Id" class="btn btn-primary">Új téma</a>
+</div>
+<p>@Model.Description</p>
+
+<partial name="_TopicTable" model="Model.Topics" />
+<partial name="_Pager" model="(Model.PageNumber, Model.PageCount)" />

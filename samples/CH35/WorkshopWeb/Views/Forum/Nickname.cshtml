@@ -1,0 +1,18 @@
+@* 32.1: mások ezen a néven látják a felhasználót. *@
+@model NicknameForm
+@{
+    ViewData["Title"] = "Becenév";
+}
+
+<h1>Becenév</h1>
+<p>A fórumban ez látszik, a teljes neved és az e-mail-címed nem.</p>
+
+<form asp-action="Nickname" class="col-md-6">
+    <input type="hidden" asp-for="ReturnUrl" />
+    <div class="mb-3">
+        <label asp-for="Nickname" class="form-label"></label>
+        <input asp-for="Nickname" class="form-control" autocomplete="nickname" required />
+        <span asp-validation-for="Nickname" class="text-danger"></span>
+    </div>
+    <button type="submit" class="btn btn-primary">Mentem</button>
+</form>

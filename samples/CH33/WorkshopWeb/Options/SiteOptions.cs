@@ -28,6 +28,10 @@ public class SiteOptions
     [Range(1, 10_000)]
     public int ContactsPerHour { get; set; } = 5;
 
+    // 33.3: egy felhasználótól ennyi üzenet percenként.
+    [Range(1, 10_000)]
+    public int MessagesPerMinute { get; set; } = 30;
+
     // Élesben az alkalmazás mappáján kívül legyen.
     [Required]
     public string UploadFolder { get; set; } = "App_Data/uploads";

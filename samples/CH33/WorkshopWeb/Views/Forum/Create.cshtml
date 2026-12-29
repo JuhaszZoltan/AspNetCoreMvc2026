@@ -1,0 +1,30 @@
+@* 32.3: új téma. *@
+@model TopicForm
+@{
+    ViewData["Title"] = "Új téma";
+    List<BoardRow> boards = (List<BoardRow>)ViewData["Boards"]!;
+}
+
+<h1>Új téma</h1>
+
+<form asp-action="Create" class="col-lg-9">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+    <div class="mb-3">
+        <label asp-for="BoardId" class="form-label"></label>
+        <select asp-for="BoardId" class="form-select" required>
+            <option value="">– válassz –</option>
+            @foreach (BoardRow board in boards)
+            {
+                <option value="@board.Id">@board.Name</option>
+            }
+        </select>
+        <span asp-validation-for="BoardId" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="Title" class="form-label"></label>
+        <input asp-for="Title" class="form-control" required />
+        <span asp-validation-for="Title" class="text-danger"></span>
+    </div>
+    <partial name="_PostText" />
+    <button type="submit" class="btn btn-primary">Elküldöm</button>
+</form>

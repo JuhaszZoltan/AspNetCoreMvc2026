@@ -8,7 +8,7 @@ using WorkshopWeb.Services;
 
 namespace WorkshopWeb.Tests;
 
-// 32.6: annyi levél megy ki, ahány hely felszabadult.
+// 34.6: annyi levél megy ki, ahány hely felszabadult.
 public class WaitlistTests(WorkshopWebFactory factory) : IClassFixture<WorkshopWebFactory>
 {
     [Fact]

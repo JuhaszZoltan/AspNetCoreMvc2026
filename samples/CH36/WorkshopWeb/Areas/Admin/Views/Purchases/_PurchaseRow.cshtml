@@ -1,0 +1,27 @@
+@* 29.1: egy tétel sora; a mezők nevében a sorszám is benne van. *@
+@model PurchaseRowViewModel
+@{
+    List<MaterialItem> materials = (List<MaterialItem>)ViewData["Materials"]!;
+}
+
+<tr>
+    <td>
+        <input type="hidden" asp-for="Id" />
+        <select asp-for="MaterialId" class="form-select" aria-label="Anyag" required>
+            <option value="">– válassz –</option>
+            @foreach (MaterialItem material in materials)
+            {
+                <option value="@material.Id" data-price="@material.Price">@material.Name (@material.Unit)</option>
+            }
+        </select>
+        <span asp-validation-for="MaterialId" class="text-danger"></span>
+    </td>
+    <td>
+        <input asp-for="Quantity" class="form-control" aria-label="Mennyiség" min="1" max="1000" required />
+        <span asp-validation-for="Quantity" class="text-danger"></span>
+    </td>
+    <td class="text-end text-nowrap" data-field="total"></td>
+    <td class="text-end">
+        <button type="button" data-action="remove" class="btn btn-outline-danger btn-sm">Törlés</button>
+    </td>
+</tr>

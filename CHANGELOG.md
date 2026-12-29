@@ -2,6 +2,25 @@
 
 A formátum a [Keep a Changelog](https://keepachangelog.com/) ajánlását követi, a verziószámok a [Semantic Versioning](https://semver.org/lang/hu/) szerint változnak.
 
+## [Kiadatlan]
+
+Két új fejezet, amelyet vizsgaremekhez is gyakran kérnek: fórum és privát üzenetváltás. Mindkettő elkezdhető az I. rész után.
+
+### Hozzáadva
+
+- 32. fejezet: fórum: részek és témák, hozzászólás idézéssel, formázott szöveg XSS nélkül (Markdown és tisztítás), szerkesztés, törlés, bejelentés, olvasatlan témák.
+- 33. fejezet: üzenetváltás két felhasználó között: adatbázisban tárolt beszélgetés, azonnali kézbesítés SignalR-rel, ismételhető küldés, „Látta”, „gépel…”, letiltás.
+- `samples/CH32` és `samples/CH33`: a két új fejezet végállapota.
+- F függelék: három új interjúkérdés.
+
+### Módosítva
+
+- Az architektúra a 32. helyett a 34., a funkciókapcsoló és a több bérlő a 33. helyett a 35., a régi rendszer átvétele a 34. helyett a 36. fejezet. A mintáik mappája is velük mozdult (`CH34`, `CH35`, `CH36`), és a fórum meg az üzenetváltás ezekben is benne van.
+
+### Javítva
+
+- 14.2 és a minták: a `.gitignore` sora `**/wwwroot/dist/`. A `**/` nélkül a projekt mappájában lévő lefordított fájlok bekerültek a verziókezelésbe.
+
 ## [0.34.1] – 2026-12-29
 
 Kész programok a fejezetekhez, és hivatkozások a feladatok fájljaira.
@@ -80,6 +99,7 @@ Az első kiadás: mind a tizenkét fejezet és a függelék kész, lektorálásr
 - Függelék: a régi ASP.NET MVC és a mai megfelelői, hibaelhárítás, MySQL és MariaDB, puska.
 - `data`: a 03. fejezet két kezdőadat-fájlja, a kiadás mellől egy zipben is letölthető.
 
+[Kiadatlan]: https://github.com/JuhaszZoltan/AspNetCoreMvc2026/compare/v0.34.1...main
 [0.34.1]: https://github.com/JuhaszZoltan/AspNetCoreMvc2026/compare/v0.34...v0.34.1
 [0.34]: https://github.com/JuhaszZoltan/AspNetCoreMvc2026/compare/v0.30...v0.34
 [0.30]: https://github.com/JuhaszZoltan/AspNetCoreMvc2026/compare/v0.12...v0.30

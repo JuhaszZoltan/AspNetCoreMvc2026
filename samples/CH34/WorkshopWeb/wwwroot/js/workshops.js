@@ -55,9 +55,6 @@ async function loadResults(query) {
 
 async function loadSuggestions(term) {
     const response = await fetch(`/workshops/suggest?term=${encodeURIComponent(term)}`);
-    if (!response.ok) {
-        return;
-    }
     const titles = await response.json();
     const options = titles.map((title) => new Option(title, title));
     document.querySelector("#suggestions").replaceChildren(...options);

@@ -41,7 +41,7 @@ public class RetryTests(TestDatabase database) : IClassFixture<TestDatabase>
                 .AddInterceptors(broken)
                 .Options);
         BookingService service = new(context, new Outbox(context, TimeProvider.System),
-            TestEvents.NobodyListens, new FakeLiveUpdates(),
+            new FakeLiveUpdates(),
             NullLogger<BookingService>.Instance);
 
         BookingResult result = await service.BookAsync(workshopId, userId, seats: 1);

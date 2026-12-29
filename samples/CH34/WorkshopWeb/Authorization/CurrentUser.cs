@@ -3,7 +3,7 @@ using WorkshopWeb.Data;
 
 namespace WorkshopWeb.Authorization;
 
-// 32.1: a felület az adatrétegé, a megvalósítás a webes rétegé.
+// 34.1: a felület az adatrétegé, a megvalósítás a webes rétegé.
 public class CurrentUser(IHttpContextAccessor accessor) : ICurrentUser
 {
     public string? Id =>

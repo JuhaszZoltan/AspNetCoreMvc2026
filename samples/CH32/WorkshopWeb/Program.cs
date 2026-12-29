@@ -8,14 +8,13 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Options;
 using WorkshopWeb;
-using WorkshopWeb.Archive;
 using WorkshopWeb.Authorization;
+using WorkshopWeb.Archive;
 using WorkshopWeb.Data;
-using WorkshopWeb.Events;
 using WorkshopWeb.External;
-using WorkshopWeb.Features.Waitlist;
 using WorkshopWeb.Files;
 using WorkshopWeb.Filters;
+using WorkshopWeb.Forum;
 using WorkshopWeb.Handlers;
 using WorkshopWeb.Live;
 using WorkshopWeb.Localization;
@@ -118,6 +117,7 @@ builder.Services.AddShop();
 builder.Services.AddPayments();
 builder.Services.AddArchive();
 builder.Services.AddPurchasing();
+builder.Services.AddForum();
 builder.Services.AddOptions<MapOptions>()
     .BindConfiguration("Map")
     .ValidateDataAnnotations()
@@ -125,9 +125,6 @@ builder.Services.AddOptions<MapOptions>()
 QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
 // Egy hangulatjel a vevő nevében ne hiúsítsa meg a letöltést.
 QuestPDF.Settings.ThrowOnMissingTextGlyphs = false;
-builder.Services.AddScoped<EventPublisher>();
-// 32.3: a várólista egyetlen mappa és ez az egy hívás.
-builder.Services.AddWaitlist();
 
 builder.Services
     // 9.1: felhasználók, szerepkörök, jelszókezelés és a belépési süti.

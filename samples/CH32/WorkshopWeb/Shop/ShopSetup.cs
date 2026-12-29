@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Identity;
 using WorkshopWeb.Data;
+using WorkshopWeb.Services;
 
 namespace WorkshopWeb.Shop;
 

@@ -3,7 +3,7 @@ using WorkshopWeb.Events;
 
 namespace WorkshopWeb.Tests;
 
-// 32.4: segéd azokhoz a tesztekhez, amelyeket az esemény nem érdekel.
+// 34.4: segéd azokhoz a tesztekhez, amelyeket az esemény nem érdekel.
 public static class TestEvents
 {
     // Olyan küldő, amelyre senki nem figyel.

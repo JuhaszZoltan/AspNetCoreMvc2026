@@ -63,6 +63,9 @@
   <data name="Ebben a hónapban" xml:space="preserve">
     <value>This month</value>
   </data>
+  <data name="Fórum" xml:space="preserve">
+    <value>Forum</value>
+  </data>
   <data name="Elérhetőség" xml:space="preserve">
     <value>Contact</value>
   </data>
@@ -186,17 +189,11 @@
   <data name="Szabad hely" xml:space="preserve">
     <value>Free places</value>
   </data>
-  <data name="Szóljatok, ha felszabadul egy hely" xml:space="preserve">
-    <value>Tell me when a place becomes free</value>
-  </data>
   <data name="Szűrés" xml:space="preserve">
     <value>Filter</value>
   </data>
   <data name="Vissza a foglalkozásokhoz" xml:space="preserve">
     <value>Back to all workshops</value>
-  </data>
-  <data name="Várólistán vagy, szólunk, ha felszabadul egy hely." xml:space="preserve">
-    <value>You are on the waiting list. We will write to you when a place becomes free.</value>
   </data>
   <data name="Vége" xml:space="preserve">
     <value>Ends</value>

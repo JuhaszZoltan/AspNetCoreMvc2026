@@ -1,0 +1,19 @@
+@* 35.4: egy foglalkozás és a jelentkezés. *@
+@model Workshop
+@{
+    ViewData["Title"] = Model.Title;
+}
+
+<h1>@Model.Title</h1>
+<p>@Model.StartsAt.ToString("g")</p>
+<form asp-action="Book" asp-route-id="@Model.Id" class="row g-2">
+    <div class="col-auto">
+        <label for="email" class="col-form-label">E-mail-cím</label>
+    </div>
+    <div class="col-auto">
+        <input type="email" id="email" name="email" class="form-control" required />
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-success">Jelentkezem</button>
+    </div>
+</form>

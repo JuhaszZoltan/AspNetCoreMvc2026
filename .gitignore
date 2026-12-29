@@ -16,3 +16,5 @@ Thumbs.db
 desktop.ini
 .DS_Store
 aspnet-mvc-notes-part-2.pdf
+# A TypeScript fordításának eredménye
+**/wwwroot/dist/

@@ -1,6 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
-using WorkshopWeb.Models;
 
 namespace WorkshopWeb.Data;
 
@@ -27,15 +26,5 @@ public static class TransactionExtensions
             await transaction.CommitAsync();
             return result;
         });
-    }
-
-    // A foglalkozás sora a tranzakció végéig zárolva van: aki ugyanerre
-    // jelentkezik, lemond vagy várólistára kerül, itt megvárja az előzőt.
-    public static async Task<Workshop?> LockWorkshopAsync(
-        this ApplicationDbContext context, int workshopId)
-    {
-        return await context.Workshops
-            .FromSql($"SELECT * FROM Workshops WITH (UPDLOCK) WHERE Id = {workshopId}")
-            .FirstOrDefaultAsync();
     }
 }

@@ -1,0 +1,62 @@
+@* 33.2–33.5: egy beszélgetés. *@
+@model ConversationPage
+@{
+    ViewData["Title"] = Model.PartnerName;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1>@Model.PartnerName</h1>
+    <form asp-action="Block" asp-route-id="@Model.Id" asp-route-value="@(!Model.IsBlockedByMe)">
+        <button type="submit" class="btn btn-sm btn-outline-secondary">@(Model.IsBlockedByMe ? "Feloldom a letiltást" : "Letiltom")</button>
+    </form>
+</div>
+
+@if (Model.HasOlder)
+{
+    <p class="text-center"><a asp-route="Conversation" asp-route-id="@Model.Id" asp-route-before="@Model.Messages[0].Id">Régebbi üzenetek</a></p>
+}
+
+<ol id="messageList" class="message-list" data-conversation-id="@Model.Id" data-partner-read-id="@Model.PartnerReadId" role="log">
+    @foreach (MessageRow message in Model.Messages)
+    {
+        <partial name="_Message" model="message" />
+    }
+</ol>
+
+@if (Model.IsOlderPart)
+{
+    <p class="text-center"><a asp-route="Conversation" asp-route-id="@Model.Id">Vissza a legfrissebbekhez</a></p>
+}
+else
+{
+    <p id="seen" class="text-end text-muted small" hidden>Látta</p>
+    <p id="typing" class="text-muted small" hidden>@Model.PartnerName gépel…</p>
+    <p id="offline" class="alert alert-warning" hidden>Nincs kapcsolat. Az új üzenetek akkor jelennek meg, ha helyreállt.</p>
+
+    @if (Model.IsBlockedByMe)
+    {
+        <p class="alert alert-secondary">Letiltottad, ezért egyikőtök sem tud írni.</p>
+    }
+    else
+    {
+        <form id="messageForm" asp-action="Send" asp-route-id="@Model.Id">
+            @if (!ViewData.ModelState.IsValid)
+            {
+                <div asp-validation-summary="All" class="alert alert-danger"></div>
+            }
+            <input type="hidden" name="ClientId" value="@Model.Form.ClientId" />
+            <div class="d-flex gap-2">
+                <textarea name="Text" class="form-control" rows="2" maxlength="@ChatMessage.MaxLength" aria-label="Üzenet" placeholder="Írj üzenetet…" required>@Model.Form.Text</textarea>
+                <button type="submit" class="btn btn-primary">Küldés</button>
+            </div>
+        </form>
+    }
+
+    <template id="messageTemplate">
+        <partial name="_Message" model='new MessageRow(0, true, "", "", Guid.Empty)' />
+    </template>
+
+    @section Scripts {
+        <script type="module" src="~/dist/chat.js" asp-append-version="true"></script>
+    }
+}

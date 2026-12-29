@@ -1,0 +1,41 @@
+@* 32.5: amit az olvasók jeleztek. *@
+@model List<ReportRow>
+@{
+    ViewData["Title"] = "Bejelentések";
+}
+
+<h1>Bejelentések</h1>
+
+@if (Model.Count == 0)
+{
+    <p>Nincs elintézetlen bejelentés.</p>
+}
+
+@foreach (ReportRow report in Model)
+{
+    <div class="card mb-3">
+        <div class="card-header">
+            <a asp-area="" asp-controller="Forum" asp-action="Post" asp-route-id="@report.PostId">@report.TopicTitle</a>,
+            írta: @report.AuthorName
+        </div>
+        <div class="card-body">
+            @* Itt a nyers szöveg kell: a trükkös link célja is látszódjon. *@
+            <pre class="mb-3">@report.Text</pre>
+            <p class="mb-1">Jelezték: @report.Reasons.Count</p>
+            <ul>
+                @foreach (string reason in report.Reasons)
+                {
+                    <li>@reason</li>
+                }
+            </ul>
+            <div class="d-flex gap-2">
+                <form asp-action="Keep" asp-route-id="@report.PostId">
+                    <button type="submit" class="btn btn-outline-secondary">Rendben van</button>
+                </form>
+                <form asp-action="Remove" asp-route-id="@report.PostId">
+                    <button type="submit" class="btn btn-danger">Törlöm</button>
+                </form>
+            </div>
+        </div>
+    </div>
+}

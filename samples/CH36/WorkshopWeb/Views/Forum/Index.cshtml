@@ -1,0 +1,29 @@
+@* 32.2: a fórum kezdőoldala. *@
+@model List<BoardRow>
+@{
+    ViewData["Title"] = "Fórum";
+    Info.Description = "Kérdések és tapasztalatok a foglalkozásokról és az otthoni műhelyekből.";
+    List<TopicRow> latest = (List<TopicRow>)ViewData["Latest"]!;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1>Fórum</h1>
+    <a asp-action="Create" class="btn btn-primary">Új téma</a>
+</div>
+
+<div class="list-group mb-4">
+    @foreach (BoardRow board in Model)
+    {
+        <a asp-action="Board" asp-route-id="@board.Id"
+           class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+            <span>
+                <strong>@board.Name</strong><br />
+                <span class="text-muted">@board.Description</span>
+            </span>
+            <span class="text-nowrap">@board.TopicCount téma</span>
+        </a>
+    }
+</div>
+
+<h2 class="h4">Legutóbb itt írtak</h2>
+<partial name="_TopicTable" model="latest" />

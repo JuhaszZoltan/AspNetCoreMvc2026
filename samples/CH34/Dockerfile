@@ -16,7 +16,7 @@ RUN dotnet publish WorkshopWeb --use-current-runtime --no-restore -c Release -o 
 # 3. Az összes migráció egyetlen futtatható fájlban.
 FROM build AS bundle
 RUN dotnet tool install dotnet-ef --version 10.0.16 --tool-path /tools
-RUN /tools/dotnet-ef migrations bundle --project WorkshopWeb --context ApplicationDbContext \
+RUN /tools/dotnet-ef migrations bundle --project WorkshopWeb \
     --configuration Release --output /bundle/migrate
 
 # 4. Egyszer lefut, aztán kilép.

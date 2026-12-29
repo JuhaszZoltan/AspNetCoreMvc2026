@@ -1,6 +1,6 @@
 namespace WorkshopWeb.Events;
 
-// 32.4: esemény a folyamaton belül: aki küldi, nem tudja, ki figyel rá.
+// 34.4: esemény a folyamaton belül: aki küldi, nem tudja, ki figyel rá.
 public interface IEventHandler<in TEvent>
 {
     Task HandleAsync(TEvent happened);

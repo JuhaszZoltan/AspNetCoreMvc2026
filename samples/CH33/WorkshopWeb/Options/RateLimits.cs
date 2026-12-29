@@ -5,4 +5,5 @@ public static class RateLimits
 {
     public const string Login = "login";
     public const string Contact = "contact";
+    public const string Messages = "messages";
 }

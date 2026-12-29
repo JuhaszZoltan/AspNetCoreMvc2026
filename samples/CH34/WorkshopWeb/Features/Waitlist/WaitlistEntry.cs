@@ -4,7 +4,7 @@ using WorkshopWeb.Models;
 
 namespace WorkshopWeb.Features.Waitlist;
 
-// 32.3: a várólista egy sora, a táblája leírásával együtt.
+// 34.3: a várólista egy sora, a táblája leírásával együtt.
 // Aki egy betelt foglalkozásnál szólást kért.
 public class WaitlistEntry
 {

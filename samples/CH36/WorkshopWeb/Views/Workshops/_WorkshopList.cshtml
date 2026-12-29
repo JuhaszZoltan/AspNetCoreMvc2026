@@ -1,0 +1,40 @@
+@* 7.2: a találatok; a keresés közben csak ez a rész cserélődik. *@
+@model WorkshopListViewModel
+@{
+    WorkshopFilter filter = Model.Filter;
+}
+
+<p>
+    @L["{0} találat.", Model.TotalCount]
+</p>
+
+@if (Model.Workshops.Count == 0)
+{
+    <p class="alert alert-info">@L["Nincs a feltételeknek megfelelő foglalkozás."]</p>
+}
+else
+{
+    <p>
+        @L["Rendezés:"]
+        <a asp-action="Index" asp-all-route-data="filter.ToRoute(null, 1)">@L["kezdés szerint"]</a> ·
+        <a asp-action="Index" asp-all-route-data="@filter.ToRoute("title", 1)">@L["cím szerint"]</a> ·
+        <a asp-action="Index" asp-all-route-data="@filter.ToRoute("price", 1)">@L["legolcsóbb elöl"]</a> ·
+        <a asp-action="Index" asp-all-route-data="@filter.ToRoute("price-desc", 1)">@L["legdrágább elöl"]</a>
+    </p>
+    <partial name="_WorkshopTable" model="Model.Workshops" />
+}
+
+@if (Model.PageCount > 1)
+{
+    <nav aria-label="Lapozás">
+        <ul class="pagination">
+            @for (int i = 1; i <= Model.PageCount; i++)
+            {
+                <li class="page-item @(i == filter.PageNumber ? "active" : "")">
+                    <a class="page-link" asp-action="Index"
+                       asp-all-route-data="filter.ToRoute(filter.Sort, i)">@i</a>
+                </li>
+            }
+        </ul>
+    </nav>
+}

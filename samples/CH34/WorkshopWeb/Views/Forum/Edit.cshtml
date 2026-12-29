@@ -1,0 +1,12 @@
+@* 32.5: a saját hozzászólás javítása. *@
+@model PostForm
+@{
+    ViewData["Title"] = "Hozzászólás szerkesztése";
+}
+
+<h1>Hozzászólás szerkesztése</h1>
+
+<form asp-action="Edit" class="col-lg-9">
+    <partial name="_PostText" />
+    <button type="submit" class="btn btn-primary">Mentem</button>
+</form>

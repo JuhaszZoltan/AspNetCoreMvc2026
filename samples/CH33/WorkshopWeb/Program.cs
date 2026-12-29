@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
@@ -7,16 +8,15 @@ using Microsoft.AspNetCore.Mvc.ModelBinding.Metadata;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Options;
-using Microsoft.FeatureManagement;
 using WorkshopWeb;
-using WorkshopWeb.Archive;
 using WorkshopWeb.Authorization;
+using WorkshopWeb.Archive;
+using WorkshopWeb.Chat;
 using WorkshopWeb.Data;
-using WorkshopWeb.Events;
 using WorkshopWeb.External;
-using WorkshopWeb.Features.Waitlist;
 using WorkshopWeb.Files;
 using WorkshopWeb.Filters;
+using WorkshopWeb.Forum;
 using WorkshopWeb.Handlers;
 using WorkshopWeb.Live;
 using WorkshopWeb.Localization;
@@ -69,8 +69,6 @@ if (builder.Configuration["Site:KeysFolder"] is string keysFolder)
     builder.Services.AddDataProtection()
         .PersistKeysToFileSystem(new DirectoryInfo(keysFolder));
 }
-// Ki látja az új funkciót? A süti neve és szerepköre alapján is dönthet.
-builder.Services.AddFeatureManagement().WithTargeting();
 builder.Services.AddProblemDetails();
 // 15.5–15.6: sorban próbálkoznak; amelyik elintézte a hibát, az után nincs több.
 builder.Services.AddExceptionHandler<CancelledRequestHandler>();
@@ -121,6 +119,8 @@ builder.Services.AddShop();
 builder.Services.AddPayments();
 builder.Services.AddArchive();
 builder.Services.AddPurchasing();
+builder.Services.AddForum();
+builder.Services.AddChat();
 builder.Services.AddOptions<MapOptions>()
     .BindConfiguration("Map")
     .ValidateDataAnnotations()
@@ -128,9 +128,6 @@ builder.Services.AddOptions<MapOptions>()
 QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
 // Egy hangulatjel a vevő nevében ne hiúsítsa meg a letöltést.
 QuestPDF.Settings.ThrowOnMissingTextGlyphs = false;
-builder.Services.AddScoped<EventPublisher>();
-// 32.3: a várólista egyetlen mappa és ez az egy hívás.
-builder.Services.AddWaitlist();
 
 builder.Services
     // 9.1: felhasználók, szerepkörök, jelszókezelés és a belépési süti.
@@ -254,6 +251,19 @@ builder.Services.AddRateLimiter(options =>
                 Window = TimeSpan.FromHours(1)
             });
     });
+    // 33.3: itt már tudjuk, ki küldi, ezért nem IP-címenként számolunk.
+    options.AddPolicy(RateLimits.Messages, context =>
+    {
+        SiteOptions site = context.RequestServices
+            .GetRequiredService<IOptionsSnapshot<SiteOptions>>().Value;
+        return RateLimitPartition.GetFixedWindowLimiter(
+            context.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = site.MessagesPerMinute,
+                Window = TimeSpan.FromMinutes(1)
+            });
+    });
 });
 
 // 24.1: az állapotjelzés vizsgálatai.
@@ -299,10 +309,11 @@ app.UseRequestLocalization();
 
 app.UseRouting();
 app.UseActionNameInMetrics();
-app.UseRateLimiter();
 
 // 9.2: előbb kiderül, ki kéri (süti), aztán az, hogy szabad-e neki. A sorrend számít.
 app.UseAuthentication();
+// 33.3: csak a belépés után tudja, ki küldi a kérést.
+app.UseRateLimiter();
 // 15.3: a belépés után, mert a munkatársat karbantartáskor is beengedi.
 app.UseMiddleware<MaintenanceMiddleware>();
 app.UseAuthorization();
@@ -317,6 +328,7 @@ app.MapStaticAssets();
 // Az élő kapcsolat hossza elrontaná a válaszidők statisztikáját.
 app.MapHub<SeatsHub>("/hubs/seats").DisableHttpMetrics();
 app.MapHub<StaffHub>("/hubs/staff").DisableHttpMetrics();
+app.MapHub<ChatHub>("/hubs/chat").DisableHttpMetrics();
 
 app.MapControllerRoute(
     // 9.4: az area útvonala elöl áll, különben az alapértelmezett útvonal kapná el.

@@ -140,7 +140,7 @@ public class BookingServiceTests(TestDatabase database) : IClassFixture<TestData
     private BookingService CreateService(ApplicationDbContext context)
     {
         return new BookingService(context, new Outbox(context, TimeProvider.System),
-            TestEvents.NobodyListens, live,
+            live,
             NullLogger<BookingService>.Instance);
     }
 }

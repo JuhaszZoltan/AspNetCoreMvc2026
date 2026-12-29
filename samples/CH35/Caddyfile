@@ -1,0 +1,7 @@
+{$DOMAIN} {
+	encode
+	reverse_proxy web:8080 {
+		# Csere közben nem hibát ad, hanem megvárja az új konténert.
+		lb_try_duration 20s
+	}
+}

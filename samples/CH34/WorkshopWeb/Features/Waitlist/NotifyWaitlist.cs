@@ -7,7 +7,7 @@ using WorkshopWeb.Options;
 
 namespace WorkshopWeb.Features.Waitlist;
 
-// 32.4: a SeatsFreed esemény figyelője.
+// 34.4: a SeatsFreed esemény figyelője.
 // Ahány hely felszabadult, annyi embernek szól, érkezési sorrendben.
 public class NotifyWaitlist(ApplicationDbContext context, Outbox outbox,
     TimeProvider time, IOptions<SiteOptions> options) : IEventHandler<SeatsFreed>

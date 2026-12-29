@@ -1,0 +1,9 @@
+@* 32.3: a szövegmező; új témánál, válasznál és szerkesztésnél is ez van. *@
+@model PostForm
+
+<div class="mb-3">
+    <label asp-for="Text" class="form-label"></label>
+    <textarea asp-for="Text" class="form-control" rows="6" required></textarea>
+    <span asp-validation-for="Text" class="text-danger"></span>
+    <div class="form-text">**félkövér**, *dőlt*, felsorolás: a sor elején -, link: [szöveg](https://…)</div>
+</div>

@@ -1,0 +1,48 @@
+@* 32.2: témák táblázata; a kezdőoldal és a részek oldala is ezt használja. *@
+@model List<TopicRow>
+
+@if (Model.Count == 0)
+{
+    <p>Itt még nincs téma. <a asp-action="Create">Kezdd te!</a></p>
+}
+else
+{
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Téma</th>
+                <th class="text-end">Válasz</th>
+                <th>Utolsó hozzászólás</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (TopicRow topic in Model)
+            {
+                <tr>
+                    <td>
+                        @if (topic.IsPinned)
+                        {
+                            <span class="badge text-bg-warning">kitűzött</span>
+                        }
+                        @if (topic.IsClosed)
+                        {
+                            <span class="badge text-bg-secondary">lezárt</span>
+                        }
+                        @if (topic.IsUnread)
+                        {
+                            <a class="fw-bold" asp-action="Unread" asp-route-id="@topic.Id">@topic.Title</a>
+                            <span class="badge text-bg-success">új</span>
+                        }
+                        else
+                        {
+                            <a asp-action="Topic" asp-route-id="@topic.Id" asp-route-slug="@Slug.Create(topic.Title)">@topic.Title</a>
+                        }
+                        <br /><small class="text-muted">@topic.AuthorName</small>
+                    </td>
+                    <td class="text-end">@topic.ReplyCount</td>
+                    <td>@topic.LastPostAt.ToString("yyyy. MM. dd. HH:mm")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

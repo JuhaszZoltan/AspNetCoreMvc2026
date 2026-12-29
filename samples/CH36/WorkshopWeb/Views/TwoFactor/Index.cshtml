@@ -1,0 +1,32 @@
+@* 19.3: bekapcsolás QR-kóddal, vagy kikapcsolás. *@
+@model TwoFactorViewModel
+@{
+    ViewData["Title"] = "Kétlépcsős belépés";
+}
+
+<h1>Kétlépcsős belépés</h1>
+
+@if (Model.IsEnabled)
+{
+    <p>Be van kapcsolva. Belépéskor a jelszó után az alkalmazás kódját is kérjük.</p>
+    <form asp-action="Disable">
+        <button type="submit" class="btn btn-outline-danger">Kikapcsolás</button>
+    </form>
+}
+else
+{
+    <ol>
+        <li>Telepíts egy hitelesítő alkalmazást (Microsoft Authenticator, Google Authenticator …).</li>
+        <li>Olvasd be ezt a kódot, vagy írd be kézzel: <code>@Model.Key</code></li>
+        <li>Írd be, amit az alkalmazás mutat.</li>
+    </ol>
+    <img src="@Model.QrCode" alt="A beolvasandó QR-kód" class="mb-3" />
+    <form asp-action="Enable" class="col-lg-4">
+        <div class="mb-3">
+            <label asp-for="Code" class="form-label"></label>
+            <input asp-for="Code" inputmode="numeric" autocomplete="one-time-code" class="form-control" />
+            <span asp-validation-for="Code" class="text-danger"></span>
+        </div>
+        <button type="submit" class="btn btn-primary">Bekapcsolás</button>
+    </form>
+}

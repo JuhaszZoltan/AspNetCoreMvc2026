@@ -1,6 +1,6 @@
 bin/
 obj/
-wwwroot/dist/
+**/wwwroot/dist/
 App_Data/
 .env
 backup/

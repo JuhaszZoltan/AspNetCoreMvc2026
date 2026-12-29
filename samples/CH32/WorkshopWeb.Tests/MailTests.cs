@@ -136,8 +136,7 @@ public class MailTests(TestDatabase database) : IClassFixture<TestDatabase>, IAs
         string userId = await database.AddUserAsync();
         await using ApplicationDbContext context = database.CreateContext();
         BookingService service = new(context, new Outbox(context, clock),
-            TestEvents.NobodyListens, new FakeLiveUpdates(),
-            NullLogger<BookingService>.Instance);
+            new FakeLiveUpdates(), NullLogger<BookingService>.Instance);
         await service.BookAsync(workshopId, userId, seats);
     }
 

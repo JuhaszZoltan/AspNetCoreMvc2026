@@ -1,0 +1,19 @@
+@* 32.5: egy olvasó jelzi, hogy baj van. *@
+@{
+    ViewData["Title"] = "Hozzászólás jelentése";
+}
+
+<h1>Hozzászólás jelentése</h1>
+<p>Csak a munkatársaink látják, a szerző nem.</p>
+
+<form asp-action="Report" class="col-lg-7">
+    <div class="mb-3">
+        <label for="reason" class="form-label">Mi a baj vele?</label>
+        <input id="reason" name="reason" class="form-control" minlength="3" maxlength="300" required />
+        @if (!ViewData.ModelState.IsValid)
+        {
+            <span class="text-danger">Írd le röviden, 3–300 karakterben.</span>
+        }
+    </div>
+    <button type="submit" class="btn btn-primary">Elküldöm</button>
+</form>

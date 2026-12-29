@@ -6,7 +6,7 @@ using static ArchUnitNET.Fluent.ArchRuleDefinition;
 
 namespace WorkshopWeb.Tests;
 
-// 32.1: az irányok ellenőrzése.
+// 34.1: az irányok ellenőrzése.
 // A docs/adr mappa döntései, lefuttatható alakban.
 public class ArchitectureTests
 {
@@ -20,6 +20,8 @@ public class ArchitectureTests
     [InlineData("Shop", "Payments|Archive|Services|Controllers|Features")]
     [InlineData("Payments", "Archive|Services|Controllers|Features")]
     [InlineData("Purchasing", "Shop|Payments|Archive|Controllers|Features")]
+    [InlineData("Forum", "Chat|Shop|Services|Controllers|Features")]
+    [InlineData("Chat", "Forum|Shop|Services|Controllers|Features")]
     [InlineData("Features", "Controllers|Services|Repositories")]
     public void Folder_DoesNotDependOn(string folder, string forbidden)
     {

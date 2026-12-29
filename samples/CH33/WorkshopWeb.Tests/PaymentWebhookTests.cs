@@ -49,7 +49,7 @@ public class PaymentWebhookTests(WorkshopWebFactory factory)
         await using ApplicationDbContext context = factory.Database.CreateContext();
         string userId = (await context.Bookings.FindAsync(bookingId))!.UserId;
         BookingService service = new(context, new Outbox(context, TimeProvider.System),
-            TestEvents.NobodyListens, new FakeLiveUpdates(),
+            new FakeLiveUpdates(),
             NullLogger<BookingService>.Instance);
 
         Assert.False(await service.CancelAsync(bookingId, userId));

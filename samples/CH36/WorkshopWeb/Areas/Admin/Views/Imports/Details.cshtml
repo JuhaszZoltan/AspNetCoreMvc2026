@@ -1,0 +1,75 @@
+@* 30.3: az előnézet: mi változna, és melyik sor hibás. *@
+@model PriceImport
+@{
+    ViewData["Title"] = "Árlista előnézete";
+    int errors = Model.Count(ImportKind.Error);
+    int changes = Model.Count(ImportKind.New) + Model.Count(ImportKind.Changed);
+}
+
+<h1>@Model.Supplier.Name: árlista</h1>
+
+<p class="text-muted">
+    @Model.FileName, feltöltötte @Model.UploadedBy.FullName (@Model.UploadedAt.ToString("yyyy. MM. dd. HH:mm"))
+</p>
+
+<p>
+    <span class="badge text-bg-success">@Model.Count(ImportKind.New) új</span>
+    <span class="badge text-bg-warning">@Model.Count(ImportKind.Changed) változik</span>
+    <span class="badge text-bg-secondary">@Model.Count(ImportKind.Same) ugyanaz</span>
+    <span class="badge text-bg-danger">@errors hibás</span>
+</p>
+
+@if (Model.AppliedAt is not null)
+{
+    <div class="alert alert-info">Átvéve: @Model.AppliedAt.Value.ToString("yyyy. MM. dd. HH:mm")</div>
+}
+else if (errors > 0)
+{
+    <div class="alert alert-warning">Javítsd a hibás sorokat a fájlban, és <a asp-action="Create">töltsd fel újra</a>.</div>
+}
+else
+{
+    <form asp-action="Apply" asp-route-id="@Model.Id" class="mb-3">
+        <button type="submit" class="btn btn-success">Átvétel (@changes sor)</button>
+    </form>
+}
+
+<table class="table table-sm align-middle">
+    <thead>
+        <tr>
+            <th>Sor</th>
+            <th>Cikkszám</th>
+            <th>Megnevezés</th>
+            <th>Egység</th>
+            <th class="text-end">Ár</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        @* A hibás sorok kerülnek felülre; ami nem változik, az nem kell. *@
+        @foreach (PriceImportRow row in Model.Rows
+            .Where(r => r.Kind != ImportKind.Same)
+            .OrderByDescending(r => r.Kind == ImportKind.Error))
+        {
+            <tr>
+                <td>@row.Line.</td>
+                <td>@row.Code</td>
+                <td>@row.Name</td>
+                <td>@row.Unit</td>
+                <td class="text-end text-nowrap">
+                    @if (row.Kind == ImportKind.Changed && row.OldPrice != row.Price)
+                    {
+                        <s class="text-muted">@row.OldPrice?.ToString("N0")</s>
+                    }
+                    @if (row.Price > 0)
+                    {
+                        <text>@row.Price.ToString("N0") Ft</text>
+                    }
+                </td>
+                <td class="ps-4 @(row.Kind == ImportKind.Error ? "text-danger" : "")">
+                    @(row.Error ?? (row.Kind == ImportKind.New ? "új" : "változik"))
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

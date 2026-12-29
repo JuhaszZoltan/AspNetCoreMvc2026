@@ -1,6 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using WorkshopWeb.Data;
-using WorkshopWeb.Events;
 using WorkshopWeb.Mail;
 using WorkshopWeb.Models;
 using WorkshopWeb.Monitoring;
@@ -11,7 +10,6 @@ namespace WorkshopWeb.Services;
 public class BookingService(
     ApplicationDbContext context,
     Outbox outbox,
-    EventPublisher events,
     ILiveUpdates live,
     ILogger<BookingService> logger)
 {
@@ -64,7 +62,11 @@ public class BookingService(
 
     private async Task<BookingResult> TryBookAsync(int workshopId, string userId, int seats)
     {
-        Workshop? workshop = await context.LockWorkshopAsync(workshopId);
+        // A foglalkozás sora a tranzakció végéig zárolva van:
+        // aki ugyanerre jelentkezik, itt megvárja az előzőt.
+        Workshop? workshop = await context.Workshops
+            .FromSql($"SELECT * FROM Workshops WITH (UPDLOCK) WHERE Id = {workshopId}")
+            .FirstOrDefaultAsync();
         if (workshop is null)
         {
             return BookingResult.NotFound;
@@ -132,22 +134,6 @@ public class BookingService(
             .Where(b => b.Id == bookingId)
             .Select(b => b.WorkshopId)
             .FirstOrDefaultAsync();
-        bool cancelled = await context.InTransactionAsync(
-            () => TryCancelAsync(bookingId, workshopId, userId));
-        if (cancelled)
-        {
-            await live.SeatsChangedAsync(workshopId);
-        }
-        return cancelled;
-    }
-
-    private async Task<bool> TryCancelAsync(int bookingId, int workshopId, string userId)
-    {
-        await context.LockWorkshopAsync(workshopId);
-        int seats = await context.Bookings
-            .Where(b => b.Id == bookingId)
-            .Select(b => b.Seats)
-            .FirstOrDefaultAsync();
         // Egyetlen utasítás: ha közben megjön a fizetés, már nem töröl.
         int changed = await context.Bookings
             .Where(b => b.Id == bookingId
@@ -159,7 +145,7 @@ public class BookingService(
         {
             return false;
         }
-        await events.PublishAsync(new SeatsFreed(workshopId, seats));
+        await live.SeatsChangedAsync(workshopId);
         return true;
     }
 }

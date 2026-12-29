@@ -14,6 +14,7 @@ declare namespace signalR {
     class HubConnection {
         start(): Promise<void>;
         invoke<T>(method: string, ...args: unknown[]): Promise<T>;
+        send(method: string, ...args: unknown[]): Promise<void>;
         on(method: string, handler: (...args: any[]) => void): void;
         onreconnecting(callback: () => void): void;
         onreconnected(callback: () => void): void;

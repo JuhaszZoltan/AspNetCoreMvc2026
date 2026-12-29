@@ -29,7 +29,7 @@ Licenc: [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 
 **Mivel több?** Az I. rész végén van egy működő alkalmazás. A II. rész arról szól, ami egy munkahelyi projektben köré épül: hogyan dolgozik rajta egyszerre több ember, hogyan bírja a sok adatot és a hibázó külső szolgáltatást, hogyan kerül ki élesbe, és mit kezdesz egy tízéves kóddal.
 
-**Hogyan épül fel?** Ugyanúgy, mint az I. rész, és ugyanazon az alkalmazáson, a **Korong Kézművesházon**. Az alap a 12. fejezet végi állapot. A 13–18. fejezetet érdemes sorban végigvenni, a többit tetszőleges sorrendben is lehet. A 25–28. fejezet egyetlen webáruház négy lépésben: ezt akkor is elkezdheted, ha csak az I. résszel végeztél, a fejezetek eleje megmondja, mit kell hozzá átvenned. A 29–30. fejezet az irodai munkát támogatja (rendelés, jóváhagyás, import, kimutatás), a 31. pedig azoknak szól, akik a keresőből érkeznek.
+**Hogyan épül fel?** Ugyanúgy, mint az I. rész, és ugyanazon az alkalmazáson, a **Korong Kézművesházon**. Az alap a 12. fejezet végi állapot. A 13–18. fejezetet érdemes sorban végigvenni, a többit tetszőleges sorrendben is lehet. A 25–28. fejezet egyetlen webáruház négy lépésben: ezt akkor is elkezdheted, ha csak az I. résszel végeztél, a fejezetek eleje megmondja, mit kell hozzá átvenned. A 29–30. fejezet az irodai munkát támogatja (rendelés, jóváhagyás, import, kimutatás), a 31. azoknak szól, akik a keresőből érkeznek. A 32–33. fejezet fórumot és privát üzenetváltást ad az oldalhoz; vizsgaremekhez ezt a kettőt is elkezdheted az I. rész után.
 
 **Elakadtál?** A fejezetek végállapota, magyarázó megjegyzésekkel, a [`samples`](samples) mappában van. Bármelyik fejezetet elkezdheted az előző mappájából; az indítás menetét és a szükséges titkokat a [README.md](samples/README.md) írja le.
 
@@ -60,9 +60,11 @@ Licenc: [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 | 29 | Ügyviteli űrlapok | medior | lektorálásra vár |
 | 30 | Jóváhagyás, import, irányítópult | medior | lektorálásra vár |
 | 31 | Nyilvános oldal: keresők, kapcsolati űrlap, két nyelv | medior | lektorálásra vár |
-| 32 | Architektúra | senior | lektorálásra vár |
-| 33 | Funkciókapcsoló és több bérlő | senior | lektorálásra vár |
-| 34 | Régi rendszer átvétele | senior | lektorálásra vár |
+| 32 | Fórum | junior–medior | lektorálásra vár |
+| 33 | Üzenetváltás: privát beszélgetés, azonnal | medior | lektorálásra vár |
+| 34 | Architektúra | senior | lektorálásra vár |
+| 35 | Funkciókapcsoló és több bérlő | senior | lektorálásra vár |
+| 36 | Régi rendszer átvétele | senior | lektorálásra vár |
 | E | Függelék: TypeScript C#-osoknak | junior | lektorálásra vár |
 | F | Függelék: interjúra készülve | minden szint | lektorálásra vár |
 | G | Függelék: merre tovább? | minden szint | lektorálásra vár |
@@ -402,7 +404,7 @@ A 8. fejezetben a controllerből kikerült az adatbázis, és a szolgáltatásba
 
 > **Jó tudni:** egy repository metódusa **listát, objektumot vagy számot** adjon vissza, `IQueryable<T>`-t ne. Az `IQueryable` egy el nem küldött lekérdezés: aki megkapja, tovább írja, és ő dönti el, milyen SQL fut le. A határ ilyenkor csak látszólag van meg. Tesztben is ez okozza a legtöbb gondot, mert egy lista mögé tett `IQueryable` olyat is lefuttat, amit az adatbázis nem tud.
 
-> **Háttér: a nézetmodell és a rétegek.** A `SearchAsync` `WorkshopFilter`-t vár, és `WorkshopListItem`-et ad vissza, mindkettő a `ViewModels` mappában van. Szigorúan nézve az adatréteg ezzel a megjelenítésre hivatkozik. Egyetlen projektnél ez vállalható, mert a másik megoldás két egyforma osztály és egy átmásolás lenne. Ha a rétegek külön projektbe kerülnek (32. fejezet), a két típusnak a belső rétegbe kell költöznie.
+> **Háttér: a nézetmodell és a rétegek.** A `SearchAsync` `WorkshopFilter`-t vár, és `WorkshopListItem`-et ad vissza, mindkettő a `ViewModels` mappában van. Szigorúan nézve az adatréteg ezzel a megjelenítésre hivatkozik. Egyetlen projektnél ez vállalható, mert a másik megoldás két egyforma osztály és egy átmásolás lenne. Ha a rétegek külön projektbe kerülnek (34. fejezet), a két típusnak a belső rétegbe kell költöznie.
 
 ---
 
@@ -882,7 +884,7 @@ Eddig a szerver kész HTML-t küldött. A fejezetben egy másik munkamegosztást
    </Target>
    ```
 
-4. A `.gitignore`-ba kerül egy sor: `wwwroot/dist/`. A fordítás eredményét nem tesszük verziókezelésbe, bárki elő tudja állítani a forrásból.
+4. A megoldás mappájában lévő `.gitignore`-ba kerül egy sor: `**/wwwroot/dist/`. A `**/` nélkül csak a közvetlenül mellette lévő `wwwroot` mappára illene, a miénk viszont egy szinttel lejjebb, a projektben van. A fordítás eredményét nem tesszük verziókezelésbe, bárki elő tudja állítani a forrásból.
 5. Az első modul: `Scripts/dom.ts`.
 
    ```ts
@@ -9067,7 +9069,958 @@ message.To.Add(MailboxAddress.Parse("korong@example.com"));
 
 ---
 
-# 32 – Architektúra: hová kerüljön, és ki tudhat róla?
+# 32 – Fórum: témák, hozzászólások, moderálás
+
+| | |
+|---|---|
+| **Témakör** | téma és hozzászólás; becenév; vezetett számláló egyidejű íráskor; állandó cím egy lapozott oldalon; formázott szöveg XSS nélkül (Markdown, tisztítás); szerkesztés, törlés, bejelentés; olvasatlan témák |
+| **Előfeltétel** | 9–11. fejezet; a teljes változathoz a 17. és a 31. |
+| **Emlékeztető** | `UPDLOCK`, ketten egyszerre: 10.5; `ExecuteUpdateAsync`: 17.2; törlés megjelöléssel, szűrő: 17.3; XSS és CSP: 19.5; beszédes cím: 31.1 |
+| **Becsült idő** | 1 hét (kb. 7 óra) |
+| **Mintakód** | [`samples/CH32`](samples/CH32): a fejezet végi állapot; innen indulsz: [`CH31`](samples/CH31) |
+
+A vendégek hetek óta ugyanazt kérdezik levélben: miért repedt meg a tál, balkezesként merre forogjon a korong. A választ mindig csak egyvalaki látja. A ház ezért fórumot nyit, ahol egymásnak is válaszolhatnak.
+
+A fórum vizsgaremeknek is hálás: két tábla már működik, és utána minden nap lehet hozzátenni valamit. A nehézsége nem a kódban van, hanem abban, hogy itt **a látogató szövege kerül a többi látogató elé**. Ez a fejezet arról szól, mi következik ebből.
+
+**Olvasnivaló a fejezethez:** [Prevent Cross-Site Scripting (XSS) in ASP.NET Core](https://learn.microsoft.com/aspnet/core/security/cross-site-scripting?view=aspnetcore-10.0) (Microsoft Learn, angolul).
+
+> **Ha csak az I. részt végezted el**
+>
+> A fórum a 12. fejezet végi állapotra is ráépíthető, így is végigcsináltuk. Ami a II. részből kell hozzá:
+>
+> | Itt ezt látod | Honnan vedd, vagy mivel váltsd ki? |
+> |---|---|
+> | `context.InTransactionAsync(…)` | 21.6, egyetlen fájl; újrapróbálás nélkül is működik |
+> | `ISoftDelete`, `QueryFilters.SoftDelete` | 17.3, két rövid fájl; az `AuditInterceptor` helyett elég a `SaveChangesAsync` felülírása |
+> | `TimeProvider` | egy sor a `Program.cs`-ben: `builder.Services.AddSingleton(TimeProvider.System);` |
+> | `Slug.Create(…)` | 31.1, egyetlen fájl, és `@using WorkshopWeb.Seo` a `Views/_ViewImports.cshtml`-ben |
+> | `Info.Description`, `Info.HungarianPath` | hagyd ki; a 31.2 hozza be |
+> | `@L["Fórum"]` a menüben | írd be simán, hogy *Fórum* |
+> | `RoleNames.StaffId` | egy sor a `RoleNames` osztályban: `public const string StaffId = "staff";` |
+
+> **Elmélet: mit vezess, és mit számolj ki?**
+>
+> A témák listájában minden sor mellett ott van, hány válasz jött, és mikor az utolsó. Ez kiszámolható a hozzászólásokból, tehát az adatbázis-tervezés alapszabálya szerint nem tároljuk: ami két helyen van meg, az előbb-utóbb eltér.
+>
+> A lista viszont épp az utolsó hozzászólás ideje szerint **rendez**. Ha azt számolni kell, akkor a tíz sorhoz a rész összes témáját végig kell számolni. Megmértük húszezer témával és egymillió hozzászólással:
+>
+> | | Beolvasott adatlapok | Idő |
+> |---|---|---|
+> | `PostCount` és `LastPostAt` oszlop, indexszel | 27 | 1 ms alatt |
+> | ugyanaz `COUNT` és `MAX` allekérdezéssel | 173 954 | 167 ms |
+>
+> A tárolt, de kiszámolható adat (*derived data*) neve **denormalizálás**. Ára van: minden íráskor frissíteni kell, ugyanabban a tranzakcióban, és egyidejű íráskor sem tévedhet. Akkor vállald, ha mértél, és mindig legyen egyetlen hely, ahol változik.
+
+---
+
+## 32.1 Kinek a neve látszik?
+
+**Cél:** az adatok helye, és egy név, amelyet a vendég bátran az internetre ír.
+
+**Működés:**
+
+1. Öt új osztály a `Models` mappában:
+
+   | Osztály | Mi van benne? |
+   |---|---|
+   | `ForumBoard` | a fórum egy része; hármat a migráció vesz fel (`HasData`) |
+   | `ForumTopic` | cím, szerző, kitűzött, lezárt; `PostCount`, `LastPostAt` |
+   | `ForumPost` | szöveg, szerző, mikor írta, szerkesztette, törölték |
+   | `ForumRead` | ki meddig jutott egy témában (32.6) |
+   | `ForumReport` | bejelentés (32.5) |
+
+   A téma első szövege is hozzászólás. Így egyetlen helyen kell megírni a szerkesztést, az idézést, a törlést és a bejelentést.
+2. Az `AppUser` becenevet kap. A regisztrációnál beírt teljes név a jelentkezéshez kell, a fórumon viszont soha nem jelenhet meg:
+
+   ```csharp
+   // Ezen a néven látszik a fórumban. null, amíg nem választott.
+   [MaxLength(30)]
+   public string? Nickname { get; set; }
+   ```
+
+3. A becenév egyedi, különben bárki kiadhatja magát másnak. Ezt **az index** dönti el, nem egy előzetes lekérdezés:
+
+   ```csharp
+   modelBuilder.Entity<AppUser>()
+       .HasIndex(u => u.Nickname)
+       .IsUnique();
+   ```
+
+   ```csharp
+   AppUser user = await context.Users.SingleAsync(u => u.Id == userId);
+   user.Nickname = nickname;
+   try
+   {
+       await context.SaveChangesAsync();
+       return true;
+   }
+   catch (DbUpdateException)
+   {
+       context.ChangeTracker.Clear();
+       return false;
+   }
+   ```
+
+   Az EF Core a kitöltetlen neveket kihagyja az indexből (`WHERE [Nickname] IS NOT NULL`), ezért akárhányan lehetnek becenév nélkül.
+4. Aki még nem választott, azt az *Új téma* gomb a `/forum/nickname` oldalra viszi. Onnan a `ReturnUrl` hozza vissza, amelyet itt is a `Url.IsLocalUrl` ellenőriz (9. fejezet).
+5. A kapcsolatok törlési szabálya `Restrict`: egy felhasználó törlése nem viheti magával mások beszélgetését. Végül `Add-Migration AddForum` és `Update-Database`.
+
+**Ellenőrizd:**
+
+| Mit csinálsz? | Mi az elvárt eredmény? |
+|---|---|
+| Friss fiókkal *Új téma* | előbb becenevet kér, utána az új téma űrlapja jön |
+| Két fiók, ugyanaz a becenév, a másodiknál csupa nagybetűvel | „Ez a becenév már foglalt.” |
+| `/forum/nickname?returnUrl=https://gonosz.example` | mentés után a fórum kezdőlapja |
+
+> **Figyeld meg: a munkatárs jelvénye nem díszítés.** Az egyedi index a „Kata a műhelyből” nevet védi, a „Kata a műhelybol” vagy a „Korong ügyfélszolgálat” nevet nem. Aki ilyen néven kéri el valaki jelszavát, annak lesz, aki hisz. Ezért kap a munkatárs neve mellé kék *munkatárs* jelvényt, amely a szerepkörből jön, nem a névből. A lekérdezés a szerepkört az azonosítójáról ismeri fel, ez a 9.1-ben a `HasData`-ban megadott `"staff"`. Itt már két helyen kell, ezért neve is van: `RoleNames.StaffId`.
+
+---
+
+## 32.2 Részek, témák, lapozás
+
+**Cél:** olvasni belépés nélkül is lehessen, és minden hozzászólásnak legyen saját, állandó címe.
+
+**Működés:**
+
+1. Új mappa: `Forum`. A `ForumQueries` csak olvas, a `ForumService` ír, a `ForumModeration` a munkatársaké. Egy sorban regisztrálhatók: `builder.Services.AddForum();` (`Forum/ForumSetup.cs`).
+2. A lista rendezése és az index ugyanaz a három oszlop. Emiatt olvas 27 lapot, és nem az egész táblát:
+
+   ```csharp
+   modelBuilder.Entity<ForumTopic>()
+       .HasIndex(t => new { t.BoardId, t.IsPinned, t.LastPostAt })
+       .IsDescending(false, true, true);
+   ```
+
+   ```csharp
+   .Where(t => t.BoardId == id)
+   .OrderByDescending(t => t.IsPinned)
+   .ThenByDescending(t => t.LastPostAt)
+   ```
+
+3. Az oldalak címei:
+
+   | Cím | Mi ez? |
+   |---|---|
+   | `/forum`, `/forum/board/2?page=3` | kezdőoldal, egy rész témái |
+   | `/forum/topic/12/repedezik-a-talam?page=2` | téma, tíz hozzászólás egy oldalon |
+   | `/forum/post/57` | egy hozzászólás állandó címe |
+   | `/forum/unread/12` | oda visz, ahol abbahagytad (32.6) |
+
+4. A `/forum/post/57` megkeresi, hányadik oldalon van a hozzászólás, és oda irányít:
+
+   ```csharp
+   return await context.ForumPosts
+       .Where(p => p.Id == postId)
+       .Select(p => new PostPlace(p.TopicId, p.Topic.Title,
+           p.Topic.Posts.Count(other => other.Id < postId) / PageSize + 1))
+       .FirstOrDefaultAsync();
+   ```
+
+   ```csharp
+   return RedirectToAction(nameof(Topic), "Forum",
+       new { id = place.TopicId, slug = Slug.Create(place.Title), page },
+       fragment: $"post-{id}");
+   ```
+
+   A `fragment` a cím `#` utáni része. A böngésző annál az elemnél áll meg, amelynek ez az `id`-ja: `<article id="post-57">`.
+
+**Képernyőkép:**
+
+<!-- kép: web_forum -->
+![A fórum kezdőoldala: három rész, alattuk a legutóbbi témák, az olvasatlanok vastagon](img/web_forum.png)
+
+**Ellenőrizd:**
+
+| Mit csinálsz? | Mi az elvárt eredmény? |
+|---|---|
+| `/forum` kijelentkezve | olvasható, de nincs válaszmező |
+| Kattintás egy hozzászólás időpontjára | a címsor végén `#post-…`, a böngésző odagörget |
+| `/forum/topic/1?page=999` | az utolsó oldal |
+| Az oldal forrása (Ctrl+U), keresés: a szerző teljes neve | nincs találat |
+
+> **Figyeld meg: miért nem elég a `?page=2#post-57`?** Ma jó. Ha viszont holnap húsz hozzászólás lesz egy oldalon, a tegnap elküldött linkek fele rossz oldalra visz, és a `#post-57` ott nincs is. A `/forum/post/57` mindig a mostani helyét számolja ki. Az értesítő levélbe, a megosztásba és a saját átirányításainkba ez kerül.
+
+---
+
+## 32.3 Új téma, válasz
+
+**Cél:** az új hozzászólás a számlálóval együtt kerüljön be, a dupla kattintásból egy legyen, és senki ne árassza el a fórumot.
+
+**Működés:**
+
+1. A `ForumService.ReplyAsync` egyetlen tranzakció. Kivonatosan:
+
+   ```csharp
+   return await context.InTransactionAsync(async () =>
+   {
+       if (await FindRecentAsync(userId) is ForumPost recent)
+       {
+           // Szóról szóra ugyanaz: dupla kattintás volt, és az első már bent van.
+           return recent.TopicId == topicId && recent.Text == text
+               ? new PostResult(recent.Id)
+               : PostResult.Fail(TooFast);
+       }
+       DateTime now = Now;
+       // Egyetlen utasítás: megnézi, nyitva van-e, és lépteti a számlálót.
+       // Ha közben lezárták, egy sort sem talál.
+       int updated = await context.ForumTopics
+           .Where(t => t.Id == topicId && !t.IsClosed)
+           .ExecuteUpdateAsync(set => set
+               .SetProperty(t => t.PostCount, t => t.PostCount + 1)
+               .SetProperty(t => t.LastPostAt, now));
+       if (updated == 0)
+       {
+           return PostResult.Fail("Ezt a témát közben lezárták.");
+       }
+   ```
+
+   Ezután jön az `Add` és a `SaveChangesAsync`.
+2. Két hozzászólás között húsz másodpercnek kell eltelnie. A `FindRecentAsync` az ennél frissebbet keresi meg. Előtte a felhasználó sorát zárolja, ugyanúgy, mint a foglalkozásét a 10.5-ben:
+
+   ```csharp
+   await context.Users
+       .FromSql($"SELECT * FROM AspNetUsers WITH (UPDLOCK) WHERE Id = {userId}")
+       .AsNoTracking()
+       .FirstAsync();
+   DateTime limit = Now - Pause;
+   return await context.ForumPosts
+       .AsNoTracking()
+       .Include(p => p.Topic)
+       .Where(p => p.AuthorId == userId && p.CreatedAt > limit)
+       .OrderByDescending(p => p.Id)
+       .FirstOrDefaultAsync();
+   ```
+
+   A dupla kattintás második kérése megvárja az elsőt, és már látja a hozzászólását.
+3. A vezérlő hiba esetén nem irányít át, hanem ugyanazt az oldalt adja vissza, benne a beírt szöveggel:
+
+   ```csharp
+   if (ModelState.IsValid)
+   {
+       PostResult result = await forumService.ReplyAsync(id, UserId!, form.Text!);
+       if (result.PostId is int postId)
+       {
+           return RedirectToAction(nameof(Post), new { id = postId });
+       }
+       ModelState.AddModelError("", result.Error!);
+   }
+   ```
+
+   Siker esetén a már meglévő `/forum/post/57` cím viszi az írót a saját hozzászólásához, akárhányadik oldalon van.
+
+**Új elem: beágyazott űrlap.** A téma oldalának modellje a `TopicPage`, a válasz űrlapja ennek a `Reply` tulajdonsága. A `<partial name="_PostText" for="Reply" />` miatt a szövegmező neve `Reply.Text` lesz, ezért a művelet paramétere `[Bind(Prefix = "Reply")] PostForm form`. Ugyanezt a részleges nézetet az új téma és a szerkesztés oldala előtag nélkül használja.
+
+**Ellenőrizd:**
+
+| Mit csinálsz? | Mi az elvárt eredmény? |
+|---|---|
+| Két különböző válasz egymás után, gyorsan | „Várj egy kicsit…”, és a második szöveg a mezőben marad |
+| Dupla kattintás az *Elküldöm* gombon | egy hozzászólás lesz, és az oldal odavisz |
+| Két ablakban nyitva a téma, az egyikben munkatársként lezárod, a másikban válaszolsz | „Ezt a témát közben lezárták.” |
+| Sikeres válasz után F5 | nem küldi el újra |
+
+> **Figyeld meg: dupla kattintásnál a második válasz látszik.** A böngésző az első kérés válaszát eldobja, és a másodikét mutatja. Első változatunkban ez a „Várj egy kicsit…” volt, a szöveggel a mezőben, pedig a hozzászólás már bent volt. Az adatbázisban minden rendben, a teszt is zöld, de aki húsz másodperc múlva újraküldi, az kétszer írta le ugyanazt. Az ismétlés ezért nem hiba: ugyanoda visz, ahová az első.
+
+> **Figyeld meg: a sorrend is számít.** A téma sorát **előbb** frissítjük, és csak utána szúrjuk be a hozzászólást. Az `UPDATE` a tranzakció végéig zárolja a sort, ezért ugyanabba a témába a következő író csak utánunk kap azonosítót. Egy témán belül így mindig a később megjelenő hozzászólásé a nagyobb szám, és erre épül a lapozás és a 32.6. Fordított sorrendben megtörténhetne, hogy valaki már olvasta az 58-ast, amikor felbukkan az 57-es.
+
+> **Figyeld meg: miért nem a 19.2 sebességkorlátja?** Az a kérést a vezérlő előtt dobja vissza, `429`-cel, és tíz perc gépelés elveszik. A belépésnél ez jó, ott nincs mit megőrizni. Ahol a felhasználó hosszan ír, ott a korlát az üzleti szabályok közé való, ahonnan az űrlap visszakapja a szöveget.
+
+---
+
+## 32.4 Formázott szöveg, XSS nélkül
+
+**Cél:** félkövér, felsorolás, link és idézet, de semmi, ami a többi olvasó böngészőjében fut.
+
+Eddig a szöveget a Razor írta ki kódolva, és az XSS szóba sem jött. A formázáshoz HTML kell, a `@Html.Raw` pedig épp a védelmet kapcsolja ki. Három út van:
+
+| Megoldás | Mi vele a baj? |
+|---|---|
+| HTML-szerkesztő, a HTML megy az adatbázisba | a kérést kézzel is össze lehet rakni, a szerkesztő semmit nem véd |
+| `Replace("<script>", "")` és társai | a `<scr<script>ipt>`, az `onerror` és száz másik formája átmegy |
+| **Markdown, és a végén engedélyező lista** | ezt választjuk |
+
+**Működés:**
+
+1. Két csomag: `Markdig` (a Markdownból HTML-t készít) és `HtmlSanitizer` (egy HTML-ből csak azt hagyja meg, amit felsoroltunk). Az első BSD-2, a második MIT licencű.
+2. A `Forum/ForumText.cs` előbb átalakít, utána tisztít:
+
+   ```csharp
+   private readonly MarkdownPipeline pipeline = new MarkdownPipelineBuilder()
+       .DisableHtml()
+       .UseAutoLinks()
+       // Aki Entert üt, új sort vár.
+       .UseSoftlineBreakAsHardlineBreak()
+       .Build();
+   ```
+
+   ```csharp
+   AllowedTags = new HashSet<string>
+   {
+       "p", "br", "strong", "em", "a", "ul", "ol", "li", "blockquote", "code", "pre"
+   },
+   AllowedAttributes = new HashSet<string> { "href", "rel" },
+   AllowedSchemes = new HashSet<string> { "http", "https", "mailto" },
+   ```
+
+3. A nézetben: `@ForumText.Render(post.Text)`. A metódus `IHtmlContent` értéket ad, ezért nem kell hozzá `Html.Raw`. Az egész alkalmazásban ez az egyetlen hely, ahol a látogató szövege nem kódolva kerül az oldalra, és ezt az egy osztályt teszteljük végig.
+4. Az adatbázisba az **eredeti** szöveg kerül. A szerkesztéshez úgyis az kell, és ha holnap szigorítasz a listán, a régi hozzászólásokra is érvényes lesz.
+5. Az idézéshez nem kell JavaScript. Az *Idézem* link a `?quote=57#reply` címre visz, a szerver pedig előre kitölti a mezőt:
+
+   ```csharp
+   IEnumerable<string> lines = text.ReplaceLineEndings("\n").Split('\n')
+       .Where(line => !line.StartsWith('>'))
+       .Select(line => $"> {line}");
+   return $"> **{nickname}** írta:\n>\n{string.Join("\n", lines)}\n\n";
+   ```
+
+   A becenév is a Markdownba kerül. Ezért engedtünk bele csak betűt, számot és négy jelet.
+
+**Képernyőkép:**
+
+<!-- kép: web_forum_topic -->
+![Egy téma: hozzászólások, munkatárs jelvénnyel, idézettel, alatta a válasz mezője](img/web_forum_topic.png)
+
+**Ellenőrizd:** írd be ezeket egy hozzászólásba.
+
+| Beírt szöveg | Mi lesz belőle? |
+|---|---|
+| `**fontos**`, alatta `- egy`, `- kettő` | félkövér, felsorolás |
+| `<script>alert(1)</script>` | olvasható szöveg |
+| `[katt](javascript:alert(1))` | a *katt* szó, kattinthatatlanul |
+| `![kép](https://example.com/kep.png)` | semmi: képet nem engedtünk |
+
+> **Figyeld meg: a `DisableHtml` egyedül kevés.** A `<script>` ellen véd, de a Markdownnak saját linkje is van. A `[katt](javascript:alert(1))` a tisztítás nélkül szabályos `<a href="javascript:alert(1)">` lesz, és aki rákattint, annak a nevében fut le. Kipróbáltuk: az alkalmazásunkban a 19.5 CSP-je megfogta, a CSP nélkül lefutott. Két réteg jobb, mint egy, és a CSP-t is ki szokta kapcsolni valaki egy sürgős javításnál. A tisztító nem azt kérdezi, mi veszélyes, hanem azt, mi megengedett: amire nem gondoltunk, az is kimarad.
+
+> **Figyeld meg: egy hozzászólás, amely kilövi az oldalt.** A Markdig 128 egymásba ágyazott elemnél kivételt dob. Elég tehát egyetlen hozzászólás kétszáz `>` jellel, és a téma **mindenkinek** hibaoldal, amíg valaki az adatbázisból ki nem törli. A `Render` ezért elkapja az `ArgumentException`-t, és ilyenkor kódolt, sima szöveget ad. A tanulság általános: ahol idegen adatból rajzolsz oldalt, ott a kivétel is a látogató kezében van.
+
+> **Jó tudni: miért nincs kép?** A más szerveréről betöltött kép elárulja annak a szervernek minden olvasó IP-címét és azt, mikor járt itt. Aki képet szeretne, töltse fel hozzánk (18. fejezet), és azt mutasd. A linkek `rel="nofollow ugc noopener"` jelölést kapnak: a kereső nem számítja be őket, így a reklámlinkeket kevésbé éri meg ideszórni.
+
+---
+
+## 32.5 Rend: javítás, törlés, bejelentés
+
+**Cél:** a szerző javíthassa az elütését, a munkatárs eltávolíthassa, ami nem ide való, és az olvasó szólhasson.
+
+**Működés:**
+
+1. Ki mit tehet?
+
+   | Művelet | Szerző | Munkatárs |
+   |---|---|---|
+   | szerkesztés | igen, 30 percig | **nem** |
+   | törlés | a sajátját | bárkiét |
+   | bejelentés | másét | másét |
+   | kitűzés, lezárás, téma törlése | nem | igen |
+
+   A munkatárs azért nem szerkeszthet, mert akkor más neve alatt olyasmi állna, amit nem ő írt.
+2. A jogosultság a lekérdezés feltételében van, nem a gomb láthatóságában:
+
+   ```csharp
+   DateTime limit = Now - EditTime - extraTime;
+   return await context.ForumPosts.FirstOrDefaultAsync(p =>
+       p.Id == postId && p.AuthorId == userId && p.RemovedAt == null
+       && p.CreatedAt > limit && !p.Topic.IsClosed);
+   ```
+
+   A gomb harminc percig látszik, a szerver negyvenig fogadja el. Aki a huszonkilencedik percben kezdte el, annak a munkája se vesszen el.
+3. A szerkesztett hozzászólás alatt ott áll, mikor változott. Különben utólag más kérdés kerülhetne egy régi válasz fölé.
+4. A törölt hozzászólás **helye megmarad** („Ezt a hozzászólást törölték.”). A `ForumPost` ezért nem `ISoftDelete`: ha a szűrő eltüntetné, a lapozás elcsúszna, és a válaszok a levegőben lógnának. A szövege viszont attól függ, ki törölte:
+
+   ```csharp
+   return await context.ForumPosts
+       .Where(p => p.Id == postId && p.RemovedAt == null
+           && (isStaff || p.AuthorId == userId))
+       .ExecuteUpdateAsync(set => set
+           .SetProperty(p => p.RemovedAt, now)
+           .SetProperty(p => p.RemovedById, userId)
+           // Amit a szerző töröl, az tényleg eltűnik. Amit a munkatárs,
+           // annak a szövege megmarad: vita esetén meg kell tudni mutatni.
+           .SetProperty(p => p.Text, p => p.AuthorId == userId ? "" : p.Text)) > 0;
+   ```
+
+5. A *Jelentem* link egy rövid indoklást kér. Az egyedi index (`PostId`, `ReporterId`) miatt ugyanaz az olvasó kétszer kattintva is egy sor. A munkatárs az *Admin* terület *Bejelentések* oldalán hozzászólásonként egy kártyát lát, és két gombja van: *Rendben van*, *Törlöm*. Itt a **nyers** szöveget mutatjuk, hogy a trükkös link célja is látszódjon.
+6. A téma törlése megjelölés (17.3), tehát visszahozható. A hozzá tartozó hozzászólások, olvasottság és bejelentések szűrője a téma jelölését nézi:
+
+   ```csharp
+   modelBuilder.Entity<ForumPost>()
+       .HasQueryFilter(QueryFilters.SoftDelete, p => p.Topic.DeletedAt == null);
+   ```
+
+**Ellenőrizd:**
+
+| Mit csinálsz? | Mi az elvárt eredmény? |
+|---|---|
+| Más hozzászólásánál kézzel beírod: `/forum/edit/57` | `404` |
+| Munkatársként törlöd egy vendég hozzászólását | a helye megmarad, a szöveg az adatbázisban is |
+| Vendégként a sajátodat törlöd | a helye megmarad, a szöveg az adatbázisban üres |
+| Két vendég ugyanazt jelenti | egy kártya, két indoklás |
+
+> **Jó tudni: a bejelentés nem ráadás.** Az EU digitális szolgáltatásokról szóló rendelete ([2022/2065](https://eur-lex.europa.eu/eli/reg/2022/2065/oj/hun), röviden DSA) a mások tartalmát tároló szolgáltatóktól mérettől függetlenül kér bejelentési lehetőséget (16. cikk), a törlésről pedig a szerzőnek indoklást (17. cikk). Egy vizsgaremeknél ez nem feltétel, de jó pont, ha tudsz róla. Éles oldalnál a részleteket jogásszal nézesd át.
+
+> **Jó tudni: ami az idézetben marad.** Ha Anna kitörli a hozzászólását, Béla válaszában az idézete ott marad. A legtöbb fórum így működik, és a szabályzatában le is írja. Ha valaki a személyes adatai törlését kéri (28.6), a fiókja a `Restrict` miatt itt is csak kiüríthető: a becenév helyére semmitmondó érték kerül, és az idézeteket is végig kell nézni.
+
+---
+
+## 32.6 Mi az új? Olvasottság és tesztek
+
+**Cél:** aki tegnap itt járt, ma csak az újakat lássa vastagon, és kattintásra oda jusson, ahol abbahagyta.
+
+**Működés:**
+
+1. Nem azt jegyezzük fel, mit olvasott el valaki, hanem azt, **meddig jutott**. Egy sor témánként és olvasónként, nem hozzászólásonként. A `LastPostId` az utolsó hozzászólás azon az oldalon, amelyet megnyitott:
+
+   ```csharp
+   await marks.Where(r => r.LastPostId < postId)
+       .ExecuteUpdateAsync(set => set.SetProperty(r => r.LastPostId, postId));
+   ```
+
+   A feltétel miatt visszafelé nem lép: aki visszalapoz az első oldalra, annak a vége attól még olvasott.
+2. Új az a téma, amelynek van nagyobb azonosítójú hozzászólása, és harminc napon belül írtak bele. Az idei tagnak a tavalyi témák ne világítsanak:
+
+   ```csharp
+   IsUnread = userId != null && t.LastPostAt > unreadSince
+       && !context.ForumReads.Any(r => r.UserId == userId && r.TopicId == t.Id
+           && r.LastPostId >= t.Posts.Max(p => p.Id))
+   ```
+
+3. A tesztek:
+
+   | Fájl | Mit bizonyít? |
+   |---|---|
+   | `ForumTextTests` | formázás; kilencféle támadó szöveg; túl mély egymásba ágyazás |
+   | `ForumServiceTests` | tizenkét egyidejű válasz; dupla kattintás; várakozás, szerkesztési idő; törlés; melyik oldalon van; olvasottság |
+   | `ForumPageTests` | vendég; becenév; idegen `returnUrl`; megőrzött szöveg; bejelentéstől a törlésig |
+
+   Az időt a `FakeTime` állítja, ezért a húsz másodperces szabály tesztje is azonnal lefut:
+
+   ```csharp
+   Assert.Null((await ReplyAsync(topicId, member, "Még valami.")).PostId);
+   time.Advance(ForumService.Pause);
+   Assert.NotNull((await ReplyAsync(topicId, member, "Még valami.")).PostId);
+   ```
+
+**Ellenőrizd:** *Run All Tests*: 311 zöld teszt.
+
+> **Figyeld meg: a teszt akkor ér valamit, ha el tudod rontani.** Vedd ki a `WITH (UPDLOCK)` részt: a dupla kattintás tesztje bukik, két hozzászólás lesz. Írd át a számlálót beolvasás, `PostCount++`, `SaveChangesAsync` formára: tizenkét egyidejű válasz után nálunk 13 helyett 7 lett az értéke, és egyetlen hibaüzenet sem jelent meg.
+
+> **Jó tudni: itt egy `GET` ír.** Az olvasottságot a téma megnyitása jegyzi fel. A `GET`-nek elvileg nem lehet mellékhatása (4.2), és ha a böngésző előre betölti az oldalt, a téma olvasottnak látszik, pedig senki nem nézte. Itt ennyi a legrosszabb, ami történhet, ezért vállaltuk. Ahol pénz vagy adat múlik rajta, ott nem szabad.
+
+## Mi a hiba?
+
+**A)** A hozzászólásban nem lehet HTML, mégis lefutott egy idegen szkript a munkatárs böngészőjében. Hogyan?
+
+```csharp
+MarkdownPipeline pipeline = new MarkdownPipelineBuilder().DisableHtml().Build();
+```
+
+```cshtml
+@Html.Raw(Markdown.ToHtml(post.Text, pipeline))
+```
+
+**B)** A *Szerkesztem* gomb csak a szerzőnél látszik. Mégis átírták valaki hozzászólását.
+
+```csharp
+[HttpPost]
+[Authorize]
+public async Task<IActionResult> Edit(int id, PostForm form)
+{
+    ForumPost? post = await context.ForumPosts.FindAsync(id);
+```
+
+**C)** Két felhasználónak ugyanaz a beceneve, pedig ellenőrizzük.
+
+```csharp
+if (await context.Users.AnyAsync(u => u.Nickname == form.Nickname))
+{
+    ModelState.AddModelError("Nickname", "Ez a becenév már foglalt.");
+    return View(form);
+}
+user.Nickname = form.Nickname;
+await context.SaveChangesAsync();
+```
+
+**D)** Az olvasók panaszkodnak, hogy a hosszú témák végéről lemaradnak.
+
+```csharp
+int lastPostId = await context.ForumPosts
+    .Where(p => p.TopicId == id).MaxAsync(p => p.Id);
+await forumService.MarkReadAsync(id, userId, lastPostId);
+```
+
+**E)** A „3 válasz” feliratú témában öt válasz van.
+
+```csharp
+topic.PostCount = topic.Posts.Count + 1;
+topic.Posts.Add(post);
+await context.SaveChangesAsync();
+```
+
+## Gyakorló feladatok
+
+1. **Tetszik.** Egy hozzászólást mindenki egyszer kedvelhet, a sajátját nem. Melyik tábla és melyik index kell hozzá? Érdemes-e a darabszámot is vezetni?
+2. **Keresés.** Keress a témák címében és a hozzászólások szövegében. A találat a hozzászólás állandó címére vigyen. Miért nem segít az index a `Contains`-nél (17. fejezet)?
+3. **Szólj, ha válaszoltak.** A téma szerzője kapjon levelet az új válaszról (20. fejezet), de naponta legfeljebb egyet témánként, és a levélből le lehessen iratkozni.
+4. **Indokolt törlés.** A munkatárs a törléshez írjon okot, és azt a szerző lássa a hozzászólás helyén, mások ne.
+5. **Kitiltás.** Aki háromszor kapott törlést, egy hétig csak olvashat. Hol ellenőrzöd, hogy minden írásra érvényes legyen?
+6. **Új hozzászólás érkezett.** Aki épp a téma utolsó oldalát nézi, annak jelenjen meg egy sáv: „2 új hozzászólás, megnézem” (22. fejezet). Miért jobb ez, mint ha maguktól becsúsznának a helyükre?
+
+> **Interjún és vizsgán.** A fórumnál az első kérdés az XSS: „mi történik, ha beírok egy `<script>`-et?”. Mutasd meg élőben, utána mondd hozzá a `javascript:` linket is, ez az, amit a legtöbben kihagynak. A második a jogosultság: „átírhatom a másét, ha tudom a címét?”. A harmadikra, a számlálóra csak akkor térj ki, ha kérdezik, de akkor legyen kéznél a tizenkét szálas teszt.
+
+---
+
+# 33 – Üzenetváltás: privát beszélgetés, azonnal
+
+| | |
+|---|---|
+| **Témakör** | két ember beszélgetése az adatbázisban; küldés HTTP-n, kézbesítés SignalR-rel; `Clients.User`; ismételhető küldés (`ClientId`); pótlás szakadás után; olvasatlanok, „Látta”, „gépel…”; letiltás; sebességkorlát felhasználónként |
+| **Előfeltétel** | 14., 22. és 32. fejezet |
+| **Emlékeztető** | `find`, `<template>`, `ApiError`: 14.3; `createConnection`, `start`: 22.2; mikor szóljunk a nyitott oldalaknak: 22.3; `UPDLOCK` és a sorrend: 32.3 |
+| **Becsült idő** | 1 hét (kb. 7 óra) |
+| **Mintakód** | [`samples/CH33`](samples/CH33): a fejezet végi állapot; innen indulsz: [`CH32`](samples/CH32) |
+
+Anna a fórumban megkérdezte, miért repedt meg a tála. Béla válaszolt, és most megbeszélnék, melyik szombaton jönnek. Ez már senki másra nem tartozik, ezért a hozzászólás alatt lesz egy *Üzenet* gomb.
+
+A csevegés is gyakori kívánság a vizsgaremekeknél, és könnyű ugyanott elrontani: a két nyitott ablak között szépen repkednek az üzenetek, de aki öt percre elment, annak semmi sem maradt meg. Ezért itt fordítva haladunk. Előbb elkészül egy üzenetváltás, amely SignalR nélkül is hibátlan, és utána lesz azonnali.
+
+**Olvasnivaló a fejezethez:** [Manage users and groups in SignalR](https://learn.microsoft.com/aspnet/core/signalr/groups?view=aspnetcore-10.0) (Microsoft Learn, angolul).
+
+> **Ha csak az I. részt végezted el**
+>
+> Ehhez a fejezethez több kell a II. részből, mint a fórumhoz, de az is két-három délután. Így is végigcsináltuk.
+>
+> | Itt ezt látod | Honnan vedd, vagy mivel váltsd ki? |
+> |---|---|
+> | becenév, hozzászólás, `InTransactionAsync`, `TimeProvider` | 32. fejezet, az eleji táblázattal együtt |
+> | TypeScript, `dom.ts`, `api.ts` | 14.2 és 14.3 |
+> | `live.ts`, `signalr.d.ts`, a SignalR kliense | 22.2; a hubból itt másik lesz |
+> | `builder.Services.AddSignalR();` | 22.1, egy sor a `Program.cs`-ben |
+> | `[EnableRateLimiting]` | 19.2, vagy hagyd ki; éles oldalon kell |
+> | `Site:MessagesPerMinute` | 15.2, vagy egy állandó |
+> | `@L["Üzenetek"]` a menüben | írd be simán, hogy *Üzenetek* |
+>
+> Ha a vizsgaremekedben nem fórum van, hanem hirdetés vagy recept, a `StartAsync` a hozzászólás szerzője helyett annak a gazdáját keresse meg.
+
+> **Elmélet: mi az igazság, és mi csak értesítés?**
+>
+> A SignalR üzenete **legfeljebb egyszer** érkezik meg (22.3). Aki nem csatlakozik éppen, annak soha. Egy csevegésnél ez nem elég, ezért a két feladatot szétválasztjuk:
+>
+> | | Üzenet az adatbázisban | Értesítés a SignalR-en |
+> |---|---|---|
+> | Mire jó? | ez **a beszélgetés** | ettől lesz **azonnali** |
+> | Mi van, ha kimarad? | nem maradhat ki | a következő letöltés pótolja |
+> | Hol dől el a jogosultság? | minden kérésnél | csak a csatlakozáskor |
+>
+> Ha így építed fel, a próba egyszerű: kapcsold ki a JavaScriptet. Ami ekkor is működik, az a valódi alkalmazás, a többi kényelem.
+
+---
+
+## 33.1 Egy pár, egy beszélgetés
+
+**Cél:** az adatok helye, és az, hogy két ember között egyetlen beszélgetés legyen, akármelyikük kezdi.
+
+**Működés:**
+
+1. Négy osztály a `Models` mappában:
+
+   | Osztály | Mi van benne? |
+   |---|---|
+   | `Conversation` | `PairKey` (egyedi), `LastMessageAt` a lista sorrendjéhez |
+   | `ConversationMember` | ki tagja, és `LastReadId`: meddig olvasta el |
+   | `ChatMessage` | feladó, szöveg, idő, `ClientId` (33.3) |
+   | `UserBlock` | ki kit tiltott le (33.5) |
+
+2. A `PairKey` a két azonosító, mindig ugyanabban a sorrendben. Így akárki indítja, ugyanaz a kulcs lesz belőle, és az egyedi index a többit elintézi:
+
+   ```csharp
+   public static string CreatePairKey(string firstId, string secondId)
+   {
+       return string.CompareOrdinal(firstId, secondId) < 0
+           ? $"{firstId}|{secondId}"
+           : $"{secondId}|{firstId}";
+   }
+   ```
+
+3. Új mappa: `Chat`. Amit ide írunk, azt egy sor regisztrálja: `builder.Services.AddChat();` (`Chat/ChatSetup.cs`). A `ChatService.StartAsync` előbb keres, utána beszúr. Ha a két ember ugyanabban a pillanatban kezdi, az egyik beszúrás az indexen megbukik, és ő a másikét kapja meg:
+
+   ```csharp
+   catch (DbUpdateException)
+   {
+       // Ugyanebben a pillanatban a másik fél is elkezdte.
+       context.ChangeTracker.Clear();
+       return await existing.FirstOrDefaultAsync();
+   }
+   ```
+
+4. A beszélgetés egy hozzászólásból indul: `POST /messages/start?postId=57`. A címzettet a szerver keresi meg a hozzászólás alapján. Végül `Add-Migration AddMessages` és `Update-Database`.
+
+> **Figyeld meg: miért nem a felhasználó azonosítója vagy e-mail-címe megy a kérésben?** Egy `/messages/start?email=…` cím minden e-mail-címről megmondja, van-e hozzá fiók: ha van, megnyílik a beszélgetés, ha nincs, hibát ad. Aki egy listát végigpróbál vele, az megtudta, kik járnak hozzánk. A `postId` csak olyasmit árul el, ami a fórumban úgyis látszik.
+
+---
+
+## 33.2 Előbb SignalR nélkül
+
+**Cél:** lista, beszélgetés, küldés. Egyetlen sor JavaScript nélkül is teljes.
+
+**Működés:**
+
+1. A `ChatQueries` minden metódusa megkapja, **ki kérdez**, és a tagságon át indul el. Aki nem tag, annak a válasz ugyanaz, mint ha a beszélgetés nem is létezne:
+
+   ```csharp
+   ConversationPage? page = await context.ConversationMembers
+       .Where(m => m.ConversationId == id && m.UserId == userId)
+       .SelectMany(m => m.Conversation.Members.Where(other => other.UserId != userId))
+   ```
+
+   A munkatársnak sincs külön bejárata. Ha egyszer lesz, az tudatos döntés legyen, és a vendég tudjon róla.
+2. Az oldal az utolsó ötven üzenetet mutatja. A *Régebbi üzenetek* link nem oldalszámmal lapoz, hanem az elsőként látott üzenettől visszafelé (`?before=120`): új üzenet érkezésekor sem csúszik el semmi (17.2). Ötvenegyet kérünk le, és az ötvenegyedikből tudjuk, van-e még.
+3. A `SendAsync` lépései: tag-e, nincs-e letiltva, tranzakció, és csak a véglegesítés után az értesítés. A küldésnek három kimenetele lehet, ezért az eredmény egy kis rekord:
+
+   ```csharp
+   // A küldés eredménye. Ha a Message és az Error is null, nincs ilyen beszélgetés.
+   public record SendResult(MessageRow? Message, string? Error = null);
+   ```
+
+   Hiba után a szöveg itt is visszakerül a mezőbe (32.3). Az oldal modelljében ezért van egy `Form` tulajdonság, és a vezérlő a kapott űrlapot teszi bele: `page.Form = form;`.
+
+4. A `MessageRow` az, amit a böngésző kap. Van benne `IsMine`, de nincs benne a másik fél azonosítója:
+
+   ```csharp
+   public record MessageRow(int Id, bool IsMine, string Text, string Time, Guid ClientId);
+   ```
+
+5. A szöveg itt sima szöveg marad. A sortöréseket a stíluslap tartja meg (`white-space: pre-wrap`), ezért sem Markdown, sem `Html.Raw` nem kell.
+
+**Ellenőrizd** kikapcsolt JavaScripttel (F12, Ctrl+Shift+P, *Disable JavaScript*):
+
+| Mit csinálsz? | Mi az elvárt eredmény? |
+|---|---|
+| A fórumban *Üzenet* egy hozzászólás alatt, majd küldés | az üzenet megjelenik, F5 nem küldi újra |
+| Ugyanaz a másik fél hozzászólásából visszafelé | ugyanaz a beszélgetés nyílik meg |
+| Harmadik fiókkal `/messages/1` | `404` |
+| `<b>szia</b>` | betűről betűre látszik |
+
+> **Jó tudni: ki olvashatja még?** Az üzenetek az adatbázisban olvasható szövegként állnak. Az oldalról senki más nem éri el őket, de aki az adatbázishoz vagy egy mentéshez (24.5) hozzáfér, az igen. Ami ezt is kizárja, az a **végpontok közti titkosítás** (*end-to-end encryption*): a kulcs csak a két készüléken van. Ez külön szakma, ne házilag csináld, és ne írd az oldaladra, ha nincs. Az üzenetek szövegét a naplóba se írd bele.
+
+---
+
+## 33.3 Azonnal: küldés HTTP-n, kézbesítés SignalR-en
+
+**Cél:** az üzenet kattintás nélkül megjelenjen a másiknál, és egy se vesszen el vagy duplázódjon.
+
+> **Elmélet: miért nem a hubon küldünk?**
+>
+> A legtöbb példaprogramban a böngésző a `connection.invoke("SendMessage", …)` hívással küld. Működik, de elveszíted, amit az MVC ingyen ad:
+>
+> | | HTTP-kérés | Hub-hívás |
+> |---|---|---|
+> | ellenőrzés (`[Required]`, `[StringLength]`) | magától | kézzel |
+> | antiforgery token, sebességkorlát | van | nincs (22.5) |
+> | a hiba oka | státuszkód és üzenet | általános hiba, vagy kézzel dobott `HubException` |
+> | JavaScript nélkül | ugyanaz a szolgáltatás kiszolgálja | nem megy |
+> | ha épp nincs kapcsolat | a küldés ettől még sikerülhet | nem megy |
+>
+> A hub így szinte üres marad. Egyetlen dolgot hív rajta a böngésző: „gépelek”. Az el is veszhet.
+
+**Működés, a szerveren:**
+
+1. A hub és a felülete:
+
+   ```csharp
+   public interface IChatClient
+   {
+       Task MessageArrived(int conversationId, MessageRow message);
+       Task PartnerRead(int conversationId, int messageId);
+       Task PartnerTyping(int conversationId);
+
+       // Változott, hány olvasatlan beszélgetés van; a számot az oldal kéri le.
+       Task UnreadChanged();
+   }
+   ```
+
+   ```csharp
+   app.MapHub<ChatHub>("/hubs/chat").DisableHttpMetrics();
+   ```
+
+2. A `Clients.User(userId)` a felhasználó **minden** nyitott lapjának küld, bármelyik gépén van. Csoportra nincs szükség, és újracsatlakozáskor feliratkozni sem kell (22.2):
+
+   ```csharp
+   await hub.Clients.User(partnerId).MessageArrived(
+       message.ConversationId, ChatQueries.ToRow(message, partnerId));
+   // A feladónak is: lehet, hogy a telefonján is nyitva van.
+   await hub.Clients.User(message.SenderId).MessageArrived(
+       message.ConversationId, ChatQueries.ToRow(message, message.SenderId));
+   ```
+
+   Hogy melyik kapcsolat kié, azt a SignalR a belépési sütiből tudja. Az azonosító ugyanaz, mint a `userManager.GetUserId(User)`: az `AspNetUsers` tábla `Id` oszlopa, nem az e-mail-cím.
+3. A `MessagesApiController` ugyanazt a `ChatService`-t hívja, mint az oldal:
+
+   | Kérés | Mire való? |
+   |---|---|
+   | `POST /api/messages/5` | küldés; a válasz a kész `MessageRow` |
+   | `GET /api/messages/5?after=120` | ami a 120-as után érkezett |
+   | `PUT /api/messages/5/read` | eddig olvastam |
+   | `GET /api/messages/unread` | hány olvasatlan beszélgetésem van |
+
+4. A korlát itt felhasználónként számol, percenként harminc üzenetig:
+
+   ```csharp
+   return RateLimitPartition.GetFixedWindowLimiter(
+       context.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "",
+   ```
+
+   Ehhez a `Program.cs`-ben az `app.UseRateLimiter();` sornak az `app.UseAuthentication();` **utánra** kell kerülnie.
+
+**Működés, a böngészőben:**
+
+5. A `Scripts/chat-live.ts` a belépett felhasználó minden oldalán fut, és egyetlen kapcsolatot nyit. A beszélgetés szkriptje (`chat.ts`) ezt importálja.
+6. A `Scripts/api.ts`-ben a `send` mostantól visszaadja a választ (`Promise<Response>`), a régi hívásokat ez nem érinti.
+7. Küldéskor a buborék **azonnal** megjelenik, „küldés…” felirattal, és kap egy véletlen azonosítót (`crypto.randomUUID()`), a `ClientId`-t. Ha a kérés nem sikerül, mellé egy *Újra* gomb kerül, amely **ugyanazzal** a `ClientId`-vel próbálkozik. A `crypto.randomUUID()` csak HTTPS-en és a `localhost` címen létezik: ha a telefonodról `http://192.168…` címen nyitod meg az oldalt, a küldés elakad.
+8. Ugyanaz az üzenet három úton is megérkezhet: a küldés válaszaként, a SignalR-en és a pótlásból. A `show` ezért kétszer ugyanazt nem rajzolja ki, és mindent az azonosító szerinti helyére tesz:
+
+   ```typescript
+   if (list.querySelector(`[data-id="${message.id}"]`) !== null) {
+       return;
+   }
+   // Ha én küldtem erről a lapról, a buboréka már ott van, csak azonosító nélkül.
+   const bubble = list.querySelector<HTMLElement>(
+       `.message:not([data-id])[data-client-id="${message.clientId}"]`)
+       ?? createBubble(message.text, message.isMine);
+   ```
+
+9. Csatlakozás **után**, az elsőnél és minden szakadás végén, lekérjük, ami közben érkezett:
+
+   ```typescript
+   let after = getLastId();
+   do {
+       missed = await getJson<MessageRow[]>(`${url}?after=${after}`);
+       missed.forEach(show);
+       // Nem a lista végéről folytatjuk: oda közben élő üzenet is érkezhetett.
+       after = missed[missed.length - 1]?.id ?? after;
+   } while (missed.length === 50);
+   ```
+
+   Az `after` külön változója egy hibánkból maradt itt. Hatvan elmulasztott üzenetnél az első ötven letöltése közben jött egy élő is, és a második kérés már **attól** kérdezett tovább. Tíz üzenet a következő frissítésig kimaradt a listából.
+
+**Képernyőkép:**
+
+<!-- kép: web_chat -->
+![Beszélgetés két vendég között: buborékok, „Látta”, „nagybela gépel…”](img/web_chat.png)
+
+**Ellenőrizd** két böngészőben, két fiókkal:
+
+| Mit csinálsz? | Mi az elvárt eredmény? |
+|---|---|
+| Küldés, a másik oldalon nyitva a beszélgetés | kattintás nélkül megjelenik |
+| F12, *Network*, *Offline*, majd küldés | „A szerver nem érhető el.” és *Újra* |
+| Vissza *No throttling*, majd *Újra* | mindkét oldalon egyszer van meg |
+| Leállítod az alkalmazást, közben az adatbázisba beszúrsz egy üzenetet, majd újraindítod | előbb figyelmeztetés, aztán magától megjelenik az üzenet |
+
+> **Figyeld meg: a legrosszabb hiba az, amelyik félig sikerült.** Az üzenet megérkezett, el is mentettük, de a **válasz** elveszett. A feladó hibát lát, és újraküldi. `ClientId` nélkül Béla kétszer kapja meg. Így viszont a szolgáltatás felismeri:
+>
+> ```csharp
+> // Lehet, hogy már megjött, csak a válaszunk veszett el útközben.
+> ChatMessage? sent = await context.ChatMessages.FirstOrDefaultAsync(
+>     m => m.ConversationId == conversationId && m.SenderId == userId
+>         && m.ClientId == form.ClientId);
+> if (sent is not null)
+> {
+>     return sent;
+> }
+> ```
+>
+> A `POST` ettől **idempotens** lett: kétszer elküldve ugyanazt eredményezi, mint egyszer. Ugyanezt csináltuk a rendelésnél (25.5) és a fizetési visszajelzésnél (21.5). Egyidejű újraküldésnél a beszélgetés sorának zárolása tartja sorban a kéréseket. Kivettük: a húsz párhuzamos küldésből az egyik az egyedi indexen bukott el. Kettő akkor sem lett belőle, de a feladó `500`-as hibát kapott volna.
+
+> **Figyeld meg: az azonosítót is a kliens küldi, tehát annak sem hiszünk.** Két lyuk volt az első változatunkban:
+>
+> - A `ClientId` sima `Guid` volt. Ha a kérésből kimaradt, csupa nulla lett belőle, hibaüzenet nélkül. A második ilyen üzenetre a szolgáltatás az **elsőt** adta vissza `200`-zal, a szöveg elveszett. `Guid?` és `[Required]` kell: így `400` a válasz.
+> - A keresésben nem volt benne a beszélgetés. Aki ugyanazzal a `ClientId`-vel máshová küldött, annak a régi üzenetét kapta meg élőben az új címzett, vagyis egy harmadik ember. A feltételbe és az egyedi indexbe is bele kell írni a `ConversationId`-t.
+
+> **Figyeld meg: a pótlás a zároláson múlik.** A `?after=120` csak akkor nem hagy ki semmit, ha egy beszélgetésen belül a kisebb azonosító mindig előbb válik láthatóvá. Ezért frissítjük itt is **előbb** a `Conversation` sorát, és utána szúrjuk be az üzenetet (32.3).
+
+> **Figyeld meg: az a harminc üzenet mindenkié volt.** Első változatunkban az `UseRateLimiter` a régi helyén maradt, a belépés előtt. Ott a `context.User` még üres, tehát a kulcs mindenkinél `""`: a harminc üzeneten az összes vendég osztozott. Egy emberrel kipróbálva hibátlan volt. Azóta teszt van rá: Anna eléri a korlátot, Béla ettől még írhat.
+
+> **Figyeld meg: egy modul, két cím.** A menü szkriptjét az `asp-append-version` miatt `chat-live.js?v=JyYj…` címen töltöttük be, a `chat.js` pedig `./chat-live.js` néven importálta. A böngészőnek ez **két külön modul**: kétszer futott le, és minden beszélgetés két kapcsolatot nyitott. Hibaüzenet nincs, csak a *Socket* szűrőnél látszik két sor. Amit más modul is importál, azt a `<script>` elemben is verzió nélkül add meg. A statikus fájlok `no-cache` fejléccel mennek ki, így a böngésző a friss változatot fogja használni.
+
+---
+
+## 33.4 Olvasatlanok és „Látta”
+
+**Cél:** a menüben piros szám az olvasatlan beszélgetésekről, a saját utolsó üzenet alatt „Látta”.
+
+**Működés:**
+
+1. Az olvasottság ugyanúgy működik, mint a fórumban (32.6): egyetlen szám, hogy ki meddig jutott. Olvasatlan az a beszélgetés, amelyben van ennél nagyobb azonosítójú, **más által írt** üzenet.
+2. A számot a szerver is kiírja (`MessageBadgeViewComponent`), utána a `chat-live.ts` tartja frissen. A SignalR nem a számot küldi, csak azt, hogy változott:
+
+   ```typescript
+   // Ha épp a beszélgetés van nyitva, az üzenet azonnal olvasott lesz.
+   // Ezért várunk egy kicsit: a szám ne villanjon fel feleslegesen.
+   function refreshSoon(): void {
+       clearTimeout(timer);
+       timer = setTimeout(refresh, 300);
+   }
+   ```
+
+3. Olvasott akkor lesz valami, ha tényleg látszik. A háttérben hagyott lap nem számít, és amikor a felhasználó visszatér rá, a `visibilitychange` esemény pótolja:
+
+   ```typescript
+   if (document.visibilityState === "visible" && lastId > sentReadId) {
+       sentReadId = lastId;
+       await send("PUT", `${url}/read`, lastId);
+   }
+   ```
+
+4. A szerver nem hiszi el vakon a számot. Csak előre lép, és csak **ebben a beszélgetésben létező** üzenetig:
+
+   ```csharp
+   .Where(m => m.ConversationId == conversationId && m.UserId == userId
+       && m.LastReadId < messageId
+       && m.Conversation.Messages.Any(message => message.Id == messageId))
+   ```
+
+   Az utolsó feltétel nélkül egy `2147483647` érték örökre „Látta” feliratot tenne minden jövőbeli üzenet alá is.
+
+**Ellenőrizd:**
+
+| Mit csinálsz? | Mi az elvárt eredmény? |
+|---|---|
+| Béla a bolt oldalán van, Anna ír neki | Béla menüjében megjelenik az *1* |
+| Béla megnyitja a beszélgetést | az *1* eltűnik, Annánál „Látta” |
+| Béla másik lapra vált a böngészőben, Anna ír | nincs „Látta”, amíg Béla vissza nem vált |
+
+> **Jó tudni: a „Látta” nyomás is.** Aki látja, hogy a másik elolvasta és nem válaszol, az sürgetni kezdi. A nagy üzenetküldők ezért hagyják kikapcsolni. Ha beépíted a kapcsolót, legyen kölcsönös: aki elrejti a sajátját, ne lássa a másét.
+
+---
+
+## 33.5 „Gépel…” és letiltás
+
+**Működés:**
+
+1. A böngésző legfeljebb három másodpercenként szól, hogy a felhasználó ír. A címzettnél a felirat négy másodperc múlva magától eltűnik, vagy azonnal, ha megjön az üzenet. „Abbahagytam” jelzés nincs: ha elveszne, a felirat örökre ott maradna.
+2. A hub metódusa az egyetlen, amelyet a böngésző hív, tehát ennek kell a legjobban vigyáznia:
+
+   ```csharp
+   public async Task Typing(int conversationId)
+   {
+       DateTime now = DateTime.UtcNow;
+       if (Context.Items["typedAt"] is DateTime typedAt && now - typedAt < typingPause)
+       {
+           return;
+       }
+       Context.Items["typedAt"] = now;
+       string? partnerId = await chatService.FindTypingTargetAsync(
+           conversationId, Context.UserIdentifier!);
+       if (partnerId is not null)
+       {
+           await Clients.User(partnerId).PartnerTyping(conversationId);
+       }
+   }
+   ```
+
+   A `Context.Items` a kapcsolathoz tartozik, ezért két hívás között is megmarad, a hub mezője nem maradna meg (22.1). Ez a 22.5-ben hiányolt korlát.
+3. A *Letiltom* gomb egy `UserBlock` sort vesz fel. A küldés és a gépelés **mindkét irányban** megáll. A letiltott annyit lát: „Ebben a beszélgetésben most nem lehet írni.” A meglévő üzenetek mindkettőjüknél megmaradnak, mert bizonyítékra is szükség lehet.
+
+**Ellenőrizd:**
+
+| Mit csinálsz? | Mi az elvárt eredmény? |
+|---|---|
+| Az egyik ablakban gépelsz | a másikban „… gépel…”, majd magától eltűnik |
+| Harmadik fiókkal, a konzolból meghívod a `Typing` metódust az 1-es beszélgetésre (lent) | senkinél nem jelenik meg semmi |
+| *Letiltom*, majd a másik fél küld | az üzenete mellett ott az ok és az *Újra* gomb |
+| Ugyanez kikapcsolt JavaScripttel | az ok a mező fölött, az üzenet szövege a mezőben marad |
+
+Az oldal kapcsolata egy modulban van, a konzolból nem éred el. A `signalR` viszont globális, tehát nyithatsz egy másikat, ugyanazzal a belépéssel:
+
+```javascript
+const probe = new signalR.HubConnectionBuilder().withUrl("/hubs/chat").build();
+await probe.start();
+await probe.invoke("Typing", 1);
+```
+
+> **Figyeld meg: letiltás nélkül ne add ki.** A privát üzenet az első hely, ahol valakit zaklatni lehet az oldaladon, és ezt senki más nem látja. A letiltás, a bejelentés (4. feladat) és az, hogy idegentől csak egy üzenet jöhessen (3. feladat), nem extra, hanem a funkció része. Vizsgaremekben legalább a letiltás legyen meg, a másik kettőt pedig említsd.
+
+---
+
+## 33.6 Tesztek
+
+| Fájl | Mit bizonyít? |
+|---|---|
+| `ChatServiceTests` | egyszerre kezdett beszélgetés; idegen; húszszor elküldött üzenet; ugyanaz a `ClientId` másik beszélgetésben; letiltás; olvasottság; régebbi üzenetek |
+| `ChatPageTests` | fórumtól az üzenetig szkript nélkül; hiba után megmaradó szöveg; `404`, `401`, `400`; két élő kapcsolat; „gépel” csak a párnak; korlát felhasználónként |
+| `BrowserTests` | két valódi ablak: szám a menüben, „Látta”, elakadt küldés és *Újra* |
+
+A szolgáltatás tesztje a `FakeChatUpdates` osztályt kapja, amely csak feljegyzi, mit küldtek volna ki. A böngészős teszt a hálózati hibát is elő tudja állítani, egyetlen kérés erejéig:
+
+```csharp
+await anna.RouteAsync("**/api/messages/*", route => route.AbortAsync(),
+    new() { Times = 1 });
+await SendAsync(anna, "Másodszorra megy el.");
+await anna.GetByRole(AriaRole.Button, new() { Name = "Újra" }).ClickAsync();
+await Assertions.Expect(bela.GetByText("Másodszorra megy el.")).ToHaveCountAsync(1);
+```
+
+**Ellenőrizd:** *Run All Tests*: 333 zöld teszt.
+
+> **Jó tudni: két szervernél.** Amit a 22.6 a közös üzenőfalról (*backplane*) ír, a `Clients.User` hívásra is igaz: nélküle csak azokat éri el, akik ugyanahhoz a példányhoz csatlakoztak. Az üzenet ilyenkor sem vész el, csak nem azonnali: a következő oldalletöltés vagy újracsatlakozás hozza el.
+
+## Mi a hiba?
+
+**A)** Bárki beleolvas bárki beszélgetésébe, pedig a hub fölött ott az `[Authorize]`.
+
+```csharp
+[Authorize]
+public class ChatHub : Hub<IChatClient>
+{
+    public async Task Join(int conversationId)
+    {
+        await Groups.AddToGroupAsync(Context.ConnectionId, $"chat-{conversationId}");
+    }
+}
+```
+
+**B)** A címzettnél megjelenő üzenet azonosítója mindig 0, és néha frissítés után nincs is meg.
+
+```csharp
+context.ChatMessages.Add(message);
+await hub.Clients.User(partnerId).MessageArrived(conversationId, ToRow(message, partnerId));
+await context.SaveChangesAsync();
+```
+
+**C)** Nincs hiba a naplóban, a másik félhez mégsem érkezik meg semmi.
+
+```csharp
+await hub.Clients.User(partner.Email!).MessageArrived(conversationId, row);
+```
+
+**D)** Két baj is van vele. Az egyik csak akkor látszik, ha az üzenet három sorból áll.
+
+```typescript
+find(".message-text", bubble).innerHTML = message.text.replace("\n", "<br>");
+```
+
+**E)** Aki lecsukja a laptopját, és ebéd után kinyitja, annak a kapcsolata helyreáll, de a délben kapott üzenetek hiányoznak.
+
+```typescript
+connection.on("MessageArrived", (id, message) => show(message));
+connection.onreconnected(async () => { offline.hidden = true; });
+```
+
+## Gyakorló feladatok
+
+1. **Szólj, ha nincs itt.** Ha egy üzenet tizenöt percig olvasatlan, menjen ki egy levél (20. fejezet), de beszélgetésenként és naponta legfeljebb egy. Benne legyen-e a szöveg?
+2. **Csoportos beszélgetés.** A foglalkozás résztvevői közös beszélgetést kapjanak. Mi lesz a `PairKey`-jel, az `IsMine`-nal és a „Látta” felirattal, ha hatan vannak?
+3. **Idegentől csak egy.** Amíg a címzett nem válaszolt, a kezdeményező egyetlen üzenetet küldhessen.
+4. **Üzenet bejelentése.** A munkatárs csak azt az egy üzenetet lássa, amelyet a címzett átadott neki, a beszélgetés többi részét ne.
+5. **Kép küldése.** A 18. fejezet feltöltésével. Ki kérheti le a képet, és hogyan ellenőrzöd?
+6. **Elérhető.** Zöld pont annál, aki épp fent van. Hol tartod számon, ha egy embernek három lapja van nyitva, és mi történik, ha a szerver újraindul?
+
+> **Interjún és vizsgán.** Csevegésnél a kérdés mindig ez: „mi van, ha a másik épp nincs fent?”. A jó válasz egy mondat: az üzenet az adatbázisban van, a SignalR csak szól róla, a visszatérő oldal pedig az utolsó ismert azonosító után mindent lekér. Ha ezt élőben is megmutatod, hálózat kikapcsolva, utána visszakapcsolva, a többi kérdés már barátságos lesz.
+
+---
+
+# 34 – Architektúra: hová kerüljön, és ki tudhat róla?
 
 | | |
 |---|---|
@@ -9075,9 +10028,9 @@ message.To.Add(MailboxAddress.Parse("korong@example.com"));
 | **Előfeltétel** | 13., 17. és 20. fejezet |
 | **Emlékeztető** | a függőség megfordítása: 13.1; sorzár: 10.5; kimenő postaláda: 20.2; view component: 6.4 |
 | **Becsült idő** | 1 hét (kb. 5 óra) |
-| **Mintakód** | [`samples/CH32`](samples/CH32): a fejezet végi állapot; innen indulsz: [`CH31`](samples/CH31) |
+| **Mintakód** | [`samples/CH34`](samples/CH34): a fejezet végi állapot; innen indulsz: [`CH33`](samples/CH33) |
 
-Az alkalmazásban harmincegy fejezet után több mint harminc mappa van, és minden új funkció nyolc helyen nyúl bele. Két ember még elboldogul vele. Ez a fejezet arról szól, mi történik ötnél, és mitől lehet egy funkciót két év múlva is **kivenni**. Közben elkészül a várólista: aki egy betelt foglalkozásról lemaradt, levelet kap, ha valaki lemondja.
+Az alkalmazásban harminchárom fejezet után több mint harminc mappa van, és minden új funkció nyolc helyen nyúl bele. Két ember még elboldogul vele. Ez a fejezet arról szól, mi történik ötnél, és mitől lehet egy funkciót két év múlva is **kivenni**. Közben elkészül a várólista: aki egy betelt foglalkozásról lemaradt, levelet kap, ha valaki lemondja.
 
 **Olvasnivaló a fejezethez:** [Common web application architectures](https://learn.microsoft.com/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures) (Microsoft Learn, angolul).
 
@@ -9092,7 +10045,7 @@ Az alkalmazásban harmincegy fejezet után több mint harminc mappa van, és min
 
 ---
 
-## 32.1 Merre mutatnak a nyilak?
+## 34.1 Merre mutatnak a nyilak?
 
 **Cél:** tudd, melyik mappa melyiktől függ, és ezt ne neked kelljen fejben tartanod.
 
@@ -9143,6 +10096,8 @@ A `Models` a legbelső, rá mindenki mutathat, ő senkire: ez jó. A `Data → S
        [InlineData("Shop", "Payments|Archive|Services|Controllers|Features")]
        [InlineData("Payments", "Archive|Services|Controllers|Features")]
        [InlineData("Purchasing", "Shop|Payments|Archive|Controllers|Features")]
+       [InlineData("Forum", "Chat|Shop|Services|Controllers|Features")]
+       [InlineData("Chat", "Forum|Shop|Services|Controllers|Features")]
        [InlineData("Features", "Controllers|Services|Repositories")]
        public void Folder_DoesNotDependOn(string folder, string forbidden)
        {
@@ -9159,7 +10114,7 @@ A `Models` a legbelső, rá mindenki mutathat, ő senkire: ez jó. A `Data → S
        }
    ```
 
-   A `Types()` ebből jön: `using static ArchUnitNET.Fluent.ArchRuleDefinition;`. A `Features` mappa a 32.3-ban születik: addig hagyd ki a nevét a listákból, és az utolsó sort is. Ha a webáruházat (25–28.) nem csináltad meg, a `Shop` és a `Payments` sora sem kell, a 30. fejezet nélkül pedig a `Purchasing` sora.
+   A `Types()` ebből jön: `using static ArchUnitNET.Fluent.ArchRuleDefinition;`. A `Features` mappa a 34.3-ban születik: addig hagyd ki a nevét a listákból, és az utolsó sort is. Ugyanígy marad ki annak a fejezetnek a mappája, amelyet nem csináltál meg: a `Shop` és a `Payments` a webáruházé (25–28.), a `Purchasing` a 30., a `Forum` a 32., a `Chat` a 33. fejezeté.
 
 **Ellenőrizd:** tedd vissza az interfészt a régi helyére. A teszt nevet mond:
 
@@ -9171,7 +10126,7 @@ WorkshopWeb.Data.AuditInterceptor does depend on "WorkshopWeb.Services.ICurrentU
 
 ---
 
-## 32.2 Négy projekt vagy négy mappa?
+## 34.2 Négy projekt vagy négy mappa?
 
 A legtöbb cégnél, ahol „Clean Architecture” áll a hirdetésben, ilyen megoldás fogad:
 
@@ -9196,7 +10151,7 @@ Mi kellene hozzá nálunk? A `BookingService` közvetlenül az EF Core-t haszná
 | Második belépési pont (mobil API, konzol) | másolás vagy átszervezés | új projekt az `Application` mellé |
 | Kezdőnek | gyorsan megtalál mindent | az első hét ugrálással telik |
 
-Mi az elsőnél maradunk, és ezt a 32.6-ban le is írjuk. Az átállás útja nyitva van: ha a mappák nyilai jó irányba mutatnak, a szétszedés jórészt fájlmozgatás. Fordítva sokkal nehezebb.
+Mi az elsőnél maradunk, és ezt a 34.6-ban le is írjuk. Az átállás útja nyitva van: ha a mappák nyilai jó irányba mutatnak, a szétszedés jórészt fájlmozgatás. Fordítva sokkal nehezebb.
 
 > **Elmélet: gazdag és vérszegény modell**
 >
@@ -9216,11 +10171,11 @@ Mi az elsőnél maradunk, és ezt a 32.6-ban le is írjuk. Az átállás útja n
 
 ---
 
-## 32.3 Egy funkció, egy mappa
+## 34.3 Egy funkció, egy mappa
 
 **Cél:** a várólista minden sora egy helyen legyen, és egy év múlva egy mozdulattal törölhető.
 
-A mappáink eddig **fajta** szerint álltak: minden controller egy helyen, minden nézetmodell egy helyen. A várólista így nyolc mappába szóródna. A **vertikális szelet** (*vertical slice*) a funkció szerint csoportosít:
+A mappáink eddig **fajta** szerint álltak: minden controller egy helyen, minden nézetmodell egy helyen. A `Shop`, a `Forum` és a `Chat` félúton jár: a szolgáltatásaik már együtt vannak, a modelljeik, a controllereik és a nézeteik nem. A várólista így nyolc mappába szóródna. A **vertikális szelet** (*vertical slice*) a funkció szerint csoportosít:
 
 ```text
 Features/
@@ -9329,11 +10284,11 @@ Features/
 
 > **Jó tudni: MediatR.** Sok projektben a controller nem a handlert kapja meg, hanem egy közvetítőt: `await mediator.Send(new JoinWaitlist(id, userId))`. Az előnye a **csővezeték**: naplózás, ellenőrzés, tranzakció minden kérés köré egyszer megírva. Az ára, hogy a „Go to Definition” nem visz el a végrehajtó kódhoz. A legismertebb csomag, a **MediatR** a 13-as verziótól kereskedelmi licencű (a 12.5 még Apache 2.0). Meglévő projektben gyakran találkozol vele, újban előbb kérdezd meg, kell-e.
 
-> **Elmélet: réteg vagy szelet?** A két kérdés más. A réteg (32.2) a kódot **fajta** szerint vágja, és a csatolást csökkenti: a szabály ne tudjon az adatbázisról. A szelet **funkció** szerint vág, és az összetartást növeli: ami együtt változik, legyen egymás mellett. Nem zárják ki egymást: négy projektnél a szeletek az `Application` projekten **belül** laknak. A mi szeletünk viszont közvetlenül a `DbContext`-et használja, amit a Clean Architecture tiltana. Ez tudatos engedmény: egy ötven soros funkciónál az interfész csak egy újabb fájl volna.
+> **Elmélet: réteg vagy szelet?** A két kérdés más. A réteg (34.2) a kódot **fajta** szerint vágja, és a csatolást csökkenti: a szabály ne tudjon az adatbázisról. A szelet **funkció** szerint vág, és az összetartást növeli: ami együtt változik, legyen egymás mellett. Nem zárják ki egymást: négy projektnél a szeletek az `Application` projekten **belül** laknak. A mi szeletünk viszont közvetlenül a `DbContext`-et használja, amit a Clean Architecture tiltana. Ez tudatos engedmény: egy ötven soros funkciónál az interfész csak egy újabb fájl volna.
 
 ---
 
-## 32.4 A jelentkezés ne tudjon a várólistáról
+## 34.4 A jelentkezés ne tudjon a várólistáról
 
 **Cél:** lemondáskor a várólista értesüljön, de a `BookingService`-ben ne szerepeljen a neve.
 
@@ -9446,7 +10401,7 @@ A kézenfekvő megoldás a `CancelAsync` végén egy `await waitlist.NotifyAsync
 
 ---
 
-## 32.5 Moduláris monolit, és amikor már nem elég
+## 34.5 Moduláris monolit, és amikor már nem elég
 
 Gondold tovább a szeletet. A foglalkozások, a jelentkezés, a számlázás és a hírlevél egy-egy **modul**: saját mappa vagy projekt, saját táblák saját sémában (`billing.Invoices`), és egy szűk felület, amelyen a többi megszólítja. Egy modul **nem olvassa** a másik tábláit, hanem kérdez vagy eseményt figyel. Mindez egy folyamatban, egy adatbázissal, egy kiadással. Ez a **moduláris monolit**.
 
@@ -9464,7 +10419,7 @@ A microservice elsősorban **szervezeti** kérdésre válasz: hogyan adjon ki ny
 
 ---
 
-## 32.6 Miért csináltuk így?
+## 34.6 Miért csináltuk így?
 
 **Cél:** két év múlva egy új kolléga ne „megjavítsa” azt, amit okkal döntöttetek el.
 
@@ -9555,22 +10510,22 @@ public class AddPoints(WorkshopWeb.Features.Waitlist.JoinWaitlistHandler waitlis
 2. **Második küldő.** A férőhely emelése is helyet szabadít fel. Küldj onnan is `SeatsFreed` eseményt. Hol a tranzakció, és hány sort kellett a várólista mappájában átírnod?
 3. **Második figyelő.** A munkatársi oldal (22.4) is szóljon, ha lemondás történt. Megírhatod figyelőként? Gondold végig, mikor fut a figyelő, és mi lesz az üzenettel, ha utána valami visszagördíti a lemondást (22.3).
 4. **Elcsúszott határ.** A `WorkshopService.GetCategoryItemsAsync` `SelectListItem`-et ad vissza, vagyis a szolgáltatás tud az MVC legördülő listájáról. Tiltsd meg egy szerkezeti teszttel a `Microsoft.AspNetCore.Mvc` névteret a `Services` mappában, és javítsd ki, amit talál.
-5. **Gazdag modell.** Írd át próbából a jelentkezést a 32.2 `TryBook` metódusára, és írj hozzá három tesztet adatbázis nélkül. Mi lett jobb, és mi történik egy kétszáz fős rendezvénynél?
+5. **Gazdag modell.** Írd át próbából a jelentkezést a 34.2 `TryBook` metódusára, és írj hozzá három tesztet adatbázis nélkül. Mi lett jobb, és mi történik egy kétszáz fős rendezvénynél?
 6. **Írd meg.** Fogalmazz ADR-t a saját projekted egyik döntéséről: miért ez az adatbázis, miért nem SPA. Legalább két **hátrányt** írj bele.
 
 > **Interjún.** „Milyen architektúrát választanál?” Aki rögtön nevet mond, az elvérzett. A jó válasz kérdéssel kezdődik: hányan dolgoznak rajta, meddig él, mi változik benne gyakran, van-e második kliens. Utána jöhet egy konkrét döntés az árával együtt: „egy projektnél maradtunk, mert ketten voltunk; az lett a hátránya, hogy…”. A medior ismeri a mintákat. A senior azt is el tudja mondani, mikor **nem** használta őket.
 
 ---
 
-# 33 – Egy alkalmazás, több ügyfél: funkciókapcsoló és bérlők
+# 35 – Egy alkalmazás, több ügyfél: funkciókapcsoló és bérlők
 
 | | |
 |---|---|
 | **Témakör** | funkciókapcsoló (*feature flag*), fokozatos bevezetés; több bérlő (*multi-tenancy*): elkülönítés szűrővel, mentéskor és az adatbázisban; bérlő a gyorsítótárban, a sütiben és a háttérmunkában |
-| **Előfeltétel** | 17., 20., 21. és 32. fejezet |
-| **Emlékeztető** | globális szűrő: 17.3; interceptor: 17.4; háttérmunkás: 20.3; `HybridCache`: 21.3; a várólista szelete: 32.3 |
+| **Előfeltétel** | 17., 20., 21. és 34. fejezet |
+| **Emlékeztető** | globális szűrő: 17.3; interceptor: 17.4; háttérmunkás: 20.3; `HybridCache`: 21.3; a várólista szelete: 34.3 |
 | **Becsült idő** | 4–5 óra |
-| **Mintakód** | [`samples/CH33`](samples/CH33): a fejezet végi állapot, benne a `HousesWeb` is; innen indulsz: [`CH32`](samples/CH32) |
+| **Mintakód** | [`samples/CH35`](samples/CH35): a fejezet végi állapot, benne a `HousesWeb` is; innen indulsz: [`CH34`](samples/CH34) |
 
 Két hírt kaptál egy napon. A megrendelő tavasszal csak a látogatók **egy részének** mutatná a várólistát, és ha nem válik be, azonnal kikapcsolná. A szomszéd megyéből pedig egy másik kézművesház kérte, hogy ők is használhassák az oldalt. Mindkettő ugyanaz a kérdés: hogyan viselkedjen **egy** futó alkalmazás másképp különböző embereknek?
 
@@ -9578,7 +10533,7 @@ Két hírt kaptál egy napon. A megrendelő tavasszal csak a látogatók **egy r
 
 ---
 
-## 33.1 Funkciókapcsoló
+## 35.1 Funkciókapcsoló
 
 **Cél:** a várólista kikapcsolható új kiadás és újraindítás nélkül, és bekapcsolható csak a látogatók negyedének.
 
@@ -9654,7 +10609,7 @@ Két hírt kaptál egy napon. A megrendelő tavasszal csak a látogatók **egy r
 |---|---|
 | Betelt foglalkozás oldala, közben az `appsettings.json`-ban `false`, frissítés | a gomb eltűnik, **újraindítás nélkül** |
 | Visszaírod | újra ott van |
-| *Run All Tests* | 287 zöld teszt |
+| *Run All Tests* | 350 zöld teszt |
 
 > **Figyeld meg: ugyanaz az ember mindig ugyanazt látja.** A 25 százalék nem kockadobás. A csomag a felhasználó és a funkció nevéből számol egy számot 0 és 100 között, ezért aki egyszer benne van, a következő oldalon is benne lesz, és 50 százaléknál is bent marad. Létezik egyszerű véletlen szűrő is (`Microsoft.Percentage`), ott a gomb frissítésenként megjelenne és eltűnne. A `Rollout_IsPartialAndStable` teszt ezer látogatóval ellenőrzi. A **névtelen** látogatóknak viszont nincs nevük, a csomag mindannyiukat ugyanannak az egy embernek látja: vagy mindenki megkapja a funkciót, vagy senki. A várólistához be kell lépni, ezért itt ez nem gond.
 
@@ -9666,7 +10621,7 @@ Két hírt kaptál egy napon. A megrendelő tavasszal csak a látogatók **egy r
 
 ---
 
-## 33.2 Hol legyen a második ház adata?
+## 35.2 Hol legyen a második ház adata?
 
 A „telepítsük fel nekik is” az első válasz, és két háznál jó is. Húsznál húszszor kell frissíteni, és mindig lesz egy, amelyik kimaradt. Az ügyfelet ilyenkor **bérlőnek** (*tenant*) hívják, mert ugyanabban a házban lakik a többivel, csak másik lakásban.
 
@@ -9693,7 +10648,7 @@ A beállítás kérésenként újra lefut, ezért minden kérés a saját adatb�
 
 ---
 
-## 33.3 Melyik ház kérése ez?
+## 35.3 Melyik ház kérése ez?
 
 **Cél:** a `korong.example.com` és a `bagoly.example.com` ugyanaz az alkalmazás, mégis két külön oldal.
 
@@ -9738,7 +10693,7 @@ A beállítás kérésenként újra lefut, ezért minden kérés a saját adatb�
 
 ---
 
-## 33.4 Idegen sor soha
+## 35.4 Idegen sor soha
 
 **Cél:** egy kifelejtett `Where` ne lehessen adatszivárgás. Három védvonal, és mindegyik azt fogja meg, amit az előző átengedett.
 
@@ -9811,7 +10766,7 @@ A beállítás kérésenként újra lefut, ezért minden kérés a saját adatb�
 
 ---
 
-## 33.5 Ami nem lekérdezés
+## 35.5 Ami nem lekérdezés
 
 Az adatbázis most már biztonságos. Az adat viszont máshol is van, és ott nincs szűrő.
 
@@ -9913,22 +10868,22 @@ bool isNew = Random.Shared.Next(2) == 0;
 2. **Kimutatás a próbáról.** Naplózd, hányan látták a várólista gombját, és hányan nyomták meg. Miből döntenéd el, hogy bevált?
 3. **Csomagok.** A Bagoly az olcsó csomagra fizetett elő, ott nincs jelentkezéslista. Írj saját szűrőt (`IFeatureFilter`), amely a ház csomagja alapján dönt. Miért kell hozzá az `AddScopedFeatureManagement`?
 4. **Saját szín.** Mindkét ház adhasson meg egy színt és egy logót. Hová teszed, hogyan jut el a layoutig, és mit tesz ezzel a 19.5 CSP-je?
-5. **Külön adatbázis.** Alakítsd át a `HousesWeb`-et a 33.2 középső oszlopa szerint. Hol lesz a házak listája, és hogyan futtatod le a migrációt mindegyiken? Mi történjen, ha a hetediknél elakad?
+5. **Külön adatbázis.** Alakítsd át a `HousesWeb`-et a 35.2 középső oszlopa szerint. Hol lesz a házak listája, és hogyan futtatod le a migrációt mindegyiken? Mi történjen, ha a hetediknél elakad?
 6. **Kiköltözés.** A Bagoly elmegy, és kéri az adatait. Írj egy parancsot, amely a ház összes sorát JSON-fájlba menti, majd törli. Miért jó, hogy minden táblában ott a `TenantId`?
 
 > **Interjún.** „Hogyan biztosítod, hogy az egyik ügyfél ne lássa a másikét?” Aki azt mondja, hogy *minden lekérdezésbe beírjuk a feltételt*, az azt mondta, hogy egyszer majd kimarad. A jó válasz több védvonalból áll, van benne **teszt**, amely az új táblát is észreveszi, és szóba kerül a gyorsítótár és a háttérmunka is. Ha azt is el tudod mondani, mikor választanál inkább külön adatbázist, az már senior válasz.
 
 ---
 
-# 34 – Régi rendszer átvétele
+# 36 – Régi rendszer átvétele
 
 | | |
 |---|---|
 | **Témakör** | ismeretlen kód olvasása; ASP.NET MVC 5; továbbítás egy új alkalmazás mögé (*strangler fig*); régi és új összevetése; rögzítő (karakterizáló) tesztek; biztonságos beavatkozás a régi kódba; átírás vagy fokozatos csere |
-| **Előfeltétel** | 11., 17., 19. és 32. fejezet |
-| **Emlékeztető** | régi és mai nevek: I. rész, A függelék; SQL-injekció: 17.5; CSP: 19.5; szelet: 32.3 |
+| **Előfeltétel** | 11., 17., 19. és 34. fejezet |
+| **Emlékeztető** | régi és mai nevek: I. rész, A függelék; SQL-injekció: 17.5; CSP: 19.5; szelet: 34.3 |
 | **Becsült idő** | 1,5 hét (kb. 7 óra) |
-| **Mintakód** | [`samples/CH34`](samples/CH34): a fejezet végi állapot; innen indulsz: [`CH33`](samples/CH33) |
+| **Mintakód** | [`samples/CH36`](samples/CH36): a fejezet végi állapot; innen indulsz: [`CH35`](samples/CH35) |
 
 Az első munkahelyeden jó eséllyel nem üres projekttel kezdesz. Kapsz egy tízéves alkalmazást, amelynek a szerzője már nem dolgozik ott, leírás nincs, teszt nincs, és minden nap pénzt keres. Ebben a fejezetben a Korong előkeresi a 2013-as utalványkezelőjét, és mi átvesszük: előbb megértjük, aztán elé állunk, végül oldalanként kiváltjuk. Közben egy percre sem áll le.
 
@@ -9942,7 +10897,7 @@ Az első munkahelyeden jó eséllyel nem üres projekttel kezdesz. Kapsz egy tí
 
 ---
 
-## 34.1 Az első nap: olvasás
+## 36.1 Az első nap: olvasás
 
 **Cél:** fut nálad a régi oldal, és tudod, miből áll.
 
@@ -10006,7 +10961,7 @@ Egyetlen action, benne az adatbázis, a szabály és a megjelenítés előkész�
 
 ---
 
-## 34.2 Ami nem várhat
+## 36.2 Ami nem várhat
 
 Írd be a kód mezőbe:
 
@@ -10029,7 +10984,7 @@ A sorrend átvételkor mindig ez: előbb a nyitott biztonsági hibák, a mentés
 
 ---
 
-## 34.3 Elé állunk
+## 36.3 Elé állunk
 
 **Cél:** a látogató már az új alkalmazáshoz érkezik, de amit még nem vettünk át, azt a régi szolgálja ki. Egyetlen cím, két rendszer.
 
@@ -10113,7 +11068,7 @@ A régi lista tíz éve bárkinek megnyílt, aki tudta a címét. A kódjához n
 
 ---
 
-## 34.4 Az első oldal
+## 36.4 Az első oldal
 
 **Cél:** az ellenőrzés az új alkalmazásból jöjjön, és **ugyanazt** mondja, mint a régi.
 
@@ -10239,7 +11194,7 @@ A legkisebb, sokat használt, csak olvasó oldallal kezdj. A pénz beváltása m
    dotnet run tools/compare.cs http://localhost:51234 https://localhost:7170
    ```
 
-   A fájl elején áll a 240 kód, az öt rossz, és a párok, hogy melyik régi `id`-nek melyik új felel meg. A `Read` egy reguláris kifejezéssel kiveszi az adott `id`-jű elem szövegét, és eldobja a számok szóközeit meg a dátum végi pontot, mert ezek nem számítanak eltérésnek. A kivétel azért kell, mert két **üres** szöveg egyenlő: nélküle felcserélt címekkel is „0 eltérő” volt az eredmény (32.1: a csendben semmit nem ellenőrző ellenőrzés).
+   A fájl elején áll a 240 kód, az öt rossz, és a párok, hogy melyik régi `id`-nek melyik új felel meg. A `Read` egy reguláris kifejezéssel kiveszi az adott `id`-jű elem szövegét, és eldobja a számok szóközeit meg a dátum végi pontot, mert ezek nem számítanak eltérésnek. A kivétel azért kell, mert két **üres** szöveg egyenlő: nélküle felcserélt címekkel is „0 eltérő” volt az eredmény (34.1: a csendben semmit nem ellenőrző ellenőrzés).
 
    Az első kör eleje:
 
@@ -10303,7 +11258,7 @@ private static DateTime GetExpiry(Voucher voucher)
 
 ---
 
-## 34.5 Hiba vagy szabály?
+## 36.5 Hiba vagy szabály?
 
 Most már tudod, mit csinál a régi. A következő kérdés nem a tiéd: **jól** csinálja-e?
 
@@ -10345,7 +11300,7 @@ public void Check_AroundExpiry_GraceThenNothing(string now, int expected)
 
 ---
 
-## 34.6 Ha a régi kódba kell írnod
+## 36.6 Ha a régi kódba kell írnod
 
 A régi oldalak többsége még évekig élni fog, és közben új igények jönnek. Nem kell hozzá az egészet rendbe tenni.
 
@@ -10368,13 +11323,13 @@ A mi actionünk legolcsóbb varrata: a számolás kiemelése egy `static` metód
 | `HttpContext.Current`, `Session` | nem; átmenetre a Microsoft *System.Web Adapters* csomagja ad hasonlót, és a belépést is meg tudja osztani a két alkalmazás között |
 | Web Forms (`.aspx`), WCF-szolgáltatás | nem, ezeket újra kell írni |
 
-> **Jó tudni:** régebbi leírásokban a .NET Upgrade Assistant szerepel, ezt a Microsoft elavultnak jelölte. Átalakító eszközök vannak, és az unalmas részén (projektfájl, névterek, csomagok) sokat gyorsítanak. Az öt rejtett szabályról viszont egyik sem tudja megmondani, melyik hiba: a 34.4 összevetése és a 34.5 kérdései ugyanúgy a tieid.
+> **Jó tudni:** régebbi leírásokban a .NET Upgrade Assistant szerepel, ezt a Microsoft elavultnak jelölte. Átalakító eszközök vannak, és az unalmas részén (projektfájl, névterek, csomagok) sokat gyorsítanak. Az öt rejtett szabályról viszont egyik sem tudja megmondani, melyik hiba: a 36.4 összevetése és a 36.5 kérdései ugyanúgy a tieid.
 
-> **Jó tudni: AI-eszközzel a régi kódban.** Olvasni jó társ: elmagyaráz egy háromszáz soros metódust, megtalálja, honnan hívják, és tesztadatot javasol. Átírni veszélyesebb. A magyarázata akkor is magabiztos, ha téved, és a furcsa sort szívesen „kijavítja”, pedig lehet, hogy az a szabály (34.5). A sorrend ezért ugyanaz, mint nélküle: előbb az összevető teszt, aztán a változtatás, végül a kódátnézés. Két kérdést tegyél fel, mielőtt elfogadod: el tudom-e mondani soronként, mit csinál, és melyik teszt lenne piros, ha rossz? A céges kódot csak olyan eszközbe másold, amelyet a cég engedélyez.
+> **Jó tudni: AI-eszközzel a régi kódban.** Olvasni jó társ: elmagyaráz egy háromszáz soros metódust, megtalálja, honnan hívják, és tesztadatot javasol. Átírni veszélyesebb. A magyarázata akkor is magabiztos, ha téved, és a furcsa sort szívesen „kijavítja”, pedig lehet, hogy az a szabály (36.5). A sorrend ezért ugyanaz, mint nélküle: előbb az összevető teszt, aztán a változtatás, végül a kódátnézés. Két kérdést tegyél fel, mielőtt elfogadod: el tudom-e mondani soronként, mit csinál, és melyik teszt lenne piros, ha rossz? A céges kódot csak olyan eszközbe másold, amelyet a cég engedélyez.
 
 ---
 
-## 34.7 Írjuk át az egészet?
+## 36.7 Írjuk át az egészet?
 
 Minden fejlesztő ezt javasolná az első héten. A legtöbbször nem jó ötlet:
 
@@ -10430,10 +11385,10 @@ Update-Database -Context LegacyContext
 
 1. **A második oldal.** Vedd át a listát is: lapozva, a mi elrendezésünkkel. Bővítsd vele a `compare.cs`-t. Mi az, amiben szándékosan eltér, és hogyan hagyod figyelmen kívül?
 2. **Nyitva maradt.** Karbantartás módban (15.3) a továbbított oldalak tovább működnek. Miért? Zárd be azokat is, a `MaintenanceMiddleware` egy feltételével.
-3. **Hajtás.** Új típus jön: „élményutalvány”, fél évig jó, türelmi idő nélkül. Képzeld azt, hogy a 34.4 még előttetek van. Tedd be a **régi** rendszerbe úgy, hogy az actionben csak egy sor változzon, és az új osztályodra legyen teszt. Miért volna ugyanez a munka hiábavaló a 34.4 **után**?
+3. **Hajtás.** Új típus jön: „élményutalvány”, fél évig jó, türelmi idő nélkül. Képzeld azt, hogy a 36.4 még előttetek van. Tedd be a **régi** rendszerbe úgy, hogy az actionben csak egy sor változzon, és az új osztályodra legyen teszt. Miért volna ugyanez a munka hiábavaló a 36.4 **után**?
 4. **Régészet.** Klónozz egy tízéves, nyílt forrású projektet, keress benne egy furcsa számot vagy feltételt, és a `git log -S`, a `git blame` és a hozzá tartozó hibajegy alapján derítsd ki, miért van ott.
-5. **A döntés.** A megrendelő kéri, hogy a lejárat napja még teljes értékű legyen. Írd meg a változtatást, a tesztet, és hozzá egy ADR-t (32.6). Mit mond ezután a `compare.cs`, és hogyan különbözteted meg a szándékos eltérést?
-6. **Leltár.** Vedd elő az egy évvel ezelőtti saját projektedet, mintha idegené volna, és írd meg róla a 34.1 fél oldalas leltárát. Hány kérdésre nem tudtad a választ?
+5. **A döntés.** A megrendelő kéri, hogy a lejárat napja még teljes értékű legyen. Írd meg a változtatást, a tesztet, és hozzá egy ADR-t (34.6). Mit mond ezután a `compare.cs`, és hogyan különbözteted meg a szándékos eltérést?
+6. **Leltár.** Vedd elő az egy évvel ezelőtti saját projektedet, mintha idegené volna, és írd meg róla a 36.1 fél oldalas leltárát. Hány kérdésre nem tudtad a választ?
 
 > **Interjún.** „Van egy tizenkét éves MVC 5-ös rendszerünk, teszt nélkül. Mi az első heted?” Aki rögtön átírná .NET 10-re, az még nem csinált ilyet. A jó sorrend: elindítom, leltárt írok, megnézem a mentést és a biztonsági hibákat, rögzítő teszteket írok arra a részre, amelyhez hozzá kell nyúlni, és egy kis, látható darabbal kezdek. És egy mondat, amely sokat ér: „megkérdezném, melyik az a része, amelyiktől mindenki fél”.
 
@@ -10614,7 +11569,7 @@ Cégenként más, de a legtöbb folyamat ezekből áll össze:
 | `IEnumerable` vagy `IQueryable`? | az `IQueryable` még SQL lesz, az `IEnumerable` már memóriában szűr | 3.3, 6.1 |
 | Mire jó az `async`? | várakozás közben a szál mást szolgál ki; egy kérés nem lesz tőle gyorsabb, a szerver többet bír | 3.3 |
 | Hitelesítés és jogosultság? | ki vagy; mit szabad. `401` az elsőnél, `403` a másodiknál | 9., 19.1 |
-| XSS, CSRF, SQL-injekció: melyik micsoda? | idegen szkript a te oldaladon; idegen oldal a te nevedben; idegen SQL a te lekérdezésedben. Védelem: kódolás és CSP; token; paraméter | 4.2, 19.5, 34.2 |
+| XSS, CSRF, SQL-injekció: melyik micsoda? | idegen szkript a te oldaladon; idegen oldal a te nevedben; idegen SQL a te lekérdezésedben. Védelem: kódolás és CSP; token; paraméter | 4.2, 19.5, 36.2 |
 | Mit tesztelnél először? | azt a szabályt, amelyik pénzbe kerül, ha elromlik, és amelyik könnyen elromlik | 11. |
 | `merge` vagy `rebase`? | a `merge` megőrzi az elágazást, a `rebase` átírja az előzményt; közös ágat nem írunk át | – |
 
@@ -10641,6 +11596,9 @@ Cégenként más, de a legtöbb folyamat ezekből áll össze:
 | Egy rendelésnek sok tétele van, egy űrlapon. Hogyan? | indexelt mezőnevek, a tételek listája egyben érkezik; szerkesztésnél összevetés a régivel; a végösszeget a szerver számolja | 29.1 |
 | Jóváhagyási folyamatot kell írnod. | állapotok és megengedett lépések **egy** helyen, külön a jogosultság; napló, és mi van, ha ketten egyszerre döntenek | 30.1 |
 | Tízezer soros Excelt töltenek fel. | előnézet, soronkénti hibalista, mentés csak jóváhagyás után, egy tranzakcióban; mi legyen a már meglévőkkel | 30.3 |
+| A látogatók formázott szöveget írhatnak. Hogyan lesz belőle biztonságos HTML? | a nyers szöveget tárolom; megjelenítéskor átalakítás, **utána** engedélylistás tisztítás; mögötte CSP; és teszt a `javascript:` linkre is | 32.4 |
+| Mikor tárolsz olyan adatot, amelyet ki is lehetne számolni? | ha nagy listát kell szerinte rendezni, és megmértem, hogy számolva lassú; a forrásával egy tranzakcióban írom | 32. |
+| Csevegést írsz. Mi van, ha a címzett épp nincs fent? | az üzenet az adatbázisban van, az élő kapcsolat csak szól róla; aki visszatér, az utolsó ismert azonosító után mindent lekér; az ismételt küldést egy kliensoldali azonosító szűri ki | 33.3 |
 | Hogyan véded a nyilvános űrlapot a robotoktól? | csapdamező, legkevesebb idő, sebességkorlát; CAPTCHA csak ha ez kevés, és tudom az árát | 31.3 |
 | Mit nézel egy code review-ban? | jó-e a feladatra, érthető-e, mi történik rossz adatnál, van-e teszt; a formázás a gépé | 16.4 |
 
@@ -10653,14 +11611,14 @@ Itt már nincs egy jó válasz. A kérdező azt figyeli, **kérdezel-e**, mielő
 | Kérdés | Merre indulj? | Hol? |
 |---|---|---|
 | Tervezz jegyfoglaló rendszert! | hányan egyszerre, mennyit bír el a késés, mi történik fizetés közben; aztán adat, zár, sor, gyorsítótár | 10.5, 20–22. |
-| Monolit vagy microservice? | hány csapat, mi változik külön; egy moduláris monolit szétvágható, fordítva nehéz | 32.5 |
-| Mikor **nem** használnál Clean Architecture-t? | kis csapat, rövid élet, kevés szabály; mit kapsz cserébe a több fájlért | 32.2 |
-| Teszt nélküli, tízéves rendszert kapsz. | leltár, biztonság, mentés; rögzítő teszt; elé állni, oldalanként kiváltani | 34. |
+| Monolit vagy microservice? | hány csapat, mi változik külön; egy moduláris monolit szétvágható, fordítva nehéz | 34.5 |
+| Mikor **nem** használnál Clean Architecture-t? | kis csapat, rövid élet, kevés szabály; mit kapsz cserébe a több fájlért | 34.2 |
+| Teszt nélküli, tízéves rendszert kapsz. | leltár, biztonság, mentés; rögzítő teszt; elé állni, oldalanként kiváltani | 36. |
 | Mesélj egy éles hibáról! | honnan tudtad meg, mi volt az első lépés, mi lett más utána | 24.6 |
-| Hogyan döntöd el, hogy egy új csomag bekerüljön? | licenc, karbantartják-e, mennyi kódot vált ki, mennyire nehéz megszabadulni tőle | 32.3 |
-| Hogyan vezetsz be egy kockázatos funkciót? | kapcsoló mögött, először a munkatársaknak, aztán a látogatók egy részének; mérem, és van napja, mikor törlöm a kapcsolót | 33.1 |
-| Több ügyfél egy alkalmazásban: hogyan nem látják egymást? | külön adatbázis vagy közös tábla, az árával; szűrő, mentési ellenőrzés, összetett kulcs, és teszt az új táblákra is | 33.2–33.5 |
-| Nem értesz egyet a csapattal egy technikai döntésben. | leírom az érveket és a kockázatot, kisebb próba; ha eldőlt, együtt visszük; ADR | 32.6 |
+| Hogyan döntöd el, hogy egy új csomag bekerüljön? | licenc, karbantartják-e, mennyi kódot vált ki, mennyire nehéz megszabadulni tőle | 34.3 |
+| Hogyan vezetsz be egy kockázatos funkciót? | kapcsoló mögött, először a munkatársaknak, aztán a látogatók egy részének; mérem, és van napja, mikor törlöm a kapcsolót | 35.1 |
+| Több ügyfél egy alkalmazásban: hogyan nem látják egymást? | külön adatbázis vagy közös tábla, az árával; szűrő, mentési ellenőrzés, összetett kulcs, és teszt az új táblákra is | 35.2–35.5 |
+| Nem értesz egyet a csapattal egy technikai döntésben. | leírom az érveket és a kockázatot, kisebb próba; ha eldőlt, együtt visszük; ADR | 34.6 |
 | Hogyan segítesz egy juniornak? | közös kódolás, kis feladat teljes felelősséggel, kérdező review | 16.4 |
 | Mennyi idő alatt van kész? | darabokra bontom, a bizonytalanságot is kimondom, és szólok, amint csúszik | – |
 

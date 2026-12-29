@@ -49,6 +49,16 @@ public class ApplicationDbContext(
 
     public DbSet<GroupRequest> GroupRequests { get; set; }
 
+    public DbSet<ForumBoard> ForumBoards { get; set; }
+
+    public DbSet<ForumTopic> ForumTopics { get; set; }
+
+    public DbSet<ForumPost> ForumPosts { get; set; }
+
+    public DbSet<ForumRead> ForumReads { get; set; }
+
+    public DbSet<ForumReport> ForumReports { get; set; }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         // 9.1: az Identity táblái ebben készülnek, nem maradhat el.
@@ -56,7 +66,7 @@ public class ApplicationDbContext(
 
         modelBuilder.Entity<IdentityRole>().HasData(new IdentityRole
         {
-            Id = "staff",
+            Id = RoleNames.StaffId,
             Name = RoleNames.Staff,
             NormalizedName = "STAFF",
             ConcurrencyStamp = "staff"
@@ -165,7 +175,64 @@ public class ApplicationDbContext(
         modelBuilder.Entity<PriceImport>()
             .ComplexCollection(i => i.Rows, rows => rows.ToJson());
 
-        // A Features mappa táblái a saját mappájukban írják le magukat.
-        modelBuilder.ApplyConfigurationsFromAssembly(GetType().Assembly);
+        ConfigureForum(modelBuilder);
+    }
+
+    // 32.1: a fórum táblái.
+    private static void ConfigureForum(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<ForumBoard>().HasData(
+            new ForumBoard
+            {
+                Id = 1, Name = "Kérdések a foglalkozásokról",
+                Description = "Mit hozz, mire számíts, melyikkel érdemes kezdeni?"
+            },
+            new ForumBoard
+            {
+                Id = 2, Name = "Otthoni műhely",
+                Description = "Anyagok, szerszámok, elrontott és megmentett darabok."
+            },
+            new ForumBoard
+            {
+                Id = 3, Name = "Elkészült!",
+                Description = "Mutasd meg, mire vagy büszke."
+            });
+
+        // Két felhasználónak nem lehet ugyanaz a beceneve.
+        modelBuilder.Entity<AppUser>()
+            .HasIndex(u => u.Nickname)
+            .IsUnique();
+
+        modelBuilder.Entity<ForumTopic>()
+            .HasQueryFilter(QueryFilters.SoftDelete, t => t.DeletedAt == null);
+        // Ami a témához tartozik, az vele együtt tűnik el.
+        modelBuilder.Entity<ForumPost>()
+            .HasQueryFilter(QueryFilters.SoftDelete, p => p.Topic.DeletedAt == null);
+        modelBuilder.Entity<ForumRead>()
+            .HasQueryFilter(QueryFilters.SoftDelete, r => r.Topic.DeletedAt == null);
+        modelBuilder.Entity<ForumReport>()
+            .HasQueryFilter(QueryFilters.SoftDelete, r => r.Post.Topic.DeletedAt == null);
+        // A lista sorrendje: kitűzöttek elöl, utána a legfrissebb.
+        modelBuilder.Entity<ForumTopic>()
+            .HasIndex(t => new { t.BoardId, t.IsPinned, t.LastPostAt })
+            .IsDescending(false, true, true);
+
+        // Egy felhasználó törlése ne vigye magával mások beszélgetését.
+        modelBuilder.Entity<ForumTopic>()
+            .HasOne(t => t.Author)
+            .WithMany()
+            .OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<ForumPost>()
+            .HasOne(p => p.Author)
+            .WithMany()
+            .OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<ForumReport>()
+            .HasOne(r => r.Reporter)
+            .WithMany()
+            .OnDelete(DeleteBehavior.Restrict);
+
+        // Az utolsó hozzászólás kereséséhez: ki mikor írt utoljára?
+        modelBuilder.Entity<ForumPost>()
+            .HasIndex(p => new { p.AuthorId, p.CreatedAt });
     }
 }

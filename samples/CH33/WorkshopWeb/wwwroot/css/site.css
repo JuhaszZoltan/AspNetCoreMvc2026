@@ -54,3 +54,58 @@ body {
   position: absolute;
   left: -100vw;
 }
+
+/* A fórumban a hosszú link se tolja szét az oldalt. */
+.post-text {
+  overflow-wrap: anywhere;
+}
+
+.post-text blockquote {
+  border-left: 4px solid var(--bs-border-color);
+  padding-left: 1rem;
+  color: var(--bs-secondary-color);
+}
+
+.post-text > :last-child {
+  margin-bottom: 0;
+}
+
+/* 33.2: a beszélgetés buborékai; a sajátom a jobb oldalon. */
+.message-list {
+  list-style: none;
+  padding: 0;
+  max-height: 60vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.message {
+  max-width: 75%;
+  align-self: flex-start;
+}
+
+.message.mine {
+  align-self: flex-end;
+  text-align: right;
+}
+
+.message-text {
+  display: inline-block;
+  padding: 0.5rem 0.75rem;
+  border-radius: 1rem;
+  background: var(--bs-secondary-bg);
+  text-align: left;
+  /* A sortörés megmarad, a hosszú link nem lóg ki. */
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.message.mine .message-text {
+  background: var(--bs-primary-bg-subtle);
+}
+
+.message-info {
+  display: block;
+}

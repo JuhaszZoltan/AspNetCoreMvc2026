@@ -54,3 +54,18 @@ body {
   position: absolute;
   left: -100vw;
 }
+
+/* A fórumban a hosszú link se tolja szét az oldalt. */
+.post-text {
+  overflow-wrap: anywhere;
+}
+
+.post-text blockquote {
+  border-left: 4px solid var(--bs-border-color);
+  padding-left: 1rem;
+  color: var(--bs-secondary-color);
+}
+
+.post-text > :last-child {
+  margin-bottom: 0;
+}

@@ -1,0 +1,119 @@
+@* 32.2–32.5: egy téma a hozzászólásaival és a válasz űrlapjával. *@
+@model TopicPage
+@inject ForumText ForumText
+@{
+    ViewData["Title"] = Model.Title;
+    // Minden oldal önálló cím: a másodikon más szöveg van, mint az elsőn.
+    if (Model.PageNumber > 1)
+    {
+        Info.HungarianPath += $"?page={Model.PageNumber}";
+        Info.EnglishPath += $"?page={Model.PageNumber}";
+    }
+    bool isSignedIn = User.Identity?.IsAuthenticated == true;
+    bool isStaff = User.IsInRole(RoleNames.Staff);
+    bool canWrite = isSignedIn && Model.Nickname is not null && !Model.IsClosed;
+}
+
+<nav aria-label="Hol vagyok?">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-action="Index">Fórum</a></li>
+        <li class="breadcrumb-item"><a asp-action="Board" asp-route-id="@Model.BoardId">@Model.BoardName</a></li>
+    </ol>
+</nav>
+
+<h1>@Model.Title</h1>
+
+@if (isStaff)
+{
+    <div class="d-flex gap-2 mb-3">
+        <form asp-action="Pin" asp-route-id="@Model.Id" asp-route-value="@(!Model.IsPinned)">
+            <button type="submit" class="btn btn-sm btn-outline-secondary">@(Model.IsPinned ? "Leveszem" : "Kitűzöm")</button>
+        </form>
+        <form asp-action="Close" asp-route-id="@Model.Id" asp-route-value="@(!Model.IsClosed)">
+            <button type="submit" class="btn btn-sm btn-outline-secondary">@(Model.IsClosed ? "Megnyitom" : "Lezárom")</button>
+        </form>
+        <form asp-action="DeleteTopic" asp-route-id="@Model.Id">
+            <button type="submit" class="btn btn-sm btn-outline-danger">Téma törlése</button>
+        </form>
+    </div>
+}
+
+@foreach (PostRow post in Model.Posts)
+{
+    <article id="post-@post.Id" class="card mb-3">
+        <div class="card-header d-flex justify-content-between">
+            <span>
+                <strong>@post.AuthorName</strong>
+                @if (post.IsByStaff)
+                {
+                    <span class="badge text-bg-primary">munkatárs</span>
+                }
+            </span>
+            <a class="text-muted" asp-action="Post" asp-route-id="@post.Id">@post.CreatedAt.ToString("yyyy. MM. dd. HH:mm")</a>
+        </div>
+        @if (post.Text is null)
+        {
+            <div class="card-body text-muted">Ezt a hozzászólást törölték.</div>
+        }
+        else
+        {
+            <div class="card-body">
+                <div class="post-text">@ForumText.Render(post.Text)</div>
+                @if (post.EditedAt is not null)
+                {
+                    <small class="text-muted">Szerkesztve: @post.EditedAt?.ToString("yyyy. MM. dd. HH:mm")</small>
+                }
+            </div>
+            @if (isSignedIn)
+            {
+                <div class="card-footer d-flex align-items-center gap-3">
+                    @if (canWrite)
+                    {
+                        <a asp-action="Topic" asp-route-id="@Model.Id" asp-route-slug="@Slug.Create(Model.Title)"
+                           asp-route-page="@Model.PageCount" asp-route-quote="@post.Id" asp-fragment="reply">Idézem</a>
+                    }
+                    @if (post.CanEdit)
+                    {
+                        <a asp-action="Edit" asp-route-id="@post.Id">Szerkesztem</a>
+                    }
+                    @if (post.IsOwn || isStaff)
+                    {
+                        <form asp-action="Remove" asp-route-id="@post.Id">
+                            <button type="submit" class="btn btn-link p-0 text-danger">Törlöm</button>
+                        </form>
+                    }
+                    @if (!post.IsOwn)
+                    {
+                        <a class="ms-auto" asp-action="Report" asp-route-id="@post.Id" rel="nofollow">Jelentem</a>
+                    }
+                </div>
+            }
+        }
+    </article>
+}
+
+<partial name="_Pager" model="(Model.PageNumber, Model.PageCount)" />
+
+<section id="reply">
+    @if (Model.IsClosed)
+    {
+        <p class="alert alert-secondary">Ez a téma le van zárva.</p>
+    }
+    else if (!isSignedIn)
+    {
+        <p><a asp-controller="Account" asp-action="Login" asp-route-returnUrl="@(Context.Request.Path)">Lépj be</a>, ha hozzá szeretnél szólni.</p>
+    }
+    else if (Model.Nickname is null)
+    {
+        <p><a asp-action="Nickname" asp-route-returnUrl="@(Context.Request.Path)">Válassz egy becenevet</a>, ha hozzá szeretnél szólni.</p>
+    }
+    else
+    {
+        <h2 class="h4">Válasz</h2>
+        <form asp-action="Reply" asp-route-id="@Model.Id">
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+            <partial name="_PostText" for="Reply" />
+            <button type="submit" class="btn btn-primary">Elküldöm</button>
+        </form>
+    }
+</section>

@@ -16,10 +16,6 @@ else if (!Model.IsOpen)
         <p id="seatsFreed" class="alert alert-success" hidden>
             @L["Felszabadult egy hely!"] <a asp-action="Details" asp-route-id="@Model.Workshop.Id">@L["Frissítem az oldalt"]</a>
         </p>
-        @if (User.Identity?.IsAuthenticated == true)
-        {
-            <vc:waitlist workshop-id="Model.Workshop.Id" />
-        }
     }
 }
 else if (User.Identity?.IsAuthenticated != true)

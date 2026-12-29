@@ -36,6 +36,9 @@
                             <a class="nav-link text-dark" asp-area="" asp-controller="Shop" asp-action="Index">@L["Bolt"]</a>
                         </li>
                         <li class="nav-item">
+                            <a class="nav-link text-dark" asp-area="" asp-controller="Forum" asp-action="Index">@L["Fórum"]</a>
+                        </li>
+                        <li class="nav-item">
                             <vc:cart-badge></vc:cart-badge>
                         </li>
                         @if (User.IsInRole(RoleNames.Staff))
@@ -54,6 +57,7 @@
                                     <li><a class="dropdown-item" asp-area="Admin" asp-controller="Approvals" asp-action="Index">Jóváhagyások</a></li>
                                     <li><a class="dropdown-item" asp-area="Admin" asp-controller="GroupRequests" asp-action="Index">Csoportos kérések</a></li>
                                     <li><a class="dropdown-item" asp-area="Admin" asp-controller="Archive" asp-action="Index">Archívum</a></li>
+                                    <li><a class="dropdown-item" asp-area="Admin" asp-controller="ForumReports" asp-action="Index">Bejelentések</a></li>
                                 </ul>
                             </li>
                         }

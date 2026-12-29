@@ -53,9 +53,11 @@ A jegyzet két részből áll. Az **I. rész** a tanórák anyaga: egy működő
 | 29 | Ügyviteli űrlapok | medior | lektorálásra vár |
 | 30 | Jóváhagyás, import, irányítópult | medior | lektorálásra vár |
 | 31 | Nyilvános oldal: keresők, kapcsolati űrlap, két nyelv | medior | lektorálásra vár |
-| 32 | Architektúra | senior | lektorálásra vár |
-| 33 | Funkciókapcsoló és több bérlő | senior | lektorálásra vár |
-| 34 | Régi rendszer átvétele | senior | lektorálásra vár |
+| 32 | Fórum | junior–medior | lektorálásra vár |
+| 33 | Üzenetváltás: privát beszélgetés, azonnal | medior | lektorálásra vár |
+| 34 | Architektúra | senior | lektorálásra vár |
+| 35 | Funkciókapcsoló és több bérlő | senior | lektorálásra vár |
+| 36 | Régi rendszer átvétele | senior | lektorálásra vár |
 | E–G függelék | TypeScript C#-osoknak; interjúra készülve; merre tovább? | | lektorálásra vár |
 
 A jegyzet párja az [ASP.NET Core Web API](https://github.com/JuhaszZoltan/AspNetCoreWebApi2026) jegyzet. Ott a szerver JSON-t küld, itt kész HTML-oldalt. A kettő egymás nélkül is használható. A technikusi vizsga gyakorlati feladataihoz a Web API-jegyzet való, mert ott REST API kell; a szerveroldali renderelést a programtanterv kéri.
@@ -69,9 +71,9 @@ AspNetCoreMvc2026/
 ├── img/
 │   ├── school-logo.png         az iskola logója a fedőlaphoz
 │   └── web_*.png               képernyőképek a mintaalkalmazásról
-├── data/                       a 03., a 17., a 26. és a 34. fejezet fájljai (kitalált adatok)
+├── data/                       a 03., a 17., a 26. és a 36. fejezet fájljai (kitalált adatok)
 │   └── README.md               melyik fájl melyik feladathoz kell
-├── samples/                    a fejezetek végállapota, magyarázó megjegyzésekkel (CH01 … CH34)
+├── samples/                    a fejezetek végállapota, magyarázó megjegyzésekkel (CH01 … CH36)
 │   └── README.md               melyik mappa mi, és hogyan indul
 ├── tools/
 │   ├── build.sh                a két PDF újraépítése
@@ -88,7 +90,7 @@ A `<!-- pdf-… -->` megjegyzések csak a PDF-építést vezérlik, a Markdown n
 
 A kész programok fejezetenként a [`samples`](samples) mappában vannak, az indításukat a [samples/README.md](samples/README.md) írja le.
 
-Kell hozzá: Visual Studio 2026 az *ASP.NET and web development* munkacsomaggal, .NET 10 SDK, és a Visual Studióval települő SQL Server LocalDB. MySQL-lel vagy MariaDB-vel (XAMPP) is megoldható, az eltéréseket a C függelék írja le. A II. rész 23. fejezetéhez Docker, a 34.-hez a .NET Framework sablonjai is kellenek. Node.js nem: a TypeScript fordítója NuGet-csomagból jön.
+Kell hozzá: Visual Studio 2026 az *ASP.NET and web development* munkacsomaggal, .NET 10 SDK, és a Visual Studióval települő SQL Server LocalDB. MySQL-lel vagy MariaDB-vel (XAMPP) is megoldható, az eltéréseket a C függelék írja le. A II. rész 23. fejezetéhez Docker, a 36.-hoz a .NET Framework sablonjai is kellenek. Node.js nem: a TypeScript fordítója NuGet-csomagból jön.
 
 ## A PDF elkészítése
 
@@ -105,7 +107,7 @@ Az eredmény az `aspnet-mvc-notes.pdf` és az `aspnet-mvc-notes-part-2.pdf`, ame
 A verziószám a [Semantic Versioning](https://semver.org/lang/hu/) szerkezetét követi (MAJOR.MINOR.PATCH), egy jegyzetre alkalmazva:
 
 - **MAJOR:** az 1.0 akkor jelenik meg, amikor mindkét rész minden fejezete és függeléke lektorált. Utána akkor nő, ha a jegyzet felépítése alapjaiban változik.
-- **MINOR:** az 1.0 előtt az elkészült fejezetek száma (tizenkét fejezet: 0.12, harmincnégy: 0.34); utána új fejezet vagy feladat, illetve olyan átrendezés, amely megváltoztatja a feladatok számozását.
+- **MINOR:** az 1.0 előtt az elkészült fejezetek száma (tizenkét fejezet: 0.12, harminchat: 0.36); utána új fejezet vagy feladat, illetve olyan átrendezés, amely megváltoztatja a feladatok számozását.
 - **PATCH:** javítás, pontosítás, tördelés, új feladat és átszámozás nélkül.
 
 A változások részletei a [CHANGELOG.md](CHANGELOG.md) fájlban vannak.

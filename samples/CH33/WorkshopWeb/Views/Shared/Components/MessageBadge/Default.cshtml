@@ -1,0 +1,7 @@
+@* 33.4: üzenetek a fejlécben. A számot a chat-live.ts is átírja. *@
+@model int
+
+<a class="nav-link text-dark" asp-area="" asp-controller="Messages" asp-action="Index">
+    @L["Üzenetek"]
+    <span id="unreadCount" class="badge text-bg-danger" hidden="@(Model == 0)">@Model</span>
+</a>
