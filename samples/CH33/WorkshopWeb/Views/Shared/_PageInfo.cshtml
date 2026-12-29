@@ -1,0 +1,24 @@
+@* 31.2: fejlécelemek a keresőnek és a közösségi oldalaknak. *@
+@if (Info.NoIndex)
+{
+    <meta name="robots" content="noindex" />
+}
+@if (Context.Response.StatusCode < 400)
+{
+    <link rel="canonical" href="@Info.Url" />
+    <link rel="alternate" hreflang="hu" href="@Info.HungarianUrl" />
+    <link rel="alternate" hreflang="en" href="@Info.EnglishUrl" />
+    <meta property="og:url" content="@Info.Url" />
+}
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Korong Kézművesház" />
+<meta property="og:title" content="@ViewData["Title"]" />
+@if (Info.Description is not null)
+{
+    <meta name="description" content="@Info.Description" />
+    <meta property="og:description" content="@Info.Description" />
+}
+@if (Info.ImageUrl is not null)
+{
+    <meta property="og:image" content="@Info.ImageUrl" />
+}

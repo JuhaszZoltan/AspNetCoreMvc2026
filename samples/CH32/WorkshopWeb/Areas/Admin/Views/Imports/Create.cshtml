@@ -1,0 +1,28 @@
+@* 30.3: az árlista feltöltése. *@
+@model PriceImportForm
+@{
+    ViewData["Title"] = "Árlista betöltése";
+}
+
+<h1>Árlista betöltése</h1>
+
+<p>
+    Az első sor a fejléc: <strong>Cikkszám, Megnevezés, Egység, Nettó ár</strong>.
+    Az oszlopok sorrendje mindegy, a többi oszlopot nem nézzük.
+</p>
+
+<form asp-action="Create" enctype="multipart/form-data" class="col-sm-6">
+    <div class="mb-3">
+        <label asp-for="SupplierId" class="form-label"></label>
+        <select asp-for="SupplierId" asp-items="Model.Suppliers" class="form-select" required>
+            <option value="">– válassz –</option>
+        </select>
+        <span asp-validation-for="SupplierId" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="File" class="form-label"></label>
+        <input asp-for="File" class="form-control" accept=".csv,.xlsx" required />
+        <span asp-validation-for="File" class="text-danger"></span>
+    </div>
+    <button type="submit" class="btn btn-primary">Előnézet</button>
+</form>

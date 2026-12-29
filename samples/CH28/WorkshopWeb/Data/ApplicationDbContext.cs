@@ -1,0 +1,109 @@
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
+using WorkshopWeb.Models;
+
+namespace WorkshopWeb.Data;
+
+// 3.1: az adatbázis C#-ból nézve. Minden DbSet egy tábla; változtatás után új migráció kell.
+public class ApplicationDbContext(
+    DbContextOptions<ApplicationDbContext> options) : IdentityDbContext<AppUser>(options)
+{
+    public DbSet<Workshop> Workshops { get; set; }
+
+    public DbSet<Category> Categories { get; set; }
+
+    public DbSet<Booking> Bookings { get; set; }
+
+    public DbSet<AuditEntry> AuditEntries { get; set; }
+
+    public DbSet<OutboxMessage> OutboxMessages { get; set; }
+
+    public DbSet<Product> Products { get; set; }
+
+    public DbSet<CartItem> CartItems { get; set; }
+
+    public DbSet<Order> Orders { get; set; }
+
+    public DbSet<OrderItem> OrderItems { get; set; }
+
+    public DbSet<Payment> Payments { get; set; }
+
+    public DbSet<PickupPoint> PickupPoints { get; set; }
+
+    public DbSet<ArchiveEntry> ArchiveEntries { get; set; }
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        // 9.1: az Identity táblái ebben készülnek, nem maradhat el.
+        base.OnModelCreating(modelBuilder);
+
+        modelBuilder.Entity<IdentityRole>().HasData(new IdentityRole
+        {
+            Id = "staff",
+            Name = RoleNames.Staff,
+            NormalizedName = "STAFF",
+            ConcurrencyStamp = "staff"
+        });
+
+        // 3.4: a HasData a migráció része, ezért kell hozzá rögzített azonosító.
+        modelBuilder.Entity<Category>().HasData(
+            new Category { Id = 1, Name = "Kerámia" },
+            new Category { Id = 2, Name = "Textil" },
+            new Category { Id = 3, Name = "Fa" },
+            new Category { Id = 4, Name = "Papír" },
+            new Category { Id = 5, Name = "Üveg" });
+
+        // Amíg van foglalkozás a kategóriában, a kategória nem törölhető.
+        modelBuilder.Entity<Workshop>()
+            // 3.4: a Restrict miatt az adatbázis visszautasítja a törlést, nem viszi magával a
+            // foglalkozásokat.
+            .HasOne(w => w.Category)
+            .WithMany(c => c.Workshops)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        // Amíg van rá jelentkező, a foglalkozás sem törölhető.
+        modelBuilder.Entity<Booking>()
+            .HasOne(b => b.Workshop)
+            .WithMany(w => w.Bookings)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        // A legújabb jelentkezések listájához. Az Include oszlopai miatt
+        // az index önmagában elég, a táblát nem kell megnyitni.
+        modelBuilder.Entity<Booking>()
+            .HasIndex(b => b.CreatedAt)
+            .IncludeProperties(b => new { b.WorkshopId, b.UserId, b.Seats });
+
+        // Csak a várakozó levelek vannak benne, ezért mindig kicsi marad.
+        modelBuilder.Entity<OutboxMessage>()
+            .HasIndex(m => m.NextAttemptAt)
+            .HasFilter("[SentAt] IS NULL");
+
+        // Minden lekérdezésbe bekerül, amíg valaki név szerint ki nem kapcsolja.
+        modelBuilder.Entity<Workshop>()
+            .HasQueryFilter(QueryFilters.SoftDelete, w => w.DeletedAt == null);
+        modelBuilder.Entity<Product>()
+            .HasQueryFilter(QueryFilters.SoftDelete, p => p.DeletedAt == null)
+            // Az SQL Server minden régi állapotot megőriz egy másik táblában.
+            .ToTable("Products", table => table.IsTemporal());
+
+        // A rendelés a vevőt és a terméket is megtartja.
+        modelBuilder.Entity<Order>()
+            .HasOne(o => o.User)
+            .WithMany()
+            .OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<OrderItem>()
+            .HasOne(i => i.Product)
+            .WithMany()
+            .OnDelete(DeleteBehavior.Restrict);
+
+        // Egy rendelésnek egyszerre legfeljebb egy nyitott fizetése lehet.
+        modelBuilder.Entity<Payment>()
+            .HasIndex(p => p.OrderId)
+            .IsUnique()
+            .HasFilter("[State] = 0");
+        modelBuilder.Entity<Payment>()
+            .HasIndex(p => p.ProviderId)
+            .IsUnique();
+    }
+}

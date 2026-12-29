@@ -1,0 +1,51 @@
+@* 25.1: termékek; a készletet külön űrlap növeli vagy csökkenti. *@
+@model List<Product>
+@{
+    ViewData["Title"] = "Termékek";
+}
+
+<h1>Termékek</h1>
+
+<p>
+    <a asp-action="Create" class="btn btn-success btn-sm">Új termék</a>
+    <a asp-action="Deleted" class="btn btn-outline-secondary btn-sm">Töröltek</a>
+</p>
+
+<table class="table align-middle">
+    <thead>
+        <tr>
+            <th>Név</th>
+            <th class="text-end">Ár</th>
+            <th class="text-end">Készlet</th>
+            <th>Változás</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (Product product in Model)
+        {
+            <tr>
+                <td>@product.Name</td>
+                <td class="text-end text-nowrap">@product.Price.ToString("N0") Ft</td>
+                <td class="text-end">@product.Stock</td>
+                <td>
+                    <form asp-action="ChangeStock" asp-route-id="@product.Id" class="d-flex gap-2">
+                        <input type="number" name="change" value="10" required
+                               aria-label="@product.Name: készletváltozás"
+                               class="form-control form-control-sm w-auto" />
+                        <button type="submit" class="btn btn-outline-primary btn-sm">Rögzítés</button>
+                    </form>
+                </td>
+                <td>
+                    <form asp-action="Delete" asp-route-id="@product.Id" class="d-flex gap-2 justify-content-end">
+                        <a asp-action="Edit" asp-route-id="@product.Id"
+                           class="btn btn-outline-primary btn-sm">Módosítás</a>
+                        <a asp-action="History" asp-route-id="@product.Id"
+                           class="btn btn-outline-secondary btn-sm">Előzmények</a>
+                        <button type="submit" class="btn btn-outline-danger btn-sm">Törlés</button>
+                    </form>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

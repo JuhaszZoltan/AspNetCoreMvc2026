@@ -1,0 +1,79 @@
+@* 30.4: az irányítópult; a grafikon számai táblázatban is ott vannak. *@
+@model DashboardViewModel
+@{
+    ViewData["Title"] = "Irányítópult";
+}
+
+<h1>Irányítópult</h1>
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-4">
+        <div class="card h-100">
+            <div class="card-body">
+                <div class="text-muted">Bevétel az elmúlt @Model.Months hónapban</div>
+                <div class="fs-2 fw-semibold">@Model.Income.Sum(m => m.Total).ToString("N0") Ft</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-4">
+        <a class="card h-100 text-decoration-none" asp-controller="Approvals" asp-action="Index">
+            <span class="card-body">
+                <span class="text-muted d-block">Jóváhagyásra váró rendelés</span>
+                <span class="fs-2 fw-semibold">@Model.WaitingPurchases</span>
+            </span>
+        </a>
+    </div>
+    <div class="col-sm-4">
+        <div class="card h-100">
+            <div class="card-body">
+                <div class="text-muted">Fizetésre váró vásárlás</div>
+                <div class="fs-2 fw-semibold">@Model.UnpaidOrders</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="d-flex justify-content-between align-items-center mb-2">
+    <h2 class="h5 mb-0">Havi bevétel</h2>
+    <nav class="btn-group btn-group-sm" aria-label="Időszak">
+        @foreach (int months in DashboardViewModel.Periods)
+        {
+            bool isActive = months == Model.Months;
+            <a asp-action="Index" asp-route-months="@months" class="btn btn-outline-primary @(isActive ? "active" : "")"
+               aria-current="@(isActive ? "true" : null)">@months hónap</a>
+        }
+    </nav>
+</div>
+
+<div class="chart-box mb-4">
+    <canvas id="income-chart" role="img" aria-label="Havi bevétel, oszlopdiagram. Az adatok az alatta lévő táblázatban."></canvas>
+</div>
+@* Adat, nem kód: a böngésző nem futtatja, ezért a CSP is átengedi. *@
+<script type="application/json" id="income-data">@Json.Serialize(Model.Income)</script>
+
+<table class="table table-sm">
+    <thead>
+        <tr>
+            <th>Hónap</th>
+            <th class="text-end">Foglalkozások (Ft)</th>
+            <th class="text-end">Bolt (Ft)</th>
+            <th class="text-end">Összesen (Ft)</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (IncomeMonth month in Model.Income.AsEnumerable().Reverse())
+        {
+            <tr>
+                <td>@month.Month.ToString("yyyy. MMMM")</td>
+                <td class="text-end">@month.Workshops.ToString("N0")</td>
+                <td class="text-end">@month.Shop.ToString("N0")</td>
+                <td class="text-end">@month.Total.ToString("N0")</td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@section Scripts {
+    <script src="~/lib/chart.js/dist/chart.umd.min.js"></script>
+    <script type="module" src="~/dist/income-chart.js" asp-append-version="true"></script>
+}

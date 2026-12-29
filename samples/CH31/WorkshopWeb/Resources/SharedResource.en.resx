@@ -1,0 +1,240 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="(most nem frissül magától)" xml:space="preserve">
+    <value>(not updating live right now)</value>
+  </data>
+  <data name="A Korong Kézművesház a térképen" xml:space="preserve">
+    <value>The Korong craft house on the map</value>
+  </data>
+  <data name="A következő" xml:space="preserve">
+    <value>Coming up next</value>
+  </data>
+  <data name="A meghirdetett foglalkozások időponttal, árral és szabad helyekkel." xml:space="preserve">
+    <value>Upcoming workshops with dates, prices and free places.</value>
+  </data>
+  <data name="Adatvédelem" xml:space="preserve">
+    <value>Privacy</value>
+  </data>
+  <data name="Add meg a neved." xml:space="preserve">
+    <value>Please enter your name.</value>
+  </data>
+  <data name="Add meg az e-mail-címed, hogy válaszolhassunk." xml:space="preserve">
+    <value>Please enter your email address so that we can reply.</value>
+  </data>
+  <data name="Alaphelyzet" xml:space="preserve">
+    <value>Reset</value>
+  </data>
+  <data name="Belépés" xml:space="preserve">
+    <value>Sign in</value>
+  </data>
+  <data name="Belépés és jelentkezés" xml:space="preserve">
+    <value>Sign in and book</value>
+  </data>
+  <data name="Betelt" xml:space="preserve">
+    <value>Full</value>
+  </data>
+  <data name="Bolt" xml:space="preserve">
+    <value>Shop</value>
+  </data>
+  <data name="Csoporttal jönnétek?" xml:space="preserve">
+    <value>Coming as a group?</value>
+  </data>
+  <data name="Cím" xml:space="preserve">
+    <value>Title</value>
+  </data>
+  <data name="Cím, térkép és üzenetküldés a Korong Kézművesháznak." xml:space="preserve">
+    <value>Address, map and contact form of the Korong craft house.</value>
+  </data>
+  <data name="E-mail-cím" xml:space="preserve">
+    <value>Email address</value>
+  </data>
+  <data name="Ebben a hónapban" xml:space="preserve">
+    <value>This month</value>
+  </data>
+  <data name="Elérhetőség" xml:space="preserve">
+    <value>Contact</value>
+  </data>
+  <data name="Erre a foglalkozásra már nem lehet jelentkezni." xml:space="preserve">
+    <value>Booking for this workshop is closed.</value>
+  </data>
+  <data name="Ez nem e-mail-cím." xml:space="preserve">
+    <value>This is not an email address.</value>
+  </data>
+  <data name="Felszabadult egy hely!" xml:space="preserve">
+    <value>A place has just become free!</value>
+  </data>
+  <data name="Foglalkozások" xml:space="preserve">
+    <value>Workshops</value>
+  </data>
+  <data name="Frissítem az oldalt" xml:space="preserve">
+    <value>Reload the page</value>
+  </data>
+  <data name="Férőhely" xml:space="preserve">
+    <value>Places</value>
+  </data>
+  <data name="Hossz (óra)" xml:space="preserve">
+    <value>Length (hours)</value>
+  </data>
+  <data name="Hány fő?" xml:space="preserve">
+    <value>How many places?</value>
+  </data>
+  <data name="Jelentkezem" xml:space="preserve">
+    <value>Book</value>
+  </data>
+  <data name="Jelentkeztél, {0} fő." xml:space="preserve">
+    <value>You have booked {0} place(s).</value>
+  </data>
+  <data name="Jelentkezéseim" xml:space="preserve">
+    <value>My bookings</value>
+  </data>
+  <data name="Kategória" xml:space="preserve">
+    <value>Category</value>
+  </data>
+  <data name="Kategóriák" xml:space="preserve">
+    <value>Categories</value>
+  </data>
+  <data name="Keresés" xml:space="preserve">
+    <value>Search</value>
+  </data>
+  <data name="Kerámia, textil, fa és papír: tanulj meg valamit a két kezeddel." xml:space="preserve">
+    <value>Pottery, textiles, wood and paper: learn to make something with your own hands.</value>
+  </data>
+  <data name="Kezdés" xml:space="preserve">
+    <value>Starts</value>
+  </data>
+  <data name="Kezdőknek" xml:space="preserve">
+    <value>For beginners</value>
+  </data>
+  <data name="Kezdőknek ajánljuk" xml:space="preserve">
+    <value>Good for beginners</value>
+  </data>
+  <data name="Kezdőlap" xml:space="preserve">
+    <value>Home</value>
+  </data>
+  <data name="Kilépés" xml:space="preserve">
+    <value>Sign out</value>
+  </data>
+  <data name="Kosár" xml:space="preserve">
+    <value>Basket</value>
+  </data>
+  <data name="Kérjetek saját foglalkozást!" xml:space="preserve">
+    <value>Ask for a workshop of your own.</value>
+  </data>
+  <data name="Kétlépcsős belépés" xml:space="preserve">
+    <value>Two-step sign-in</value>
+  </data>
+  <data name="Köszönjük, két munkanapon belül válaszolunk." xml:space="preserve">
+    <value>Thank you, we will reply within two working days.</value>
+  </data>
+  <data name="Küldés" xml:space="preserve">
+    <value>Send</value>
+  </data>
+  <data name="Legfeljebb (Ft)" xml:space="preserve">
+    <value>Up to (Ft)</value>
+  </data>
+  <data name="Legfeljebb 100 karakter." xml:space="preserve">
+    <value>100 characters at most.</value>
+  </data>
+  <data name="Legfeljebb 256 karakter." xml:space="preserve">
+    <value>256 characters at most.</value>
+  </data>
+  <data name="Legfeljebb 4000 karakter." xml:space="preserve">
+    <value>4000 characters at most.</value>
+  </data>
+  <data name="Mind" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="Most nincs meghirdetett foglalkozás. Nézz vissza később!" xml:space="preserve">
+    <value>There are no upcoming workshops at the moment. Please check back later.</value>
+  </data>
+  <data name="Most {0} foglalkozás közül választhatsz, már {1:N0} Ft-tól." xml:space="preserve">
+    <value>Choose from {0} upcoming workshops, starting at {1:N0} Ft.</value>
+  </data>
+  <data name="Nem sikerült elküldeni. Próbáld újra!" xml:space="preserve">
+    <value>We could not send your message. Please try again.</value>
+  </data>
+  <data name="Nincs a feltételeknek megfelelő foglalkozás." xml:space="preserve">
+    <value>No workshop matches these filters.</value>
+  </data>
+  <data name="Név" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Oktató" xml:space="preserve">
+    <value>Teacher</value>
+  </data>
+  <data name="Regisztráció" xml:space="preserve">
+    <value>Register</value>
+  </data>
+  <data name="Rendeléseim" xml:space="preserve">
+    <value>My orders</value>
+  </data>
+  <data name="Rendezés:" xml:space="preserve">
+    <value>Sort by:</value>
+  </data>
+  <data name="Szabad hely" xml:space="preserve">
+    <value>Free places</value>
+  </data>
+  <data name="Szűrés" xml:space="preserve">
+    <value>Filter</value>
+  </data>
+  <data name="Vissza a foglalkozásokhoz" xml:space="preserve">
+    <value>Back to all workshops</value>
+  </data>
+  <data name="Vége" xml:space="preserve">
+    <value>Ends</value>
+  </data>
+  <data name="cím szerint" xml:space="preserve">
+    <value>title</value>
+  </data>
+  <data name="kezdés szerint" xml:space="preserve">
+    <value>date</value>
+  </data>
+  <data name="kezdőknek is" xml:space="preserve">
+    <value>good for beginners</value>
+  </data>
+  <data name="később hirdetjük ki" xml:space="preserve">
+    <value>to be announced</value>
+  </data>
+  <data name="legdrágább elöl" xml:space="preserve">
+    <value>most expensive first</value>
+  </data>
+  <data name="legolcsóbb elöl" xml:space="preserve">
+    <value>cheapest first</value>
+  </data>
+  <data name="{0} fő, ebből szabad:" xml:space="preserve">
+    <value>{0}, still free:</value>
+  </data>
+  <data name="{0} találat." xml:space="preserve">
+    <value>{0} found.</value>
+  </data>
+  <data name="Ár" xml:space="preserve">
+    <value>Price</value>
+  </data>
+  <data name="Ár (Ft)" xml:space="preserve">
+    <value>Price (Ft)</value>
+  </data>
+  <data name="Írd le, miben segíthetünk." xml:space="preserve">
+    <value>Please tell us how we can help.</value>
+  </data>
+  <data name="Írj nekünk!" xml:space="preserve">
+    <value>Write to us</value>
+  </data>
+  <data name="Útvonaltervezés a Google Térképen" xml:space="preserve">
+    <value>Get directions on Google Maps</value>
+  </data>
+  <data name="Üzenet" xml:space="preserve">
+    <value>Message</value>
+  </data>
+</root>

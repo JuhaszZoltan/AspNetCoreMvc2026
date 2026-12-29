@@ -1,0 +1,22 @@
+@* 2.5: részleges nézet, a kezdőlap több helyen is ezt a kártyát mutatja. *@
+@model Workshop
+@{
+    string title = Languages.Choose(Model.Title, Model.EnglishTitle);
+}
+
+<div class="card h-100">
+    @if (Model.ImageName is not null)
+    {
+        <img src="/images/@Model.ImageName" alt="" class="card-img-top workshop-card-image" loading="lazy" />
+    }
+    <div class="card-body">
+        <h3 class="card-title h5">
+            <a asp-controller="Workshops" asp-action="Details" asp-route-id="@Model.Id"
+               asp-route-slug="@Slug.Create(title)">@title</a>
+        </h3>
+        <p class="card-text">@Languages.Choose(Model.Description, Model.EnglishDescription)</p>
+    </div>
+    <div class="card-footer text-muted">
+        @Model.StartsAt.ToString("g") · @Model.Price.ToString("N0") Ft
+    </div>
+</div>

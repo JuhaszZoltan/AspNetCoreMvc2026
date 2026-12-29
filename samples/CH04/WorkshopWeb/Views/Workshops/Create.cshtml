@@ -1,0 +1,13 @@
+@* 4.1: a mezők a közös _WorkshopForm részleges nézetben vannak. *@
+@model WorkshopFormViewModel
+@{
+    ViewData["Title"] = "Új foglalkozás";
+}
+
+<h1>Új foglalkozás</h1>
+
+<form asp-action="Create" class="col-lg-8">
+    <partial name="_WorkshopForm" />
+    <button type="submit" class="btn btn-primary">Mentés</button>
+    <a asp-action="Index" class="btn btn-link">Mégse</a>
+</form>

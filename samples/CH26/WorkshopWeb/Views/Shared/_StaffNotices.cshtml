@@ -1,0 +1,16 @@
+@* 22.4: a munkatársak értesítési sávja. *@
+<div id="notices" class="toast-container position-fixed bottom-0 end-0 p-3" aria-live="polite"></div>
+
+<template id="noticeTemplate">
+    <div class="toast show">
+        <div class="toast-body d-flex">
+            <span class="me-auto">
+                <strong data-field="fullName"></strong> jelentkezett:
+                <a data-field="workshopTitle"></a>, <span data-field="seats"></span> fő
+            </span>
+            <button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Bezárás"></button>
+        </div>
+    </div>
+</template>
+
+<script type="module" src="~/dist/staff-live.js" asp-append-version="true"></script>

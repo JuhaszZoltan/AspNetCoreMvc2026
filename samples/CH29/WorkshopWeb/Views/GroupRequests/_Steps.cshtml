@@ -1,0 +1,20 @@
+@* 29.4: hol tartok? *@
+@model string
+@{
+    (string Action, string Text)[] steps =
+    [
+        ("Plan", "1. Mit és mikor?"), ("Contact", "2. Kik vagytok?"), ("Summary", "3. Ellenőrzés")
+    ];
+}
+
+<nav aria-label="A kérés lépései">
+    <ol class="nav nav-pills mb-3">
+        @foreach ((string action, string text) in steps)
+        {
+            <li class="nav-item">
+                <a asp-action="@action" class="nav-link @(action == Model ? "active" : "")"
+                   aria-current="@(action == Model ? "step" : null)">@text</a>
+            </li>
+        }
+    </ol>
+</nav>

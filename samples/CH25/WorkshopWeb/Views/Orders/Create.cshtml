@@ -1,0 +1,42 @@
+@* 25.5: a megrendelés; az elküldött összeg csak összehasonlításra való. *@
+@model CheckoutViewModel
+@{
+    ViewData["Title"] = "Megrendelés";
+}
+
+<h1>Megrendelés</h1>
+
+<ul class="list-group mb-3 col-lg-8">
+    @foreach (CartLine line in Model.Lines)
+    {
+        <li class="list-group-item d-flex justify-content-between">
+            <span>@line.Name × @line.Quantity</span>
+            <span>@line.Total.ToString("N0") Ft</span>
+        </li>
+    }
+    <li class="list-group-item d-flex justify-content-between fw-bold">
+        <span>Fizetendő</span>
+        <span>@Model.ExpectedTotal.ToString("N0") Ft</span>
+    </li>
+</ul>
+
+<form asp-action="Create" class="col-lg-8">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+    <div class="mb-3">
+        <label asp-for="Name" class="form-label"></label>
+        <input asp-for="Name" class="form-control" />
+        <span asp-validation-for="Name" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="Address" class="form-label"></label>
+        <input asp-for="Address" class="form-control" />
+        <span asp-validation-for="Address" class="text-danger"></span>
+    </div>
+    <input type="hidden" asp-for="ExpectedTotal" />
+    <button type="submit" class="btn btn-primary">Fizetési kötelezettséggel megrendelem</button>
+    <a asp-controller="Cart" asp-action="Index" class="btn btn-link">Vissza a kosárhoz</a>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

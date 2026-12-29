@@ -1,0 +1,52 @@
+@* 30.2: tömeges jóváhagyás jelölőnégyzetekkel. *@
+@model List<WaitingPurchase>
+@{
+    ViewData["Title"] = "Jóváhagyásra váró rendelések";
+}
+
+<h1>Jóváhagyásra váró rendelések</h1>
+
+@if (Model.Count == 0)
+{
+    <p>Nincs teendő.</p>
+}
+else
+{
+    <form asp-action="Approve" id="approvals">
+        <table class="table align-middle">
+            <thead>
+                <tr>
+                    <th><input type="checkbox" class="form-check-input" data-select-all aria-label="Mindet kijelöli" /></th>
+                    <th>Szám</th>
+                    <th>Beszállító</th>
+                    <th>Mikorra?</th>
+                    <th>Ki küldte be?</th>
+                    <th class="text-end">Összeg</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (WaitingPurchase row in Model)
+                {
+                    <tr>
+                        <td>
+                            <input type="checkbox" class="form-check-input" name="selected" value="@row.Purchase.Id"
+                                   aria-label="@row.Purchase.Id. rendelés" disabled="@(!row.CanApprove)" />
+                            <input type="hidden" name="versions[@row.Purchase.Id]"
+                                   value="@Convert.ToBase64String(row.Purchase.Version)" />
+                        </td>
+                        <td><a asp-controller="Purchases" asp-action="Details" asp-route-id="@row.Purchase.Id">@row.Purchase.Id</a></td>
+                        <td>@row.Purchase.Supplier.Name</td>
+                        <td>@row.Purchase.NeededBy.ToString("yyyy. MM. dd.")</td>
+                        <td>@row.Purchase.SubmittedBy?.FullName</td>
+                        <td class="text-end text-nowrap">@row.Purchase.Total.ToString("N0") Ft</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        <button type="submit" class="btn btn-success">A kijelöltek jóváhagyása (<span data-selected-count>0</span>)</button>
+    </form>
+}
+
+@section Scripts {
+    <script type="module" src="~/dist/bulk-select.js" asp-append-version="true"></script>
+}

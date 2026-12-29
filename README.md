@@ -4,9 +4,9 @@ Jegyzet és feladatgyűjtemény a szerveroldali webfejlesztéshez: teljes webalk
 
 A jegyzet két részből áll. Az **I. rész** a tanórák anyaga: egy működő, tesztelt, közzétehető alkalmazás. A **II. rész** ugyanezt az alkalmazást viszi tovább oda, ahol egy munkahelyi projekt tart; annak szól, aki fejlesztőként ASP.NET-es csapathoz szeretne csatlakozni.
 
-**Verzió:** [0.34](https://github.com/JuhaszZoltan/AspNetCoreMvc2026/releases/tag/v0.34) (lásd [CHANGELOG.md](CHANGELOG.md)) · **Licenc:** [CC BY-NC-SA 4.0](LICENSE)
+**Verzió:** [0.34.1](https://github.com/JuhaszZoltan/AspNetCoreMvc2026/releases/tag/v0.34.1) (lásd [CHANGELOG.md](CHANGELOG.md)) · **Licenc:** [CC BY-NC-SA 4.0](LICENSE)
 
-**Legfrissebb verzió:** <https://github.com/JuhaszZoltan/AspNetCoreMvc2026/releases/latest> (a jegyzet PDF-ben, a feladatok fájljai egy zipben)
+**Legfrissebb verzió:** <https://github.com/JuhaszZoltan/AspNetCoreMvc2026/releases/latest> (a jegyzet PDF-ben, a feladatok fájljai és a mintaprogramok egy-egy zipben)
 
 ## I. rész: az első oldaltól a közzétételig
 
@@ -71,9 +71,11 @@ AspNetCoreMvc2026/
 │   └── web_*.png               képernyőképek a mintaalkalmazásról
 ├── data/                       a 03., a 17., a 26. és a 34. fejezet fájljai (kitalált adatok)
 │   └── README.md               melyik fájl melyik feladathoz kell
+├── samples/                    a fejezetek végállapota, magyarázó megjegyzésekkel (CH01 … CH34)
+│   └── README.md               melyik mappa mi, és hogyan indul
 ├── tools/
 │   ├── build.sh                a két PDF újraépítése
-│   ├── release.sh              a kiadás csatolt fájljai: a két PDF és a feladatok zipje
+│   ├── release.sh              a kiadás csatolt fájljai: a két PDF, a feladatok és a minták zipje
 │   └── pdf/                    Markdown → HTML (pandoc) → PDF (Chromium): szkriptek és stíluslapok
 ├── CHANGELOG.md
 ├── LICENSE                     CC BY-NC-SA 4.0, teljes szöveg
@@ -83,6 +85,8 @@ AspNetCoreMvc2026/
 A `<!-- pdf-… -->` megjegyzések csak a PDF-építést vezérlik, a Markdown nézetben nem látszanak.
 
 ## A feladatok kipróbálása
+
+A kész programok fejezetenként a [`samples`](samples) mappában vannak, az indításukat a [samples/README.md](samples/README.md) írja le.
 
 Kell hozzá: Visual Studio 2026 az *ASP.NET and web development* munkacsomaggal, .NET 10 SDK, és a Visual Studióval települő SQL Server LocalDB. MySQL-lel vagy MariaDB-vel (XAMPP) is megoldható, az eltéréseket a C függelék írja le. A II. rész 23. fejezetéhez Docker, a 34.-hez a .NET Framework sablonjai is kellenek. Node.js nem: a TypeScript fordítója NuGet-csomagból jön.
 

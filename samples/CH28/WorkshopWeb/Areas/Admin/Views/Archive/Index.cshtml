@@ -1,0 +1,52 @@
+@* 28.2–28.3: az archívum. *@
+@using WorkshopWeb.Archive
+@model List<ArchiveRow>
+@{
+    ViewData["Title"] = "Archívum";
+}
+
+<h1>Archívum</h1>
+
+<div class="d-flex gap-2 mb-3">
+    <form method="get" class="d-flex gap-2">
+        <input type="search" name="text" value="@ViewData["Text"]" aria-label="Keresés"
+               class="form-control form-control-sm" />
+        <button type="submit" class="btn btn-primary btn-sm">Keresés</button>
+    </form>
+    <form asp-action="Run">
+        <button type="submit" class="btn btn-outline-primary btn-sm">Törölt termékek archiválása most</button>
+    </form>
+</div>
+
+@if (Model.Count == 0)
+{
+    <p>Nincs találat.</p>
+}
+else
+{
+    <table class="table align-middle">
+        <thead>
+            <tr>
+                <th>Mi volt?</th>
+                <th>Megnevezés</th>
+                <th>Archiválva</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (ArchiveRow row in Model)
+            {
+                <tr>
+                    <td>@(row.EntityName == nameof(Order) ? "Rendelés" : "Termék")</td>
+                    <td>@row.Title</td>
+                    <td>@row.ArchivedAt.ToString("yyyy. MM. dd. HH:mm")</td>
+                    <td class="text-end">
+                        <form asp-action="Restore" asp-route-id="@row.Id">
+                            <button type="submit" class="btn btn-outline-primary btn-sm">Visszaállítás</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

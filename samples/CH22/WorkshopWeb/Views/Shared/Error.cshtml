@@ -1,0 +1,21 @@
+@model ErrorViewModel
+@{
+    // Saját, egyszerű keret: a közös layout adatbázist is használ,
+    // és lehet, hogy éppen az a hiba oka.
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Hiba – Korong Kézművesház</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+</head>
+<body class="container py-5">
+    <h1>Hoppá, ez most nem sikerült</h1>
+    <p>A hibát feljegyeztük. Próbáld újra néhány perc múlva.</p>
+    <p class="text-muted">Azonosító: <code>@Model.RequestId</code></p>
+    <a href="/">Vissza a kezdőlapra</a>
+</body>
+</html>

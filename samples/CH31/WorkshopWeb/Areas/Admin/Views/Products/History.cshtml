@@ -1,0 +1,51 @@
+@* 28.4: a termék korábbi állapotai. *@
+@model ProductHistoryViewModel
+@{
+    ViewData["Title"] = $"Előzmények: {Model.Versions[0].Name}";
+}
+
+<h1>@ViewData["Title"]</h1>
+
+<table class="table align-middle">
+    <thead>
+        <tr>
+            <th>Ettől</th>
+            <th>Név</th>
+            <th class="text-end">Ár</th>
+            <th class="text-end">Készlet</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (ProductVersion version in Model.Versions)
+        {
+            <tr>
+                <td>@(version.From.Year == 1 ? "a kezdetektől" : version.From.ToLocalTime().ToString("yyyy. MM. dd. HH:mm:ss"))</td>
+                <td>@version.Name @(version.IsDeleted ? "(törölve)" : "")</td>
+                <td class="text-end">@version.Price.ToString("N0") Ft</td>
+                <td class="text-end">@version.Stock</td>
+                <td class="text-end">
+                    @if (version.IsCurrent)
+                    {
+                        <span class="text-muted">most</span>
+                    }
+                    else
+                    {
+                        <form asp-action="Revert" asp-route-id="@Model.Id">
+                            <input type="hidden" name="time" value="@version.From.ToString("O")" />
+                            <button type="submit" class="btn btn-outline-primary btn-sm">Vissza erre</button>
+                        </form>
+                    }
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+<h2 class="fs-4">Ki írta át?</h2>
+<ul>
+    @foreach (HistoryRow row in Model.Changes)
+    {
+        <li>@row.ChangedAt.ToString("yyyy. MM. dd. HH:mm"), @row.UserName: @row.PropertyName, @row.OldValue → @row.NewValue</li>
+    }
+</ul>

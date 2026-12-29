@@ -1,0 +1,38 @@
+@* 10.3: jelentkezés, vagy annak oka, hogy miért nem lehet. *@
+@model WorkshopDetailsViewModel
+
+@if (Model.OwnBooking is not null)
+{
+    <p class="alert alert-info">
+        Jelentkeztél, @Model.OwnBooking.Seats fő.
+        <a asp-controller="Bookings" asp-action="Index">Jelentkezéseim</a>
+    </p>
+}
+else if (!Model.IsOpen)
+{
+    <p class="alert alert-secondary">Erre a foglalkozásra már nem lehet jelentkezni.</p>
+}
+else if (User.Identity?.IsAuthenticated != true)
+{
+    <p>
+        <a asp-controller="Account" asp-action="Login"
+           asp-route-returnUrl="@Url.Action("Details", new { id = Model.Workshop.Id })"
+           class="btn btn-success">Belépés és jelentkezés</a>
+    </p>
+}
+else
+{
+    <form asp-controller="Bookings" asp-action="Create" asp-route-id="@Model.Workshop.Id"
+          class="row g-2 align-items-center mb-3">
+        <div class="col-auto">
+            <label for="seats" class="col-form-label">Hány fő?</label>
+        </div>
+        <div class="col-auto">
+            <input type="number" id="seats" name="seats" value="1"
+                   min="1" max="@Math.Min(4, Model.FreeSeats)" class="form-control">
+        </div>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-success">Jelentkezem</button>
+        </div>
+    </form>
+}

@@ -1,0 +1,28 @@
+@* 20.5: az új jelszó; a token rejtett mezőben jön vissza. *@
+@model ResetPasswordViewModel
+@{
+    ViewData["Title"] = "Új jelszó";
+}
+
+<h1>Új jelszó</h1>
+
+<form asp-action="Reset" class="col-lg-6">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+    <input type="hidden" asp-for="Email" />
+    <input type="hidden" asp-for="Token" />
+    <div class="mb-3">
+        <label asp-for="Password" class="form-label"></label>
+        <input asp-for="Password" autocomplete="new-password" class="form-control" />
+        <span asp-validation-for="Password" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="PasswordAgain" class="form-label"></label>
+        <input asp-for="PasswordAgain" autocomplete="new-password" class="form-control" />
+        <span asp-validation-for="PasswordAgain" class="text-danger"></span>
+    </div>
+    <button type="submit" class="btn btn-primary">Mentés</button>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

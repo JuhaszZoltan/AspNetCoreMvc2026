@@ -1,0 +1,15 @@
+@* 13.1: kategória módosítása. *@
+@model CategoryFormViewModel
+@{
+    ViewData["Title"] = "Kategória módosítása";
+}
+
+<h1>Kategória módosítása</h1>
+
+<form asp-action="Edit" class="col-lg-6">
+    <partial name="_CategoryForm" />
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

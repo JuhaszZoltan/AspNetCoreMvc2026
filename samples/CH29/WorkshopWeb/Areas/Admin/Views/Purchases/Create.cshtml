@@ -1,0 +1,15 @@
+@* 29.1: új anyagrendelés. *@
+@model PurchaseFormViewModel
+@{
+    ViewData["Title"] = "Új anyagrendelés";
+}
+
+<h1>Új anyagrendelés</h1>
+
+<form asp-action="Create" id="purchase-form">
+    <partial name="_PurchaseForm" />
+</form>
+
+@section Scripts {
+    <script type="module" src="~/dist/purchase-form.js" asp-append-version="true"></script>
+}

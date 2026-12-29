@@ -1,0 +1,13 @@
+@* 4.4: a törlés POST, ezért előbb egy megerősítő oldal jön. *@
+@model Workshop
+@{
+    ViewData["Title"] = "Törlés";
+}
+
+<h1>Biztosan törlöd?</h1>
+<p><strong>@Model.Title</strong>, @Model.StartsAt.ToString("yyyy. MM. dd. HH:mm")</p>
+
+<form asp-action="Delete">
+    <button type="submit" class="btn btn-danger">Törlés</button>
+    <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-link">Mégse</a>
+</form>

@@ -1,0 +1,35 @@
+@* 2.4–2.5: a kezdőlap; a kártyák egy részleges nézetből jönnek. *@
+@model HomeViewModel
+@{
+    ViewData["Title"] = L["Kezdőlap"];
+    Info.Description = L["Kerámia, textil, fa és papír: tanulj meg valamit a két kezeddel."];
+}
+
+<h1>Korong Kézművesház</h1>
+<p class="lead">@Info.Description</p>
+@if (Model.NextWorkshop is null)
+{
+    <p>@L["Most nincs meghirdetett foglalkozás. Nézz vissza később!"]</p>
+}
+else
+{
+    <p>
+        @L["Most {0} foglalkozás közül választhatsz, már {1:N0} Ft-tól.", Model.WorkshopCount, Model.CheapestPrice!]
+    </p>
+    <h2 class="h4">@L["A következő"]</h2>
+    <partial name="_WorkshopCard" model="Model.NextWorkshop" />
+}
+
+<p class="mt-3">
+    @L["Csoporttal jönnétek?"] <a asp-controller="GroupRequests" asp-action="Index">@L["Kérjetek saját foglalkozást!"]</a>
+</p>
+
+<h2 class="h4 mt-4">@L["Kezdőknek ajánljuk"]</h2>
+<div class="row g-3">
+    @foreach (Workshop workshop in Model.ForBeginners)
+    {
+        <div class="col-md-4">
+            <partial name="_WorkshopCard" model="workshop" />
+        </div>
+    }
+</div>

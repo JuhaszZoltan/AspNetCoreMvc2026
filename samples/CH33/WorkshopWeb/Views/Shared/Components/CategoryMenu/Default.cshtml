@@ -1,0 +1,10 @@
+@* 6.4: a kategóriamenü nézete; a helye kötött: Components, a komponens neve, Default. *@
+@model List<CategoryListItem>
+
+<nav class="small mb-3" aria-label="@L["Kategóriák"]">
+    @foreach (CategoryListItem category in Model)
+    {
+        <a asp-area="" asp-controller="Workshops" asp-action="Index" asp-route-categoryId="@category.Id"
+           class="me-3">@Languages.Choose(category.Name, category.EnglishName) (@category.WorkshopCount)</a>
+    }
+</nav>

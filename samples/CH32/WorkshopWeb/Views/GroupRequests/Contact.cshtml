@@ -1,0 +1,32 @@
+@* 29.4: a 2. lépés. *@
+@model GroupContactStep
+@{
+    ViewData["Title"] = "Csoportos foglalkozás: kik vagytok?";
+}
+
+<h1>Csoportos foglalkozás</h1>
+
+<partial name="_Steps" model='"Contact"' />
+
+<form asp-action="Contact" class="col-lg-6">
+    <div class="mb-3">
+        <label asp-for="Organization" class="form-label"></label>
+        <input asp-for="Organization" class="form-control" />
+        <span asp-validation-for="Organization" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="Phone" class="form-label"></label>
+        <input asp-for="Phone" class="form-control" />
+        <span asp-validation-for="Phone" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="Note" class="form-label"></label>
+        <textarea asp-for="Note" class="form-control" rows="3"></textarea>
+        <span asp-validation-for="Note" class="text-danger"></span>
+    </div>
+    <partial name="_StepButtons" />
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

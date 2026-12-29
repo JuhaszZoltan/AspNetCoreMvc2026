@@ -1,0 +1,52 @@
+@* 27.3 és 31.3: elérhetőség térképpel és kapcsolati űrlappal. *@
+@using Microsoft.Extensions.Options
+@using WorkshopWeb.Options
+@model ContactForm
+@inject IOptions<MapOptions> MapOptions
+@{
+    ViewData["Title"] = L["Elérhetőség"];
+    Info.Description = L["Cím, térkép és üzenetküldés a Korong Kézművesháznak."];
+    string place = Uri.EscapeDataString(MapOptions.Value.Place);
+    string? key = MapOptions.Value.GoogleKey;
+}
+
+<h1>@L["Elérhetőség"]</h1>
+
+<p>Korong Kézművesház, @MapOptions.Value.Place</p>
+<p>
+    <a href="https://www.google.com/maps/dir/?api=1&destination=@place" target="_blank" rel="noopener">@L["Útvonaltervezés a Google Térképen"]</a>
+</p>
+
+@if (key is not null)
+{
+    <iframe title="@L["A Korong Kézművesház a térképen"]" class="w-100 border rounded" height="400"
+            loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen
+            src="https://www.google.com/maps/embed/v1/place?key=@key&q=@place&language=@(Languages.IsEnglish ? "en" : "hu")"></iframe>
+}
+
+<h2 class="h4 mt-4">@L["Írj nekünk!"]</h2>
+<form asp-action="Contact" class="col-md-7">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+    <div class="mb-3">
+        <label asp-for="Name" class="form-label"></label>
+        <input asp-for="Name" class="form-control" autocomplete="name" required />
+        <span asp-validation-for="Name" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="Email" class="form-label"></label>
+        <input asp-for="Email" class="form-control" autocomplete="email" required />
+        <span asp-validation-for="Email" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="Message" class="form-label"></label>
+        <textarea asp-for="Message" class="form-control" rows="5" required></textarea>
+        <span asp-validation-for="Message" class="text-danger"></span>
+    </div>
+    @* Csapda: a képernyőn kívül van, a billentyűzet és a felolvasó is kihagyja. *@
+    <div class="trap" aria-hidden="true">
+        <label asp-for="Website"></label>
+        <input asp-for="Website" tabindex="-1" autocomplete="off" />
+    </div>
+    <input type="hidden" asp-for="Stamp" />
+    <button type="submit" class="btn btn-primary">@L["Küldés"]</button>
+</form>

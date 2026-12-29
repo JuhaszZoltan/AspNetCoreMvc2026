@@ -1,0 +1,202 @@
+using Microsoft.AspNetCore.Mvc;
+using WorkshopWeb.Models;
+using WorkshopWeb.Services;
+using WorkshopWeb.ViewModels;
+
+namespace WorkshopWeb.Controllers;
+
+// 8.1: a controller fordít: kérésből hívás lesz, az eredményből nézet, átirányítás vagy
+// státuszkód. A szabályok a service-ben vannak.
+public class WorkshopsController(WorkshopService workshopService) : Controller
+{
+    // GET: /workshops?search=fest&categoryId=1&sort=price&pageNumber=2
+    public async Task<IActionResult> Index(WorkshopFilter filter)
+    {
+        return View(await workshopService.GetListAsync(filter));
+    }
+
+    // GET: /workshops/results?search=fest: csak a találatok, layout nélkül
+    public async Task<IActionResult> Results(WorkshopFilter filter)
+    {
+        // 7.2: csak a találatok HTML-je, a közös keret nélkül.
+        return PartialView("_WorkshopList", await workshopService.GetListAsync(filter));
+    }
+
+    // GET: /workshops/suggest?term=kor
+    public async Task<IActionResult> Suggest(string? term)
+    {
+        if (string.IsNullOrWhiteSpace(term))
+        {
+            return Json(new List<string>());
+        }
+        // 7.3: itt adat megy vissza, nem HTML.
+        return Json(await workshopService.SuggestAsync(term));
+    }
+
+    // GET: /workshops/next
+    public async Task<IActionResult> Next()
+    {
+        Workshop? workshop = await workshopService.FindNextAsync();
+        if (workshop is null)
+        {
+            return RedirectToAction(nameof(Index));
+        }
+        // 2.1: átirányítás a másik actionre; a nameof elírása fordítási hiba, a szövegé csak
+        // futáskor derülne ki.
+        return RedirectToAction(nameof(Details), new { id = workshop.Id });
+    }
+
+    // GET: /workshops/details/3
+    public async Task<IActionResult> Details(int id)
+    {
+        Workshop? workshop = await workshopService.FindAsync(id);
+        if (workshop is null)
+        {
+            // 1.4: nincs ilyen azonosító, ez 404, nem üres oldal.
+            return NotFound();
+        }
+        return View(workshop);
+    }
+
+    // GET: /workshops/calendar/2027/1
+    // 2.3: a megszorítások (int, range) miatt a 13. hónap el sem jut ide.
+    [Route("workshops/calendar/{year:int:range(2000,2100)}/{month:int:range(1,12)}")]
+    public async Task<IActionResult> Calendar(int year, int month)
+    {
+        DateTime firstDay = new(year, month, 1);
+        ViewData["Heading"] = $"Foglalkozások: {firstDay:yyyy. MMMM}";
+        return View(await workshopService.GetMonthAsync(firstDay));
+    }
+
+    // GET: /workshops/create
+    public async Task<IActionResult> Create()
+    {
+        WorkshopFormViewModel form = new()
+        {
+            StartsAt = DateTime.Today.AddDays(7).AddHours(17)
+        };
+        return await ShowFormAsync(form);
+    }
+
+    // POST: /workshops/create
+    [HttpPost]
+    public async Task<IActionResult> Create(WorkshopFormViewModel form)
+    {
+        AddErrors(await workshopService.CheckAsync(form));
+        // 4.2 és 5.1: hibás űrlapnál ugyanaz az oldal jön vissza, a beírt adatokkal.
+        if (!ModelState.IsValid)
+        {
+            return await ShowFormAsync(form);
+        }
+        Workshop workshop = await workshopService.CreateAsync(form);
+        // 4.2: mentés után átirányítás, így a frissítés nem küldi el újra az űrlapot. A
+        // TempData ezt az egy átirányítást túléli.
+        TempData["Message"] = "A foglalkozás felkerült a listára.";
+        return RedirectToAction(nameof(Details), new { id = workshop.Id });
+    }
+
+    // GET: /workshops/edit/3
+    public async Task<IActionResult> Edit(int id)
+    {
+        Workshop? workshop = await workshopService.FindAsync(id);
+        if (workshop is null)
+        {
+            return NotFound();
+        }
+        WorkshopFormViewModel form = new()
+        {
+            Title = workshop.Title,
+            Description = workshop.Description,
+            CategoryId = workshop.CategoryId,
+            StartsAt = workshop.StartsAt,
+            DurationHours = workshop.DurationHours,
+            Capacity = workshop.Capacity,
+            Price = workshop.Price,
+            IsForBeginners = workshop.IsForBeginners,
+            Version = workshop.Version
+        };
+        return await ShowFormAsync(form);
+    }
+
+    // POST: /workshops/edit/3
+    [HttpPost]
+    public async Task<IActionResult> Edit(int id, WorkshopFormViewModel form)
+    {
+        Workshop? workshop = await workshopService.FindAsync(id);
+        if (workshop is null)
+        {
+            return NotFound();
+        }
+        AddErrors(await workshopService.CheckAsync(form, id));
+        if (!ModelState.IsValid)
+        {
+            return await ShowFormAsync(form);
+        }
+        if (!await workshopService.UpdateAsync(workshop, form))
+        {
+            // 8.4: üres kulcs: a hiba az egész űrlapé, az összesítőben jelenik meg.
+            ModelState.AddModelError("",
+                "Közben valaki más is módosította ezt a foglalkozást. "
+                + "Nyisd meg újra a szerkesztést, és nézd meg az új adatokat.");
+            return await ShowFormAsync(form);
+        }
+        TempData["Message"] = "A módosítást elmentettük.";
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    // GET: /workshops/delete/3
+    public async Task<IActionResult> Delete(int id)
+    {
+        Workshop? workshop = await workshopService.FindAsync(id);
+        if (workshop is null)
+        {
+            return NotFound();
+        }
+        return View(workshop);
+    }
+
+    // POST: /workshops/delete/3
+    [HttpPost]
+    // 4.4: két azonos aláírású metódus nem lehet, a címük viszont ugyanaz.
+    [ActionName("Delete")]
+    public async Task<IActionResult> DeleteConfirmed(int id)
+    {
+        Workshop? workshop = await workshopService.FindAsync(id);
+        if (workshop is null)
+        {
+            return NotFound();
+        }
+        await workshopService.DeleteAsync(workshop);
+        TempData["Message"] = $"Törölve: {workshop.Title}.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    // DELETE: /workshops/remove/3 (a listából, JavaScripttel)
+    [HttpDelete]
+    public async Task<IActionResult> Remove(int id)
+    {
+        Workshop? workshop = await workshopService.FindAsync(id);
+        if (workshop is null)
+        {
+            return NotFound();
+        }
+        await workshopService.DeleteAsync(workshop);
+        // 7.1: a szkriptnek elég a státuszkód.
+        return NoContent();
+    }
+
+    private async Task<IActionResult> ShowFormAsync(WorkshopFormViewModel form)
+    {
+        form.Categories = await workshopService.GetCategoryItemsAsync();
+        return View(form);
+    }
+
+    private void AddErrors(List<FormError> errors)
+    {
+        // 8.1: a service hibái így kerülnek a mezők mellé.
+        foreach (FormError error in errors)
+        {
+            ModelState.AddModelError(error.Field, error.Message);
+        }
+    }
+}

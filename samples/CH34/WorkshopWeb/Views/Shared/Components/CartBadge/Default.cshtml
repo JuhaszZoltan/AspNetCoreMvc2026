@@ -1,0 +1,10 @@
+@* 25.2: a kosár jelvénye a fejlécben. *@
+@model int
+
+<a class="nav-link text-dark" asp-area="" asp-controller="Cart" asp-action="Index">
+    @L["Kosár"]
+    @if (Model > 0)
+    {
+        <span id="cart-count" class="badge text-bg-primary">@Model</span>
+    }
+</a>

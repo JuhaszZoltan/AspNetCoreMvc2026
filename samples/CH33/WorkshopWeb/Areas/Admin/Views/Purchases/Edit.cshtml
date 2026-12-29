@@ -1,0 +1,16 @@
+@* 29.1: anyagrendelés módosítása. *@
+@model PurchaseFormViewModel
+@{
+    ViewData["Title"] = "Anyagrendelés módosítása";
+}
+
+<h1>Anyagrendelés módosítása</h1>
+
+<form asp-action="Edit" id="purchase-form">
+    <partial name="_PurchaseForm" />
+    <input type="hidden" asp-for="Version" />
+</form>
+
+@section Scripts {
+    <script type="module" src="~/dist/purchase-form.js" asp-append-version="true"></script>
+}

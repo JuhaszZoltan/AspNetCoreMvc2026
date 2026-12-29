@@ -1,0 +1,40 @@
+@* 17.5: havi bevétel, halmozva és az előző hónaphoz mérve. *@
+@model List<MonthlyIncome>
+@{
+    int year = (int)ViewData["Year"]!;
+    ViewData["Title"] = $"Bevétel, {year}";
+}
+
+<h1>Bevétel, @year</h1>
+
+<p>
+    <a asp-action="Income" asp-route-year="@(year - 1)">@(year - 1)</a> |
+    <a asp-action="Income" asp-route-year="@(year + 1)">@(year + 1)</a> |
+    <a asp-action="Export" asp-route-year="@year">Letöltés Excelhez (CSV)</a>
+</p>
+
+<table class="table">
+    <thead>
+        <tr>
+            <th>Hónap</th>
+            <th class="text-end">Jelentkezés</th>
+            <th class="text-end">Fő</th>
+            <th class="text-end">Bevétel (Ft)</th>
+            <th class="text-end">Az év elejétől</th>
+            <th class="text-end">Változás</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (MonthlyIncome month in Model)
+        {
+            <tr>
+                <td>@month.Month.</td>
+                <td class="text-end">@month.Bookings.ToString("N0")</td>
+                <td class="text-end">@month.Seats.ToString("N0")</td>
+                <td class="text-end">@month.Income.ToString("N0")</td>
+                <td class="text-end">@month.Total.ToString("N0")</td>
+                <td class="text-end">@month.Change?.ToString("+#,0;-#,0;0")</td>
+            </tr>
+        }
+    </tbody>
+</table>

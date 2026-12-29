@@ -1,0 +1,79 @@
+@* 1.4: az adatlap. *@
+@model WorkshopDetailsViewModel
+@{
+    Workshop workshop = Model.Workshop;
+    ViewData["Title"] = workshop.Title;
+}
+
+<h1>@workshop.Title</h1>
+<p class="lead">@workshop.Description</p>
+
+@if (workshop.ImageName is not null)
+{
+    <img src="/images/@workshop.ImageName" alt="@workshop.Title" class="img-fluid rounded mb-3 workshop-image" />
+}
+
+<dl class="row">
+    <dt class="col-sm-3">Kategória</dt>
+    <dd class="col-sm-9">@workshop.Category.Name</dd>
+    <dt class="col-sm-3">Kezdés</dt>
+    <dd class="col-sm-9">@workshop.StartsAt.ToString("yyyy. MM. dd. HH:mm")</dd>
+    <dt class="col-sm-3">Vége</dt>
+    <dd class="col-sm-9">@workshop.StartsAt.AddHours((double)workshop.DurationHours).ToString("HH:mm")</dd>
+    <dt class="col-sm-3">Oktató</dt>
+    <dd class="col-sm-9">@(workshop.Instructor?.FullName ?? "később hirdetjük ki")</dd>
+    <dt class="col-sm-3">Férőhely</dt>
+    <dd class="col-sm-9">
+        @workshop.Capacity fő, ebből szabad:
+        <span id="freeSeats" data-workshop-id="@workshop.Id" aria-live="polite">@Model.FreeSeats</span>
+        <span id="liveStatus" class="text-muted" hidden>(most nem frissül magától)</span>
+    </dd>
+    <dt class="col-sm-3">Ár</dt>
+    <dd class="col-sm-9">
+        @workshop.Price.ToString("N0") Ft
+        @if (Model.EuroPrice is decimal euroPrice)
+        {
+            <span class="text-muted">(kb. @euroPrice.ToString("N0") €)</span>
+        }
+    </dd>
+</dl>
+
+<partial name="_Booking" />
+
+@if (Model.CanEdit)
+{
+    <p><a asp-action="Edit" asp-route-id="@workshop.Id" class="btn btn-primary">Módosítás</a></p>
+}
+@if (User.IsInRole(RoleNames.Staff))
+{
+    <form asp-action="Repeat" asp-route-id="@workshop.Id" method="post" class="mb-3">
+        <a asp-area="Admin" asp-controller="Instructors" asp-action="Edit" asp-route-id="@workshop.Id" class="btn btn-secondary">Oktató</a>
+        <a asp-area="Admin" asp-controller="Images" asp-action="Edit" asp-route-id="@workshop.Id" class="btn btn-secondary">Kép</a>
+        <button type="submit" class="btn btn-secondary">Ismétlés egy hét múlva</button>
+        <a asp-action="Delete" asp-route-id="@workshop.Id" class="btn btn-outline-danger">Törlés</a>
+    </form>
+    <h2>Jelentkezők</h2>
+    <ul>
+        @foreach (Booking booking in Model.Bookings)
+        {
+            <li>@booking.User.FullName (@booking.User.Email), @booking.Seats fő</li>
+        }
+    </ul>
+    <h2>Előzmények</h2>
+    <ul>
+        @foreach (HistoryRow row in Model.History)
+        {
+            <li>
+                @row.ChangedAt.ToString("yyyy. MM. dd. HH:mm"), @row.UserName:
+                @row.PropertyName, <del>@row.OldValue</del> → @row.NewValue
+            </li>
+        }
+    </ul>
+}
+
+@* 1.4: a címet az útvonalakból számolja ki, ezért útvonalváltáskor sem romlik el. *@
+<a asp-action="Index">Vissza a foglalkozásokhoz</a>
+
+@section Scripts {
+    <script type="module" src="~/dist/workshop-live.js" asp-append-version="true"></script>
+}

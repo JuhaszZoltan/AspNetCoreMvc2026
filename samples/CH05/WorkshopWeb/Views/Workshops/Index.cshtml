@@ -1,0 +1,48 @@
+@* 1.3: a lista táblázatban. *@
+@model List<Workshop>
+@{
+    ViewData["Title"] = ViewData["Heading"];
+}
+
+<h1>@ViewData["Heading"]</h1>
+<p>
+    <a asp-action="Index">Mind</a> ·
+    <a asp-action="Index" asp-route-beginners="true">Kezdőknek</a> ·
+    <a asp-action="Index" asp-route-maxPrice="7000">Legfeljebb 7 000 Ft</a> ·
+    <a asp-action="Calendar" asp-route-year="@DateTime.Today.Year"
+       asp-route-month="@DateTime.Today.Month">Ebben a hónapban</a>
+</p>
+<p>
+    Összesen @Model.Count foglalkozás.
+    <a asp-action="Create" class="btn btn-success btn-sm ms-3">Új foglalkozás</a>
+</p>
+
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>Cím</th>
+            <th>Kategória</th>
+            <th>Kezdés</th>
+            <th class="text-end">Hossz (óra)</th>
+            <th class="text-end">Ár (Ft)</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (Workshop workshop in Model)
+        {
+            <tr>
+                <td>
+                    <a asp-action="Details" asp-route-id="@workshop.Id">@workshop.Title</a>
+                    @if (workshop.IsForBeginners)
+                    {
+                        <span class="badge text-bg-success">kezdőknek</span>
+                    }
+                </td>
+                <td>@workshop.Category.Name</td>
+                <td>@workshop.StartsAt.ToString("yyyy. MM. dd. HH:mm")</td>
+                <td class="text-end">@workshop.DurationHours</td>
+                <td class="text-end">@workshop.Price.ToString("N0")</td>
+            </tr>
+        }
+    </tbody>
+</table>

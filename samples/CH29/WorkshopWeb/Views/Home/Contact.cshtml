@@ -1,0 +1,23 @@
+@* 27.3: elérhetőség beágyazott térképpel; kulcs nélkül csak a hivatkozás marad. *@
+@using Microsoft.Extensions.Options
+@using WorkshopWeb.Options
+@inject IOptions<MapOptions> MapOptions
+@{
+    ViewData["Title"] = "Elérhetőség";
+    string place = Uri.EscapeDataString(MapOptions.Value.Place);
+    string? key = MapOptions.Value.GoogleKey;
+}
+
+<h1>Elérhetőség</h1>
+
+<p>Korong Kézművesház, @MapOptions.Value.Place</p>
+<p>
+    <a href="https://www.google.com/maps/dir/?api=1&destination=@place" target="_blank" rel="noopener">Útvonaltervezés a Google Térképen</a>
+</p>
+
+@if (key is not null)
+{
+    <iframe title="A Korong Kézművesház a térképen" class="w-100 border rounded" height="400"
+            loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen
+            src="https://www.google.com/maps/embed/v1/place?key=@key&q=@place&language=hu"></iframe>
+}

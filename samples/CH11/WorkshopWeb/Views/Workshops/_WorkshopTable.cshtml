@@ -1,0 +1,42 @@
+@* 6.1: a táblázat, amelyet a kereső és a naptár is használ. *@
+@model List<Workshop>
+
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>Cím</th>
+            <th>Kategória</th>
+            <th>Kezdés</th>
+            <th class="text-end">Hossz (óra)</th>
+            <th class="text-end">Ár (Ft)</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (Workshop workshop in Model)
+        {
+            <tr>
+                <td>
+                    <a asp-action="Details" asp-route-id="@workshop.Id">@workshop.Title</a>
+                    @if (workshop.IsForBeginners)
+                    {
+                        <span class="badge text-bg-success">kezdőknek</span>
+                    }
+                </td>
+                <td>@workshop.Category.Name</td>
+                <td>@workshop.StartsAt.ToString("yyyy. MM. dd. HH:mm")</td>
+                <td class="text-end">@workshop.DurationHours</td>
+                <td class="text-end">@workshop.Price.ToString("N0")</td>
+                <td class="text-end">
+                    @if (User.IsInRole(RoleNames.Staff))
+                    {
+                        <button type="button" class="btn btn-outline-danger btn-sm"
+                                @* 7.1: a szkript innen tudja, mit töröljön. *@
+                                data-delete-url="@Url.Action("Remove", new { id = workshop.Id })"
+                                data-title="@workshop.Title">Törlés</button>
+                    }
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

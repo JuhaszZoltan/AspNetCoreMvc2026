@@ -1,0 +1,90 @@
+@* 1.4: az adatlap. *@
+@using Microsoft.Extensions.Options
+@using WorkshopWeb.Options
+@model WorkshopDetailsViewModel
+@inject IOptions<MapOptions> MapOptions
+@{
+    Workshop workshop = Model.Workshop;
+    string title = Languages.Choose(workshop.Title, workshop.EnglishTitle);
+    ViewData["Title"] = title;
+    Info.Description = Languages.Choose(workshop.Description, workshop.EnglishDescription);
+    Info.ImagePath = workshop.ImageName is null ? null : $"/images/{workshop.ImageName}";
+    Info.HungarianPath = Slug.WorkshopPath(workshop.Id, workshop.Title);
+    Info.EnglishPath = Slug.WorkshopPath(workshop.Id, workshop.EnglishTitle ?? workshop.Title);
+}
+
+<h1>@title</h1>
+<p class="lead">@Info.Description</p>
+
+@if (workshop.ImageName is not null)
+{
+    <img src="/images/@workshop.ImageName" alt="@title" class="img-fluid rounded mb-3 workshop-image" />
+}
+
+<dl class="row">
+    <dt class="col-sm-3">@L["Kategória"]</dt>
+    <dd class="col-sm-9">@Languages.Choose(workshop.Category.Name, workshop.Category.EnglishName)</dd>
+    <dt class="col-sm-3">@L["Kezdés"]</dt>
+    <dd class="col-sm-9">@workshop.StartsAt.ToString("g")</dd>
+    <dt class="col-sm-3">@L["Vége"]</dt>
+    <dd class="col-sm-9">@workshop.StartsAt.AddHours((double)workshop.DurationHours).ToString("HH:mm")</dd>
+    <dt class="col-sm-3">@L["Oktató"]</dt>
+    <dd class="col-sm-9">@(workshop.Instructor?.FullName ?? L["később hirdetjük ki"].Value)</dd>
+    <dt class="col-sm-3">@L["Férőhely"]</dt>
+    <dd class="col-sm-9">
+        @L["{0} fő, ebből szabad:", workshop.Capacity]
+        <span id="freeSeats" data-workshop-id="@workshop.Id" aria-live="polite">@Model.FreeSeats</span>
+        <span id="liveStatus" class="text-muted" hidden>@L["(most nem frissül magától)"]</span>
+    </dd>
+    <dt class="col-sm-3">@L["Ár"]</dt>
+    <dd class="col-sm-9">
+        @workshop.Price.ToString("N0") Ft
+        @if (Model.EuroPrice is decimal euroPrice)
+        {
+            <span class="text-muted">(kb. @euroPrice.ToString("N0") €)</span>
+        }
+    </dd>
+</dl>
+
+<partial name="_Booking" />
+
+@if (Model.CanEdit)
+{
+    <p><a asp-action="Edit" asp-route-id="@workshop.Id" class="btn btn-primary">Módosítás</a></p>
+}
+@if (User.IsInRole(RoleNames.Staff))
+{
+    <form asp-action="Repeat" asp-route-id="@workshop.Id" method="post" class="mb-3">
+        <a asp-area="Admin" asp-controller="Instructors" asp-action="Edit" asp-route-id="@workshop.Id" class="btn btn-secondary">Oktató</a>
+        <a asp-area="Admin" asp-controller="Images" asp-action="Edit" asp-route-id="@workshop.Id" class="btn btn-secondary">Kép</a>
+        <button type="submit" class="btn btn-secondary">Ismétlés egy hét múlva</button>
+        <a asp-action="Delete" asp-route-id="@workshop.Id" class="btn btn-outline-danger">Törlés</a>
+    </form>
+    <h2>Jelentkezők</h2>
+    <ul>
+        @foreach (Booking booking in Model.Bookings)
+        {
+            <li>@booking.User.FullName (@booking.User.Email), @booking.Seats fő</li>
+        }
+    </ul>
+    <h2>Előzmények</h2>
+    <ul>
+        @foreach (HistoryRow row in Model.History)
+        {
+            <li>
+                @row.ChangedAt.ToString("yyyy. MM. dd. HH:mm"), @row.UserName:
+                @row.PropertyName, <del>@row.OldValue</del> → @row.NewValue
+            </li>
+        }
+    </ul>
+}
+
+@* 1.4: a címet az útvonalakból számolja ki, ezért útvonalváltáskor sem romlik el. *@
+<a asp-action="Index">@L["Vissza a foglalkozásokhoz"]</a>
+
+<script type="application/ld+json">@Json.Serialize(EventData.Create(
+    workshop, Model.FreeSeats, Info.Url, MapOptions.Value.Place))</script>
+
+@section Scripts {
+    <script type="module" src="~/dist/workshop-live.js" asp-append-version="true"></script>
+}

@@ -1,0 +1,30 @@
+@* 9.2: belépés vagy kilépés, attól függően, ki nézi az oldalt. *@
+@using Microsoft.AspNetCore.Identity
+@inject UserManager<AppUser> UserManager
+
+<ul class="navbar-nav">
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        AppUser? user = await UserManager.GetUserAsync(User);
+        <li class="nav-item">
+            <a class="nav-link text-dark" asp-area="" asp-controller="Bookings" asp-action="Index">Jelentkezéseim</a>
+        </li>
+        <li class="nav-item">
+            <span class="nav-link text-dark">@user?.FullName</span>
+        </li>
+        <li class="nav-item">
+            <form asp-area="" asp-controller="Account" asp-action="Logout">
+                <button type="submit" class="nav-link btn btn-link text-dark">Kilépés</button>
+            </form>
+        </li>
+    }
+    else
+    {
+        <li class="nav-item">
+            <a class="nav-link text-dark" asp-area="" asp-controller="Account" asp-action="Register">Regisztráció</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link text-dark" asp-area="" asp-controller="Account" asp-action="Login">Belépés</a>
+        </li>
+    }
+</ul>

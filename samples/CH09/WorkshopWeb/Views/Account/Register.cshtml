@@ -1,0 +1,36 @@
+@* 9.2: a regisztráció űrlapja. *@
+@model RegisterViewModel
+@{
+    ViewData["Title"] = "Regisztráció";
+}
+
+<h1>Regisztráció</h1>
+
+<form asp-action="Register" class="col-lg-6">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+    <div class="mb-3">
+        <label asp-for="FullName" class="form-label"></label>
+        <input asp-for="FullName" autocomplete="name" class="form-control" />
+        <span asp-validation-for="FullName" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="Email" class="form-label"></label>
+        <input asp-for="Email" autocomplete="email" class="form-control" />
+        <span asp-validation-for="Email" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="Password" class="form-label"></label>
+        <input asp-for="Password" autocomplete="new-password" class="form-control" />
+        <span asp-validation-for="Password" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="PasswordAgain" class="form-label"></label>
+        <input asp-for="PasswordAgain" autocomplete="new-password" class="form-control" />
+        <span asp-validation-for="PasswordAgain" class="text-danger"></span>
+    </div>
+    <button type="submit" class="btn btn-primary">Regisztráció</button>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

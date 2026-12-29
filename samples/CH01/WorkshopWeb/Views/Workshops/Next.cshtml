@@ -1,0 +1,17 @@
+@* 1.2: az első saját nézet; a Model egyetlen foglalkozás. *@
+@model Workshop
+@{
+    ViewData["Title"] = "A következő foglalkozás";
+}
+
+<h1>A következő foglalkozás</h1>
+<h2>@Model.Title</h2>
+<p>@Model.Description</p>
+<p>
+    Kezdés: @Model.StartsAt.ToString("yyyy. MM. dd. HH:mm"),
+    ár: @Model.Price Ft
+</p>
+@if (Model.IsForBeginners)
+{
+    <p><strong>Kezdőknek is ajánljuk.</strong></p>
+}

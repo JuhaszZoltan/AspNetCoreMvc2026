@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+@* 33.3: a keret a ház nevével. *@
+<html lang="hu">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] – @Tenant.Name</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <nav class="navbar border-bottom mb-3">
+        <div class="container">
+            <a class="navbar-brand" asp-controller="Workshops" asp-action="Index">@Tenant.Name</a>
+            <a asp-controller="Bookings" asp-action="Index">Munkatársaknak</a>
+        </div>
+    </nav>
+    <main class="container">
+        @if (TempData["Message"] is string message)
+        {
+            <p class="alert alert-success">@message</p>
+        }
+        @RenderBody()
+    </main>
+</body>
+</html>

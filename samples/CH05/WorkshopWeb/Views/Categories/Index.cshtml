@@ -1,0 +1,27 @@
+@* 3.5: a kategóriák, a meghirdetett foglalkozások számával. *@
+@model List<CategoryListItem>
+@{
+    ViewData["Title"] = "Kategóriák";
+}
+
+<h1>Kategóriák</h1>
+
+<table class="table">
+    <thead>
+        <tr>
+            <th>Név</th>
+            <th class="text-end">Foglalkozások</th>
+            <th class="text-end">Legolcsóbb (Ft)</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (CategoryListItem category in Model)
+        {
+            <tr>
+                <td>@category.Name</td>
+                <td class="text-end">@category.WorkshopCount</td>
+                <td class="text-end">@(category.CheapestPrice?.ToString("N0") ?? "–")</td>
+            </tr>
+        }
+    </tbody>
+</table>

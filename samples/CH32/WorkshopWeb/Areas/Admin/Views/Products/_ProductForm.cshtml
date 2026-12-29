@@ -1,0 +1,31 @@
+@* 25.1: a két űrlap közös mezői. *@
+@model ProductFormViewModel
+
+<div class="mb-3">
+    <label asp-for="Name" class="form-label"></label>
+    <input asp-for="Name" class="form-control" />
+    <span asp-validation-for="Name" class="text-danger"></span>
+</div>
+<div class="mb-3">
+    <label asp-for="Description" class="form-label"></label>
+    <textarea asp-for="Description" class="form-control" rows="2"></textarea>
+    <span asp-validation-for="Description" class="text-danger"></span>
+</div>
+<div class="mb-3">
+    <label asp-for="Price" class="form-label"></label>
+    <input asp-for="Price" class="form-control" />
+    <span asp-validation-for="Price" class="text-danger"></span>
+</div>
+<fieldset class="mb-3">
+    <legend class="fs-6">Címkék</legend>
+    @foreach (Tag tag in Model.Tags)
+    {
+        <div class="form-check form-check-inline">
+            <input type="checkbox" name="TagIds" value="@tag.Id" id="tag-@tag.Id"
+                   checked="@Model.TagIds.Contains(tag.Id)" class="form-check-input" />
+            <label for="tag-@tag.Id" class="form-check-label">@tag.Name</label>
+        </div>
+    }
+</fieldset>
+<button type="submit" class="btn btn-primary">Mentés</button>
+<a asp-action="Index" class="btn btn-link">Mégse</a>

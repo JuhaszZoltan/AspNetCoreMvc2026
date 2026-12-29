@@ -1,0 +1,36 @@
+@* 25.5: a vevő rendelései. *@
+@model List<Order>
+@{
+    ViewData["Title"] = "Rendeléseim";
+}
+
+<h1>Rendeléseim</h1>
+
+@if (Model.Count == 0)
+{
+    <p>Még nem rendeltél semmit. <a asp-controller="Shop" asp-action="Index">Nézz körül a boltban!</a></p>
+}
+else
+{
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Szám</th>
+                <th>Mikor?</th>
+                <th>Tételek</th>
+                <th class="text-end">Összesen</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (Order order in Model)
+            {
+                <tr>
+                    <td><a asp-action="Details" asp-route-id="@order.Id">@order.Id</a></td>
+                    <td>@order.CreatedAt.ToString("yyyy. MM. dd. HH:mm")</td>
+                    <td>@string.Join(", ", order.Items.Select(i => i.ProductName))</td>
+                    <td class="text-end">@order.Total.ToString("N0") Ft</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

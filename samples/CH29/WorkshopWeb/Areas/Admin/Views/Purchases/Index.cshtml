@@ -1,0 +1,42 @@
+@* 29.1: az anyagrendelések. *@
+@model List<Purchase>
+@{
+    ViewData["Title"] = "Anyagrendelések";
+}
+
+<h1>Anyagrendelések</h1>
+
+<p>
+    <a asp-action="Create" class="btn btn-success btn-sm">Új rendelés</a>
+</p>
+
+@if (Model.Count == 0)
+{
+    <p>Még nincs rendelés.</p>
+}
+else
+{
+    <table class="table align-middle">
+        <thead>
+            <tr>
+                <th>Szám</th>
+                <th>Beszállító</th>
+                <th>Mikorra?</th>
+                <th>Ki vette fel?</th>
+                <th class="text-end">Összeg</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (Purchase purchase in Model)
+            {
+                <tr>
+                    <td><a asp-action="Details" asp-route-id="@purchase.Id">@purchase.Id</a></td>
+                    <td>@purchase.Supplier.Name</td>
+                    <td>@purchase.NeededBy.ToString("yyyy. MM. dd.")</td>
+                    <td>@purchase.CreatedBy.FullName</td>
+                    <td class="text-end text-nowrap">@purchase.Total.ToString("N0") Ft</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

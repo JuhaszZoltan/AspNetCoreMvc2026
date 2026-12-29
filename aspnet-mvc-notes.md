@@ -83,7 +83,7 @@ A **Jó tudni** dobozok gyakorlati tanácsok. Az **Elmélet** dobozok a minták 
 > 3. **Csak azt tartsd meg, amit értesz.** Ha egy sort nem tudsz elmondani a melletted ülőnek, töröld ki.
 > 4. **Másnap még egyszer,** üres fájlból, segítség nélkül. Ha megy, a tiéd. Ha nem, most derült ki, és nem a vizsgán.
 
-A 03. fejezet kezdőadatai (`seed-data-1.cs`, `seed-data-2.cs`) a `data` mappában vannak, és a jegyzet [legfrissebb kiadásánál](https://github.com/JuhaszZoltan/AspNetCoreMvc2026/releases/latest) egy zipben is letölthetők. A minta adatokban a foglalkozások dátuma a futtatás napjához igazodik, ezért nálad más dátumok lesznek. A nevek és az adatok kitaláltak. A kódrészletekben a `// …` és az `@* … *@` jel a változatlanul maradó részt jelöli.
+**Elakadtál, vagy kihagytál egy fejezetet?** A [`samples`](samples) mappában minden fejezet végállapota megvan, magyarázó megjegyzésekkel. A [`data`](data) mappában a kezdőadatok vannak. A [legfrissebb kiadásnál](https://github.com/JuhaszZoltan/AspNetCoreMvc2026/releases/latest) mindkettő zipben is letölthető. A minta adatokban a foglalkozások dátuma a futtatás napjához igazodik, ezért nálad más dátumok lesznek. A nevek és az adatok kitaláltak. A kódrészletekben a `// …` és az `@* … *@` jel a változatlanul maradó részt jelöli.
 
 ---
 
@@ -95,6 +95,7 @@ A 03. fejezet kezdőadatai (`seed-data-1.cs`, `seed-data-2.cs`) a `data` mappáb
 | **Előfeltétel** | C#: osztály, `List<T>`, LINQ (`OrderBy`, `FirstOrDefault`); HTML és Bootstrap-alapok |
 | **Emlékeztető** | Bootstrap: [Tables](https://getbootstrap.com/docs/5.3/content/tables/), [Badges](https://getbootstrap.com/docs/5.3/components/badge/), [Navbar](https://getbootstrap.com/docs/5.3/components/navbar/); MDN: [A HTTP áttekintése](https://developer.mozilla.org/docs/Web/HTTP/Guides/Overview) |
 | **Becsült idő** | 1 hét (kb. 4 óra) |
+| **Mintakód** | [`samples/CH01`](samples/CH01): a fejezet végi állapot |
 
 Beírsz egy címet a böngészőbe, és megjelenik egy oldal. A kettő között a böngésző egy **kérést** (request) küldött a szervernek, a szerver pedig egy **választ** (response) adott vissza, benne a HTML-lel. Ebben a jegyzetben a szervert írod meg: azt a programot, amelyik a kéréshez elkészíti az oldalt.
 
@@ -601,6 +602,7 @@ ViewDataDictionary instance requires a model item of type
 | **Előfeltétel** | 01. fejezet |
 | **Emlékeztető** | Bootstrap: [Cards](https://getbootstrap.com/docs/5.3/components/card/), [Grid](https://getbootstrap.com/docs/5.3/layout/grid/) |
 | **Becsült idő** | 1 hét (kb. 4 óra) |
+| **Mintakód** | [`samples/CH02`](samples/CH02): a fejezet végi állapot; innen indulsz: [`CH01`](samples/CH01) |
 
 Az első fejezetben minden címhez egy action, minden actionhöz egy nézet és egy modell tartozott. Most ezeket lazítod: egy action többféle választ is adhat, egy oldal több paramétert is fogadhat, egy nézetet több action is használhat, és egy nézet többféle adatot is megjeleníthet.
 
@@ -1022,6 +1024,7 @@ Az első fejezetben minden címhez egy action, minden actionhöz egy nézet és 
 | **Előfeltétel** | 01–02. fejezet; SQL: tábla, elsődleges és idegen kulcs, `JOIN`; LINQ |
 | **Emlékeztető** | a dependency injection és az `async`/`await` részletesebben: [Web API-jegyzet](https://github.com/JuhaszZoltan/AspNetCoreWebApi2026), 2. és 3. fejezet |
 | **Becsült idő** | 2 hét (kb. 8 óra) |
+| **Mintakód** | [`samples/CH03`](samples/CH03): a fejezet végi állapot; innen indulsz: [`CH02`](samples/CH02) |
 
 Eddig a foglalkozások egy C#-listában voltak: újraindításkor minden visszaállt, új foglalkozást pedig csak a kód átírásával lehetett felvenni. Most adatbázisba kerülnek. A táblákat nem kézzel hozod létre, hanem a C#-osztályokból: ezt hívják **code-first** megközelítésnek.
 
@@ -1157,7 +1160,7 @@ Eddig a foglalkozások egy C#-listában voltak: újraindításkor minden vissza�
 
 **Működés:**
 
-1. Hozd létre a `Data/SeedData.cs` fájlt, és másold bele a jegyzet `data` mappájából a `seed-data-1.cs` tartalmát. Nézd át: a dátumok a mai naphoz képest értendők, és az utolsó foglalkozás (Üvegfestés) szándékosan 14 nappal ezelőtti.
+1. Hozd létre a `Data/SeedData.cs` fájlt, és másold bele a jegyzet `data` mappájából a [`seed-data-1.cs`](data/seed-data-1.cs) tartalmát. Nézd át: a dátumok a mai naphoz képest értendők, és az utolsó foglalkozás (Üvegfestés) szándékosan 14 nappal ezelőtti.
 2. A `Program.cs`-ben a regisztráció kiegészül:
 
    ```csharp
@@ -1375,7 +1378,7 @@ Eddig a foglalkozások egy C#-listában voltak: újraindításkor minden vissza�
 
    A 14 meglévő sor 0-s kategóriát kapna, ilyen kategória viszont nincs, ezért az idegen kulcs nem jöhet létre. Az EF Core az egész migrációt visszavonta: az adatbázis olyan, mint előtte.
 4. Írd át a `defaultValue` értékét 1-re, és add ki újra az `Update-Database` parancsot. Most minden foglalkozás a Kerámia kategóriába került. Egy éles rendszerben innen a szerkesztőfelületen lehetne besorolni őket.
-5. Fejlesztés közben egyszerűbb az út: másold a `SeedData.cs` fájlba a `seed-data-2.cs` tartalmát (ebben már kategória is van), majd `Drop-Database` és `Update-Database`.
+5. Fejlesztés közben egyszerűbb az út: másold a `SeedData.cs` fájlba a [`seed-data-2.cs`](data/seed-data-2.cs) tartalmát (ebben már kategória is van), majd `Drop-Database` és `Update-Database`.
 6. A lista `Index` lekérdezésébe és a másik két oldaléba is kerüljön be az `Include`, a nézetekbe pedig a kategória neve:
 
    ```csharp
@@ -1492,7 +1495,7 @@ InvalidOperationException: The LINQ expression 'DbSet<Workshop>()
 
 **D)** `(await context.Workshops.ToListAsync()).Where(w => w.Price <= 7000)`. Az eredmény jó. Mit látsz az SQL-ben, és miért baj ez százezer sornál?
 
-**E)** A `seed-data-2.cs` egyik foglalkozásánál kimarad a `CategoryId`. A fordító nem szól. Mi történik az `Update-Database` végén?
+**E)** A [`seed-data-2.cs`](data/seed-data-2.cs) egyik foglalkozásánál kimarad a `CategoryId`. A fordító nem szól. Mi történik az `Update-Database` végén?
 
 **F)** Az `Update-Database` után módosítottad a `SeedData` egyik árát, de az oldalon a régi ár látszik, hiába adod ki újra a parancsot. Miért?
 
@@ -1515,6 +1518,7 @@ InvalidOperationException: The LINQ expression 'DbSet<Workshop>()
 | **Előfeltétel** | 01–03. fejezet; HTML-űrlap (`form`, `label`, `input`, `select`) |
 | **Emlékeztető** | Bootstrap: [Form controls](https://getbootstrap.com/docs/5.3/forms/form-control/), [Select](https://getbootstrap.com/docs/5.3/forms/select/); MDN: [`form`](https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/form) |
 | **Becsült idő** | 2 hét (kb. 8 óra) |
+| **Mintakód** | [`samples/CH04`](samples/CH04): a fejezet végi állapot; innen indulsz: [`CH03`](samples/CH03) |
 
 Eddig az oldalak csak mutattak. Most az adat visszafelé is elindul: a felhasználó kitölt egy űrlapot, és abból új sor lesz az adatbázisban. A fejezet végére a foglalkozásokat a böngészőből lehet felvenni, módosítani és törölni.
 
@@ -2014,6 +2018,7 @@ Egyelőre bárki szerkeszthet. Belépés és jogosultság a 09. fejezetben jön,
 | **Előfeltétel** | 04. fejezet |
 | **Emlékeztető** | MDN: [Client-side form validation](https://developer.mozilla.org/docs/Learn_web_development/Extensions/Forms/Form_validation) |
 | **Becsült idő** | 1 hét (kb. 4 óra) |
+| **Mintakód** | [`samples/CH05`](samples/CH05): a fejezet végi állapot; innen indulsz: [`CH04`](samples/CH04) |
 
 Az űrlap most is visszautasítja az üres mezőt, de angolul, és mást nem ellenőriz: felvehető −5 fős, 2020-ban kezdődő, 0,3 órás foglalkozás is. A fejezetben négyféle szabályt írsz:
 
@@ -2355,6 +2360,7 @@ Az űrlap most is visszautasítja az üres mezőt, de angolul, és mást nem ell
 | **Előfeltétel** | 03–04. fejezet |
 | **Emlékeztető** | Bootstrap: [Pagination](https://getbootstrap.com/docs/5.3/components/pagination/) |
 | **Becsült idő** | 1 hét (kb. 5 óra) |
+| **Mintakód** | [`samples/CH06`](samples/CH06): a fejezet végi állapot; innen indulsz: [`CH05`](samples/CH05) |
 
 Tizenhárom foglalkozás még elfér egy oldalon, ezerháromszáz már nem. A valódi alkalmazások listái kereshetők, rendezhetők és lapozhatók. Ebben a fejezetben ilyenné alakítod a `/workshops` oldalt, úgy, hogy minden állapotának saját, elküldhető címe legyen.
 
@@ -2748,6 +2754,7 @@ Tizenhárom foglalkozás még elfér egy oldalon, ezerháromszáz már nem. A va
 | **Előfeltétel** | 04. és 06. fejezet; JavaScript: DOM, eseménykezelés, `fetch`, `async`/`await` |
 | **Emlékeztető** | MDN: [A `fetch` használata](https://developer.mozilla.org/docs/Web/API/Fetch_API/Using_Fetch), [`dataset`](https://developer.mozilla.org/docs/Web/API/HTMLElement/dataset), [`FormData`](https://developer.mozilla.org/docs/Web/API/FormData) |
 | **Becsült idő** | 1 hét (kb. 5 óra) |
+| **Mintakód** | [`samples/CH07`](samples/CH07): a fejezet végi állapot; innen indulsz: [`CH06`](samples/CH06) |
 
 Eddig minden kattintás új oldalt töltött be. Ez a legtöbb helyen jó: egyszerű, a *Vissza* gomb működik, a címek elküldhetők. Néhány ponton viszont zavaró. Ha tíz foglalkozást törölsz, tízszer kell a megerősítő oldalra menned és vissza; keresésnél pedig jó lenne gépelés közben látni a találatokat.
 
@@ -3074,6 +3081,7 @@ A fejezetben az oldal szerveroldali marad, és csak ott kap JavaScriptet, ahol a
 | **Előfeltétel** | 03–07. fejezet |
 | **Emlékeztető** | a service réteg és a naplózás részletesebben: [Web API-jegyzet](https://github.com/JuhaszZoltan/AspNetCoreWebApi2026), 7. fejezet |
 | **Becsült idő** | 1 hét (kb. 5 óra) |
+| **Mintakód** | [`samples/CH08`](samples/CH08): a fejezet végi állapot; innen indulsz: [`CH07`](samples/CH07) |
 
 Az alkalmazás működik, de a `WorkshopsController` közel háromszáz sorosra nőtt: lekérdez, ellenőriz, ment, átirányít. A fejezetben semmi új nem jelenik meg az oldalakon, a kód mégis sokat javul: könnyebben olvasható, a hibák érthető oldalt kapnak, és ami történt, annak nyoma marad.
 
@@ -3488,6 +3496,7 @@ Próbáld ki előbb a bajt: nyisd meg a `/workshops/edit/2` oldalt két böngés
 | **Előfeltétel** | 04–05. és 08. fejezet |
 | **Emlékeztető** | MDN: [HTTP-sütik](https://developer.mozilla.org/docs/Web/HTTP/Guides/Cookies); token alapú belépés (JWT): [Web API-jegyzet](https://github.com/JuhaszZoltan/AspNetCoreWebApi2026) |
 | **Becsült idő** | 2 hét (kb. 8 óra) |
+| **Mintakód** | [`samples/CH09`](samples/CH09): a fejezet végi állapot; innen indulsz: [`CH08`](samples/CH08) |
 
 Eddig bárki törölhetett bármit. A fejezet végére a látogatók regisztrálhatnak és beléphetnek, a foglalkozásokat csak a munkatársak szerkeszthetik, és ők nevezhetnek ki új munkatársat is.
 
@@ -4007,6 +4016,7 @@ Két fogalmat érdemes elejétől külön kezelni:
 | **Előfeltétel** | 08–09. fejezet |
 | **Emlékeztető** | tranzakció és egyidejű foglalás API-ban: [Web API-jegyzet](https://github.com/JuhaszZoltan/AspNetCoreWebApi2026) |
 | **Becsült idő** | 2 hét (kb. 8 óra) |
+| **Mintakód** | [`samples/CH10`](samples/CH10): a fejezet végi állapot; innen indulsz: [`CH09`](samples/CH09) |
 
 Új technika ebben a fejezetben alig van. Azt gyakorolod, ahogyan egy munkahelyen dolgozni fogsz: kapsz egy mondatot, és abból kell működő funkciót csinálnod. A mondat most ez:
 
@@ -4532,6 +4542,7 @@ Egy új funkció szinte mindig hat a régiekre. Nézd végig, hol használjátok
 | **Előfeltétel** | 10. fejezet |
 | **Emlékeztető** | xUnit-alapok, `WebApplicationFactory`: [Web API-jegyzet, 9. fejezet](https://github.com/JuhaszZoltan/AspNetCoreWebApi2026) |
 | **Becsült idő** | 1,5 hét (kb. 6 óra) |
+| **Mintakód** | [`samples/CH11`](samples/CH11): a fejezet végi állapot; innen indulsz: [`CH10`](samples/CH10) |
 
 Az *Ellenőrizd* táblázatokat eddig kézzel kattintottad végig. A 10. fejezet végén ez már fél óra, és minden változtatás után újra kellene kezdeni, mert egy új funkció a régit is elronthatja. A géppel ellenőrizhető részét ezért rábízzuk a gépre.
 
@@ -4964,6 +4975,7 @@ public async Task UnknownPage_ReturnsNotFound(string url)
 | **Előfeltétel** | 10. fejezet (a 12.3-hoz a 8. és a 9. is) |
 | **Emlékeztető** | az API közzététele IIS alá: [Web API-jegyzet, függelék](https://github.com/JuhaszZoltan/AspNetCoreWebApi2026) |
 | **Becsült idő** | 1 hét (kb. 4 óra) |
+| **Mintakód** | [`samples/CH12`](samples/CH12): a fejezet végi állapot; innen indulsz: [`CH11`](samples/CH11) |
 
 A saját gépeden tizennégy foglalkozással minden gyors. Ez a fejezet arról szól, mi lesz, ha több adat és több látogató van, és hogyan jut el az alkalmazás a gépedről egy szerverre.
 
@@ -5280,7 +5292,7 @@ A `@using (Html.BeginForm("Create", "Workshops"))` is, sőt a tokent is beletesz
 
 ## C. MySQL és MariaDB
 
-A XAMPP adatbázisa a **MariaDB**, a MySQL közeli rokona. A mintaalkalmazás néhány módosítással ezen is fut. Mindent kipróbáltunk MySQL 8.4-gyel és MariaDB-vel (10.4 és 10.11).
+A XAMPP adatbázisa a **MariaDB**, a MySQL közeli rokona. A mintaalkalmazás néhány módosítással ezen is fut. Mindent kipróbáltunk MySQL 8.4-gyel és MariaDB-vel (10.4 és 10.11). A kész változat a [`samples/APPENDIX-C-MYSQL`](samples/APPENDIX-C-MYSQL) mappában van, a 12. fejezet végállapotából készült.
 
 ### C.1 A módosítások
 
@@ -5353,6 +5365,8 @@ public class MariaDbLockInterceptor : DbCommandInterceptor
 
 A `Program.cs`-ben a `UseMySQL(…)` után: `.AddInterceptors(new MariaDbLockInterceptor())`. MySQL mellett sem okoz gondot, tehát maradhat a kódban. (Ez a `MySql.EntityFrameworkCore` 10.0.12-es változatára igaz; egy későbbi kijavíthatja, akkor az osztály törölhető.)
 
+MariaDB-vel az `Update-Database` a végén ezt is kiírhatja: `An error occurred using a transaction.` Ha utána a `Done.` sor áll, a migráció sikerült: az adatbázisban ott vannak a táblák és a kezdőadatok.
+
 ### C.3 Meglévő adatbázisból
 
 Ha az adatbázis már készen van (a vizsgán gyakori), nem te írod az osztályokat, hanem az EF Core készíti el a táblákból:
@@ -5408,5 +5422,3 @@ Migráció ilyenkor nincs. (Ha az osztályaidban `DateOnly` vagy `TimeOnly` van,
 | `Update-Database Név` | vissza- vagy előrelépés a megadott migrációig |
 | `Drop-Database` | a teljes adatbázis törlése |
 | `Script-Migration -Idempotent` | SQL-szkript az éles adatbázishoz |
-
----

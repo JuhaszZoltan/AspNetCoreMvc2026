@@ -1,0 +1,16 @@
+@* 15.5: az üres hibaválaszok oldala. *@
+@model int
+@{
+    (string title, string text) = Model switch
+    {
+        404 => ("Nincs ilyen oldal", "Lehet, hogy elírtad a címet, vagy a foglalkozást már törölték."),
+        400 => ("Ezt a kérést nem tudjuk feldolgozni", "Töltsd be újra az oldalt, és próbáld meg még egyszer."),
+        503 => ("Karbantartás", "Néhány perc múlva újra nyitva vagyunk."),
+        _ => ("Valami nem sikerült", $"A szerver válasza: {Model}.")
+    };
+    ViewData["Title"] = title;
+}
+
+<h1>@title</h1>
+<p>@text</p>
+<p><a asp-controller="Workshops" asp-action="Index">Foglalkozások</a></p>

@@ -1,0 +1,6 @@
+bin/
+obj/
+wwwroot/dist/
+App_Data/
+.env
+backup/

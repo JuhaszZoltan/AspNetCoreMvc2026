@@ -1,0 +1,24 @@
+@* 29.4: a saját kérések és a félbehagyott piszkozat. *@
+@model List<GroupRequest>
+@{
+    ViewData["Title"] = "Csoportos foglalkozás";
+    bool hasDraft = Model.Any(r => r.SubmittedAt is null);
+}
+
+<h1>Csoportos foglalkozás</h1>
+
+<p>Osztálynak, munkahelyi csapatnak, baráti társaságnak: 6 és 40 fő között.</p>
+
+<p>
+    <a asp-action="Plan" class="btn btn-success btn-sm">@(hasDraft ? "Folytatom a kérést" : "Új kérés")</a>
+</p>
+
+<ul class="list-group">
+    @foreach (GroupRequest request in Model)
+    {
+        <li class="list-group-item d-flex justify-content-between">
+            <span>@(request.Category?.Name ?? "Még nincs kiválasztva"), @request.Date?.ToString("yyyy. MM. dd.")</span>
+            <span class="text-muted">@(request.SubmittedAt is null ? "piszkozat" : $"elküldve: {request.SubmittedAt:yyyy. MM. dd.}")</span>
+        </li>
+    }
+</ul>

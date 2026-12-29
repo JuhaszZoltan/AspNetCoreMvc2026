@@ -1,0 +1,31 @@
+@* 29.4: a 3. lépés: átnézés és beküldés. *@
+@model GroupRequest
+@{
+    ViewData["Title"] = "Csoportos foglalkozás: ellenőrzés";
+}
+
+<h1>Csoportos foglalkozás</h1>
+
+<partial name="_Steps" model='"Summary"' />
+
+<dl class="row">
+    <dt class="col-sm-3">Mit?</dt>
+    <dd class="col-sm-9">@Model.Category?.Name</dd>
+    <dt class="col-sm-3">Hányan?</dt>
+    <dd class="col-sm-9">@Model.Headcount fő</dd>
+    <dt class="col-sm-3">Mikor?</dt>
+    <dd class="col-sm-9">@Model.Date?.ToString("yyyy. MMMM d., dddd")</dd>
+    <dt class="col-sm-3">Kik?</dt>
+    <dd class="col-sm-9">@Model.Organization, @Model.Phone</dd>
+    @if (Model.Note is not null)
+    {
+        <dt class="col-sm-3">Megjegyzés</dt>
+        <dd class="col-sm-9">@Model.Note</dd>
+    }
+</dl>
+
+<form asp-action="Summary">
+    <input type="hidden" asp-for="Version" />
+    <button type="submit" class="btn btn-success">Elküldöm</button>
+    <a asp-action="Plan" class="btn btn-link">Módosítom</a>
+</form>

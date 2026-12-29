@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="HousesWeb.Tests/HousesWeb.Tests.csproj" />
+  <Project Path="HousesWeb/HousesWeb.csproj" />
+  <Project Path="WorkshopPartner/WorkshopPartner.csproj" />
+  <Project Path="WorkshopWeb.Tests/WorkshopWeb.Tests.csproj" />
+  <Project Path="WorkshopWeb/WorkshopWeb.csproj" />
+</Solution>

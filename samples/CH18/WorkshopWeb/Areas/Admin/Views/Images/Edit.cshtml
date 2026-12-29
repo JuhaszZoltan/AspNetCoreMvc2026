@@ -1,0 +1,25 @@
+@* 18.1: fájlfeltöltés; a multipart kódolás nélkül csak a fájl neve menne el. *@
+@model Workshop
+@{
+    ViewData["Title"] = $"Kép: {Model.Title}";
+}
+
+<h1>Kép: @Model.Title</h1>
+
+@if (Model.ImageName is not null)
+{
+    <img src="/images/@Model.ImageName" alt="A jelenlegi kép" class="img-fluid mb-3" style="max-width: 20rem" />
+    <form asp-action="Delete" asp-route-id="@Model.Id" method="post" class="mb-3">
+        <button type="submit" class="btn btn-outline-danger btn-sm">Kép törlése</button>
+    </form>
+}
+
+<form asp-action="Edit" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data">
+    <div class="mb-3">
+        <label for="file" class="form-label">Új kép (JPEG, PNG vagy WebP, legfeljebb 10 MB)</label>
+        <input type="file" id="file" name="file" class="form-control"
+               accept="image/jpeg,image/png,image/webp" />
+        <span class="text-danger">@Html.ValidationMessage("file")</span>
+    </div>
+    <button type="submit" class="btn btn-primary">Feltöltés</button>
+</form>

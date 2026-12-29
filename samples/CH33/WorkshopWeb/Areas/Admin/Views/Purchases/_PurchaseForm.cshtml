@@ -1,0 +1,62 @@
+@* 29.1: fej, tételek és egy sablonsor, amelyet a szkript másol. *@
+@model PurchaseFormViewModel
+@{
+    ViewData["Materials"] = Model.Materials;
+}
+
+<div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+<div class="row">
+    <div class="col-sm-5 mb-3">
+        <label asp-for="SupplierId" class="form-label"></label>
+        <select asp-for="SupplierId" asp-items="Model.Suppliers" class="form-select"
+                data-materials-url="@Url.Action("Materials")" required>
+            <option value="">– válassz –</option>
+        </select>
+        <span asp-validation-for="SupplierId" class="text-danger"></span>
+    </div>
+    <div class="col-sm-3 mb-3">
+        <label asp-for="NeededBy" class="form-label"></label>
+        <input asp-for="NeededBy" class="form-control" required />
+        <span asp-validation-for="NeededBy" class="text-danger"></span>
+    </div>
+</div>
+
+<table class="table align-middle">
+    <thead>
+        <tr>
+            <th class="w-50">Anyag</th>
+            <th>Mennyiség</th>
+            <th class="text-end">Összeg</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody id="rows">
+        @for (int i = 0; i < Model.Items.Count; i++)
+        {
+            <partial name="_PurchaseRow" for="Items[i]" />
+        }
+    </tbody>
+    <tfoot>
+        <tr>
+            <td colspan="2">
+                <button type="button" id="add-row" class="btn btn-outline-primary btn-sm">Új sor</button>
+                <span asp-validation-for="Items" class="text-danger"></span>
+            </td>
+            <td id="total" class="text-end fw-bold text-nowrap"></td>
+            <td></td>
+        </tr>
+    </tfoot>
+</table>
+
+<template id="row-template">
+    <partial name="_PurchaseRow" model="new PurchaseRowViewModel()" />
+</template>
+
+<div class="mb-3">
+    <label asp-for="Note" class="form-label"></label>
+    <textarea asp-for="Note" class="form-control" rows="2"></textarea>
+    <span asp-validation-for="Note" class="text-danger"></span>
+</div>
+<button type="submit" class="btn btn-primary">Mentés</button>
+<a asp-action="Index" class="btn btn-link">Mégse</a>

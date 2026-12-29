@@ -1,0 +1,17 @@
+@* 19.3: a tartalék kódok, egyetlen alkalommal. *@
+@model List<string>
+@{
+    ViewData["Title"] = "Tartalék kódok";
+}
+
+<h1>Tartalék kódok</h1>
+
+<p>Bekapcsolva. Ha elveszik a telefonod, ezekkel tudsz belépni, mindegyikkel egyszer.
+Írd fel őket: <strong>többször nem mutatjuk meg.</strong></p>
+
+<ul class="list-unstyled font-monospace">
+    @foreach (string code in Model)
+    {
+        <li>@code</li>
+    }
+</ul>

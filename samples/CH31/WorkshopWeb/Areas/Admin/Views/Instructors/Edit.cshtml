@@ -1,0 +1,16 @@
+@* 19.1: az oktató kijelölése. *@
+@model Workshop
+@{
+    ViewData["Title"] = $"Oktató: {Model.Title}";
+}
+
+<h1>Oktató: @Model.Title</h1>
+
+<form asp-action="Edit" asp-route-id="@Model.Id" method="post" class="col-lg-6">
+    <div class="mb-3">
+        <label for="email" class="form-label">Az oktató e-mail-címe</label>
+        <input type="email" id="email" name="email" value="@Model.Instructor?.Email" class="form-control" />
+        <span class="text-danger">@Html.ValidationMessage("email")</span>
+    </div>
+    <button type="submit" class="btn btn-primary">Mentés</button>
+</form>

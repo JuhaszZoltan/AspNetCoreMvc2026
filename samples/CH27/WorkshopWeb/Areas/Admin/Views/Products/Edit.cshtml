@@ -1,0 +1,15 @@
+@* 25.1: a termék módosítása; a készlet nem itt változik. *@
+@model ProductFormViewModel
+@{
+    ViewData["Title"] = "Termék módosítása";
+}
+
+<h1>Termék módosítása</h1>
+
+<form asp-action="Edit" class="col-lg-6">
+    <partial name="_ProductForm" />
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

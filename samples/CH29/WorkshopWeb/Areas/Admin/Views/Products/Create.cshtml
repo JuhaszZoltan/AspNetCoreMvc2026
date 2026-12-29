@@ -1,0 +1,15 @@
+@* 25.1: új termék. *@
+@model ProductFormViewModel
+@{
+    ViewData["Title"] = "Új termék";
+}
+
+<h1>Új termék</h1>
+
+<form asp-action="Create" class="col-lg-6">
+    <partial name="_ProductForm" />
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

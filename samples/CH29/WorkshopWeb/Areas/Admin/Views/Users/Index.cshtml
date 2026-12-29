@@ -1,0 +1,36 @@
+@* 9.4: felhasználók és munkatársi joguk. *@
+@model List<UserListItem>
+@{
+    ViewData["Title"] = "Felhasználók";
+}
+
+<h1>Felhasználók</h1>
+
+<table class="table">
+    <thead>
+        <tr>
+            <th>Név</th>
+            <th>E-mail-cím</th>
+            <th>Munkatárs</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (UserListItem user in Model)
+        {
+            <tr>
+                <td>@user.FullName</td>
+                <td>@user.Email</td>
+                <td>@(user.IsStaff ? "igen" : "nem")</td>
+                <td class="text-end">
+                    <form asp-action="SetStaff" asp-route-id="@user.Id"
+                          asp-route-isStaff="@(user.IsStaff ? "false" : "true")">
+                        <button type="submit" class="btn btn-outline-primary btn-sm">
+                            @(user.IsStaff ? "Visszavonás" : "Legyen munkatárs")
+                        </button>
+                    </form>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

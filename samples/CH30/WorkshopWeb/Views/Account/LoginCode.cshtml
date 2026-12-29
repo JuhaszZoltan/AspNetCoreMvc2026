@@ -1,0 +1,21 @@
+@* 19.3: a belépés második lépése. *@
+@model LoginCodeViewModel
+@{
+    ViewData["Title"] = "Belépés, második lépés";
+}
+
+<h1>Belépés, második lépés</h1>
+
+<p>Írd be a hitelesítő alkalmazás kódját. Ha a telefonod nincs nálad, egy tartalék kód is jó.</p>
+
+<form asp-action="LoginCode" class="col-lg-4">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+    <input type="hidden" asp-for="RememberMe" />
+    <input type="hidden" asp-for="ReturnUrl" />
+    <div class="mb-3">
+        <label asp-for="Code" class="form-label"></label>
+        <input asp-for="Code" autocomplete="one-time-code" class="form-control" autofocus />
+        <span asp-validation-for="Code" class="text-danger"></span>
+    </div>
+    <button type="submit" class="btn btn-primary">Belépés</button>
+</form>

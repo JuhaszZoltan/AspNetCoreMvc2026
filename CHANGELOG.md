@@ -2,6 +2,21 @@
 
 A formátum a [Keep a Changelog](https://keepachangelog.com/) ajánlását követi, a verziószámok a [Semantic Versioning](https://semver.org/lang/hu/) szerint változnak.
 
+## [0.34.1] – 2026-12-29
+
+Kész programok a fejezetekhez, és hivatkozások a feladatok fájljaira.
+
+### Hozzáadva
+
+- `samples` mappa: az alkalmazás a fejezetek végén, magyarázó megjegyzésekkel; mind a 31 állapot külön megnyitható. A C függelék MySQL-es változata is megvan. A README.md az indítást és a szükséges beállításokat írja le.
+- Minden fejezet táblázatában **Mintakód** sor: hol van a fejezet végállapota, és honnan indulsz.
+- A kiadásnál külön zip a mintaprogramokkal.
+
+### Módosítva
+
+- A `data` mappa fájljainak neve hivatkozás (3.2, 3.4, 17.1, 26.1, 34.1 feladat).
+- PDF: a hivatkozások a kiadás saját változatára mutatnak.
+
 ## [0.34] – 2026-12-28
 
 A II. rész négy új fejezete: az irodai munka és a nyilvános oldal gyakori feladatai, valamint a több ügyfelet kiszolgáló alkalmazás.
@@ -65,6 +80,7 @@ Az első kiadás: mind a tizenkét fejezet és a függelék kész, lektorálásr
 - Függelék: a régi ASP.NET MVC és a mai megfelelői, hibaelhárítás, MySQL és MariaDB, puska.
 - `data`: a 03. fejezet két kezdőadat-fájlja, a kiadás mellől egy zipben is letölthető.
 
+[0.34.1]: https://github.com/JuhaszZoltan/AspNetCoreMvc2026/compare/v0.34...v0.34.1
 [0.34]: https://github.com/JuhaszZoltan/AspNetCoreMvc2026/compare/v0.30...v0.34
 [0.30]: https://github.com/JuhaszZoltan/AspNetCoreMvc2026/compare/v0.12...v0.30
 [0.12]: https://github.com/JuhaszZoltan/AspNetCoreMvc2026/releases/tag/v0.12

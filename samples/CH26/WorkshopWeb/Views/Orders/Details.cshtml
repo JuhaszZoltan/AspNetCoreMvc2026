@@ -1,0 +1,58 @@
+@* 25.5: egy rendelés, az állapotától függő gombokkal. *@
+@model Order
+@{
+    ViewData["Title"] = $"{Model.Id}. rendelés";
+}
+
+<h1>@Model.Id. rendelés</h1>
+
+<dl class="row">
+    <dt class="col-sm-3">Mikor?</dt>
+    <dd class="col-sm-9">@Model.CreatedAt.ToString("yyyy. MM. dd. HH:mm")</dd>
+    <dt class="col-sm-3">Állapot</dt>
+    <dd id="status" class="col-sm-9">@Model.Status</dd>
+    <dt class="col-sm-3">Név</dt>
+    <dd class="col-sm-9">@Model.Name</dd>
+    <dt class="col-sm-3">Szállítási cím</dt>
+    <dd class="col-sm-9">@Model.Address</dd>
+</dl>
+
+<table class="table">
+    <thead>
+        <tr>
+            <th>Termék</th>
+            <th class="text-end">Egységár</th>
+            <th class="text-end">Darab</th>
+            <th class="text-end">Összesen</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (OrderItem item in Model.Items)
+        {
+            <tr>
+                <td>@item.ProductName</td>
+                <td class="text-end">@item.UnitPrice.ToString("N0") Ft</td>
+                <td class="text-end">@item.Quantity</td>
+                <td class="text-end">@((item.Quantity * item.UnitPrice).ToString("N0")) Ft</td>
+            </tr>
+        }
+    </tbody>
+    <tfoot>
+        <tr class="fw-bold">
+            <td colspan="3">Fizetendő</td>
+            <td class="text-end">@Model.Total.ToString("N0") Ft</td>
+        </tr>
+    </tfoot>
+</table>
+
+@if (Model.IsOpen)
+{
+    <div class="d-flex gap-2">
+        <form asp-controller="Payments" asp-action="Start" asp-route-id="@Model.Id">
+            <button type="submit" class="btn btn-primary">Fizetés</button>
+        </form>
+        <form asp-action="Cancel" asp-route-id="@Model.Id">
+            <button type="submit" class="btn btn-outline-danger">Lemondom</button>
+        </form>
+    </div>
+}

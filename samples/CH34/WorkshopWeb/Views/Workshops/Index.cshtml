@@ -1,0 +1,60 @@
+@* 6.1: keresőűrlap és találatok; az űrlap GET-tel megy, így a keresés a címben marad. *@
+@model WorkshopListViewModel
+@{
+    ViewData["Title"] = L["Foglalkozások"];
+    WorkshopFilter filter = Model.Filter;
+    Info.Description = L["A meghirdetett foglalkozások időponttal, árral és szabad helyekkel."];
+    // Bármit be lehet írni: ne legyen belőle végtelen sok találati oldal.
+    Info.NoIndex = !string.IsNullOrEmpty(filter.Search);
+}
+
+<h1>@L["Foglalkozások"]</h1>
+
+<form method="get" asp-action="Index" id="filterForm" class="row g-2 align-items-end mb-3">
+    <div class="col-md-4">
+        <label for="search" class="form-label">@L["Keresés"]</label>
+        <input type="search" id="search" name="search" value="@filter.Search"
+               list="suggestions" autocomplete="off" class="form-control" />
+        <datalist id="suggestions"></datalist>
+    </div>
+    <div class="col-md-3">
+        <label for="categoryId" class="form-label">@L["Kategória"]</label>
+        <select id="categoryId" name="categoryId" asp-for="Filter.CategoryId"
+                asp-items="Model.Categories" class="form-select">
+            <option value="">@L["Mind"]</option>
+        </select>
+    </div>
+    <div class="col-md-2">
+        <label for="maxPrice" class="form-label">@L["Legfeljebb (Ft)"]</label>
+        <input type="number" id="maxPrice" name="maxPrice" value="@filter.MaxPrice" class="form-control" />
+    </div>
+    <div class="col-md-3">
+        <div class="form-check">
+            <input type="checkbox" id="beginners" name="beginners" value="true"
+                   checked="@filter.Beginners" class="form-check-input" />
+            <label for="beginners" class="form-check-label">@L["Kezdőknek"]</label>
+        </div>
+        <button type="submit" class="btn btn-primary btn-sm">@L["Szűrés"]</button>
+        <a asp-action="Index" class="btn btn-link btn-sm">@L["Alaphelyzet"]</a>
+    </div>
+    <input type="hidden" name="sort" value="@filter.Sort" />
+</form>
+
+<p>
+    @if (User.IsInRole(RoleNames.Staff))
+    {
+        <a asp-action="Create" class="btn btn-success btn-sm me-3">Új foglalkozás</a>
+    }
+    <a asp-action="Calendar" asp-route-year="@DateTime.Today.Year"
+       asp-route-month="@DateTime.Today.Month">@L["Ebben a hónapban"]</a>
+</p>
+
+<div id="results">
+    <partial name="_WorkshopList" />
+</div>
+
+@Html.AntiForgeryToken()
+
+@section Scripts {
+    <script src="~/js/workshops.js" asp-append-version="true"></script>
+}

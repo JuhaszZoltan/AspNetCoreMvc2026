@@ -1,0 +1,15 @@
+@* 13.1: új kategória. *@
+@model CategoryFormViewModel
+@{
+    ViewData["Title"] = "Új kategória";
+}
+
+<h1>Új kategória</h1>
+
+<form asp-action="Create" class="col-lg-6">
+    <partial name="_CategoryForm" />
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

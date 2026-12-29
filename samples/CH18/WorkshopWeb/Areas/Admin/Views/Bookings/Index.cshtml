@@ -1,0 +1,38 @@
+@* 17.2: lapozás kulccsal; oldalszám nincs, csak „tovább”. *@
+@model BookingPage
+@{
+    ViewData["Title"] = "Legújabb jelentkezések";
+}
+
+<h1>Legújabb jelentkezések</h1>
+
+<table class="table">
+    <thead>
+        <tr>
+            <th>Mikor?</th>
+            <th>Ki?</th>
+            <th>Mire?</th>
+            <th class="text-end">Fő</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (BookingRow row in Model.Items)
+        {
+            <tr>
+                <td>@row.CreatedAt.ToString("yyyy. MM. dd. HH:mm")</td>
+                <td>@row.UserName</td>
+                <td>
+                    <a asp-area="" asp-controller="Workshops" asp-action="Details"
+                       asp-route-id="@row.WorkshopId">@row.WorkshopTitle</a>
+                </td>
+                <td class="text-end">@row.Seats</td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@if (Model.Next is not null)
+{
+    <a asp-action="Index" asp-route-before="@Model.Next.CreatedAt.ToString("O")"
+       asp-route-beforeId="@Model.Next.Id" class="btn btn-outline-primary">Régebbiek</a>
+}

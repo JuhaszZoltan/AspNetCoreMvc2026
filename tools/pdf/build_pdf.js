@@ -1,20 +1,34 @@
 // használat: node build_pdf.js <bemenet.html> <kimenet.pdf> <láblécszöveg>
+const fs = require('fs');
+const path = require('path');
 const { chromium } = require('playwright');
 const [,, input, output, footer = ''] = process.argv;
 // A CSS méretei 100%-ra vannak megadva; a nyomtatási kép ennyire kicsinyítve fér el jól A4-en.
 const SCALE = 0.9;
+const REPO = 'https://github.com/JuhaszZoltan/AspNetCoreMvc2026';
+const REF = process.env.NOTES_REF || 'main';
 (async () => {
   const browser = await chromium.launch();
   const page = await browser.newPage();
-  await page.goto('file://' + require('path').resolve(input));
+  await page.goto('file://' + path.resolve(input));
   await page.evaluate(() => document.fonts.ready);
   // A repó fájljaira mutató relatív hivatkozás a PDF-ben a helyi mappára vinne: a GitHubra irányítjuk.
-  await page.evaluate((repo) => {
+  // A kiadásnál a NOTES_REF a címke, így a PDF a saját változatát nyitja meg.
+  const root = path.dirname(path.resolve(input));
+  const hrefs = await page.evaluate(() => [...document.querySelectorAll('a[href]')]
+    .map(a => a.getAttribute('href')).filter(h => !/^(#|[a-z]+:)/i.test(h)));
+  const targets = {};
+  for (const href of hrefs) {
+    const file = path.join(root, decodeURI(href.split('#')[0]));
+    if (!fs.existsSync(file)) { console.error(`FIGYELEM: nincs ilyen fájl: ${href}`); continue; }
+    targets[href] = `${REPO}/${fs.statSync(file).isDirectory() ? 'tree' : 'blob'}/${REF}/${href}`;
+  }
+  await page.evaluate((targets) => {
     for (const a of document.querySelectorAll('a[href]')) {
-      const href = a.getAttribute('href');
-      if (!/^(#|[a-z]+:)/i.test(href)) a.href = repo + href;
+      const target = targets[a.getAttribute('href')];
+      if (target) a.href = target;
     }
-  }, 'https://github.com/JuhaszZoltan/AspNetCoreMvc2026/blob/main/');
+  }, targets);
   // Ha valami szélesebb az oldalnál, a böngésző magától lekicsinyítené az egész oldalt: ezt jelezzük.
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   if (overflow > 0) console.error(`FIGYELEM: a tartalom ${overflow}px-lel szélesebb az oldalnál.`);
@@ -53,4 +67,5 @@ const SCALE = 0.9;
     margin: { top: '14mm', bottom: '16mm', left: '16mm', right: '16mm' },
   });
   await browser.close();
+  if (fs.readFileSync(output).includes('file:///')) console.error('FIGYELEM: a PDF-ben file:/// hivatkozás maradt.');
 })();

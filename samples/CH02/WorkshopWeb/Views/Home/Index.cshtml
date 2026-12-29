@@ -1,0 +1,28 @@
+@* 2.4–2.5: a kezdőlap; a kártyák egy részleges nézetből jönnek. *@
+@model HomeViewModel
+@{
+    ViewData["Title"] = "Kezdőlap";
+}
+
+<h1>Korong Kézművesház</h1>
+<p class="lead">Kerámia, textil, fa és papír: tanulj meg valamit a két kezeddel.</p>
+<p>
+    Most @Model.WorkshopCount foglalkozás közül választhatsz, már
+    @Model.CheapestPrice.ToString("N0") Ft-tól.
+</p>
+
+@if (Model.NextWorkshop is not null)
+{
+    <h2 class="h4">A következő</h2>
+    <partial name="_WorkshopCard" model="Model.NextWorkshop" />
+}
+
+<h2 class="h4 mt-4">Kezdőknek ajánljuk</h2>
+<div class="row g-3">
+    @foreach (Workshop workshop in Model.ForBeginners)
+    {
+        <div class="col-md-4">
+            <partial name="_WorkshopCard" model="workshop" />
+        </div>
+    }
+</div>

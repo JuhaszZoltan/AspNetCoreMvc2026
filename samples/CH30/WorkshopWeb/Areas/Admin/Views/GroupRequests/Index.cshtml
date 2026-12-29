@@ -1,0 +1,31 @@
+@* 29.4: a beérkezett kérések. *@
+@model List<GroupRequest>
+@{
+    ViewData["Title"] = "Csoportos kérések";
+}
+
+<h1>Csoportos kérések</h1>
+
+<table class="table">
+    <thead>
+        <tr>
+            <th>Mikor?</th>
+            <th>Mit?</th>
+            <th class="text-end">Fő</th>
+            <th>Ki kéri?</th>
+            <th>Megjegyzés</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (GroupRequest request in Model)
+        {
+            <tr>
+                <td>@request.Date?.ToString("yyyy. MM. dd.")</td>
+                <td>@request.Category?.Name</td>
+                <td class="text-end">@request.Headcount</td>
+                <td>@request.Organization, @request.User.FullName, @request.Phone</td>
+                <td>@request.Note</td>
+            </tr>
+        }
+    </tbody>
+</table>

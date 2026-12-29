@@ -1,0 +1,10 @@
+@* 2.3 és 6.1: egy hónap foglalkozásai, kereső nélkül. *@
+@model List<Workshop>
+@{
+    ViewData["Title"] = ViewData["Heading"];
+}
+
+<h1>@ViewData["Heading"]</h1>
+<p>Összesen @Model.Count foglalkozás.</p>
+
+<partial name="_WorkshopTable" />

@@ -1,0 +1,14 @@
+@* 30.1: az állapot jelvénye. *@
+@model PurchaseStatus
+@{
+    (string text, string style) = Model switch
+    {
+        PurchaseStatus.Draft => ("Piszkozat", "text-bg-secondary"),
+        PurchaseStatus.Submitted => ("Jóváhagyásra vár", "text-bg-warning"),
+        PurchaseStatus.Approved => ("Jóváhagyva", "text-bg-success"),
+        PurchaseStatus.Rejected => ("Elutasítva", "text-bg-danger"),
+        PurchaseStatus.Received => ("Megérkezett", "text-bg-info"),
+        _ => throw new InvalidOperationException($"Ismeretlen állapot: {Model}")
+    };
+}
+<span class="badge @style">@text</span>

@@ -1,0 +1,32 @@
+@* 25.1: a bolt. *@
+@model List<Product>
+@{
+    ViewData["Title"] = "Bolt";
+}
+
+<h1>Bolt</h1>
+
+<div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-3">
+    @foreach (Product product in Model)
+    {
+        <div class="col">
+            <div class="card h-100">
+                <div class="card-body d-flex flex-column">
+                    <h2 class="card-title h5">@product.Name</h2>
+                    <p class="card-text">@product.Description</p>
+                    <p class="fw-bold mt-auto">@product.Price.ToString("N0") Ft</p>
+                    @if (product.Stock > 0)
+                    {
+                        <form asp-controller="Cart" asp-action="Add" asp-route-id="@product.Id">
+                            <button type="submit" class="btn btn-primary btn-sm">Kosárba</button>
+                        </form>
+                    }
+                    else
+                    {
+                        <span class="text-muted">Elfogyott</span>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+</div>

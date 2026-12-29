@@ -1,0 +1,30 @@
+@* 34.4: az utalvány ellenőrzése. *@
+@model VoucherViewModel
+@{
+    ViewData["Title"] = "Utalvány ellenőrzése";
+}
+
+<h1>Utalvány ellenőrzése</h1>
+
+<form method="get" action="/utalvany/ellenorzes" class="row g-2 mb-3">
+    <div class="col-auto">
+        <label for="kod" class="col-form-label">Kód</label>
+    </div>
+    <div class="col-auto">
+        <input id="kod" name="kod" value="@Model.Code" class="form-control" />
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-primary">Ellenőrzés</button>
+    </div>
+</form>
+
+<p id="message">@Model.Message</p>
+@if (Model.State is VoucherState state)
+{
+    <dl class="row">
+        <dt class="col-sm-3">Felhasználható</dt>
+        <dd class="col-sm-9" id="balance">@state.Balance.ToString("N0") Ft</dd>
+        <dt class="col-sm-3">Lejárat</dt>
+        <dd class="col-sm-9" id="expires">@state.ExpiresAt.ToString("yyyy. MM. dd.")</dd>
+    </dl>
+}

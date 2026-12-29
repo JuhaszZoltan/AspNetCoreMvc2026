@@ -1,0 +1,96 @@
+name: korong
+
+services:
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      # Az alapértelmezett Developer kiadás élesben nem használható.
+      MSSQL_PID: Express
+      MSSQL_SA_PASSWORD: ${SA_PASSWORD}
+      TZ: Europe/Budapest
+    volumes:
+      - db:/var/opt/mssql
+    healthcheck:
+      test: /opt/mssql-tools18/bin/sqlcmd -C -U sa -P "$$MSSQL_SA_PASSWORD" -Q "SELECT 1"
+      interval: 5s
+      retries: 20
+    restart: unless-stopped
+
+  migrate:
+    image: ${IMAGE:-korong}-migrate:${VERSION:-dev}
+    build:
+      context: .
+      target: migrate
+    environment:
+      ConnectionStrings__DefaultConnection: &connection >-
+        Server=db;Database=Workshop;User Id=sa;Password=${SA_PASSWORD};TrustServerCertificate=True
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    image: ${IMAGE:-korong}-web:${VERSION:-dev}
+    build:
+      context: .
+      target: web
+    environment:
+      TZ: Europe/Budapest
+      ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+      ConnectionStrings__DefaultConnection: *connection
+      Site__BaseUrl: https://${DOMAIN}
+      Site__UploadFolder: /data/uploads
+      Site__KeysFolder: /data/keys
+      Mail__Host: ${MAIL_HOST:-mail}
+      Mail__Port: ${MAIL_PORT:-2525}
+      # Érték nélkül: csak akkor kerülnek a konténerbe, ha a .env megadja őket.
+      Mail__From:
+      Mail__User:
+      Mail__Password:
+      Site__MaintenanceMode:
+      Staff__Email: ${STAFF_EMAIL}
+      Staff__Password: ${STAFF_PASSWORD}
+      OTEL_SERVICE_NAME: korong-web
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://dashboard:18889
+    volumes:
+      - data:/data
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    stop_grace_period: 35s
+    restart: unless-stopped
+
+  # Próbához: a leveleket csak megmutatja. Élesben a .env-be a szolgáltatód kerül.
+  mail:
+    image: rnwood/smtp4dev:v3
+    environment:
+      ServerOptions__Port: 2525
+    ports:
+      - 127.0.0.1:5080:80
+
+  # Csak a gépről nézhető, és csak a memóriában tárol: újraindításkor üres.
+  dashboard:
+    image: mcr.microsoft.com/dotnet/aspire-dashboard:13.6.5
+    environment:
+      DOTNET_DASHBOARD_UNSECURED_ALLOW_ANONYMOUS: "true"
+    ports:
+      - 127.0.0.1:18888:18888
+
+  proxy:
+    image: caddy:2-alpine
+    environment:
+      DOMAIN: ${DOMAIN}
+    ports:
+      - 80:80
+      - 443:443
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy:/data
+    depends_on:
+      - web
+    restart: unless-stopped
+
+volumes:
+  db:
+  data:
+  caddy:

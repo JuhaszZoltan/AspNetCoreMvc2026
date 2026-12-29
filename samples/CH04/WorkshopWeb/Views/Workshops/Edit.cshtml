@@ -1,0 +1,13 @@
+@* 4.3: ugyanaz az űrlap, mint a létrehozásé. *@
+@model WorkshopFormViewModel
+@{
+    ViewData["Title"] = "Módosítás";
+}
+
+<h1>Foglalkozás módosítása</h1>
+
+<form asp-action="Edit" class="col-lg-8">
+    <partial name="_WorkshopForm" />
+    <button type="submit" class="btn btn-primary">Mentés</button>
+    <a asp-action="Index" class="btn btn-link">Mégse</a>
+</form>

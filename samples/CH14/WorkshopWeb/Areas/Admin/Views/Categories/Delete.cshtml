@@ -1,0 +1,22 @@
+@* 13.3: törlés előtt választani kell, hová kerüljenek a foglalkozások. *@
+@model CategoryDeleteViewModel
+@{
+    ViewData["Title"] = "Kategória törlése";
+}
+
+<h1>Biztosan törlöd: @Model.Name?</h1>
+
+<form asp-action="Delete" class="col-lg-6">
+    @if (Model.WorkshopTitles.Count > 0)
+    {
+        <p>Ide tartozik: @string.Join(", ", Model.WorkshopTitles).</p>
+        <div class="mb-3">
+            <label asp-for="TargetId" class="form-label"></label>
+            <select asp-for="TargetId" asp-items="Model.Targets" class="form-select">
+                <option value="">– válassz –</option>
+            </select>
+        </div>
+    }
+    <button type="submit" class="btn btn-danger">Törlés</button>
+    <a asp-action="Index" class="btn btn-link">Mégse</a>
+</form>

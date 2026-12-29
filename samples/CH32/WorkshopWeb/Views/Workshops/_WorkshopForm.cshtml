@@ -1,0 +1,62 @@
+@* 4.1: az asp-for a nevet, az értéket és a szabályokat is a modellből veszi. *@
+@model WorkshopFormViewModel
+
+@* 5.2: csak az egész űrlapra szóló hibák, a mezőké a mező mellett van. *@
+<div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+<div class="mb-3">
+    <label asp-for="Title" class="form-label"></label>
+    <input asp-for="Title" class="form-control" />
+    <span asp-validation-for="Title" class="text-danger"></span>
+</div>
+<div class="mb-3">
+    <label asp-for="Description" class="form-label"></label>
+    <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+    <span asp-validation-for="Description" class="text-danger"></span>
+</div>
+<div class="mb-3">
+    <label asp-for="EnglishTitle" class="form-label"></label>
+    <input asp-for="EnglishTitle" class="form-control" lang="en" />
+    <span asp-validation-for="EnglishTitle" class="text-danger"></span>
+</div>
+<div class="mb-3">
+    <label asp-for="EnglishDescription" class="form-label"></label>
+    <textarea asp-for="EnglishDescription" class="form-control" rows="3" lang="en"></textarea>
+    <span asp-validation-for="EnglishDescription" class="text-danger"></span>
+</div>
+<div class="row">
+    <div class="col-sm-6 mb-3">
+        <label asp-for="CategoryId" class="form-label"></label>
+        <select asp-for="CategoryId" asp-items="Model.Categories" class="form-select">
+            <option value="">– válassz –</option>
+        </select>
+        <span asp-validation-for="CategoryId" class="text-danger"></span>
+    </div>
+    <div class="col-sm-6 mb-3">
+        <label asp-for="StartsAt" class="form-label"></label>
+        <input asp-for="StartsAt" asp-format="{0:yyyy-MM-ddTHH:mm}" class="form-control" />
+        <span asp-validation-for="StartsAt" class="text-danger"></span>
+    </div>
+</div>
+<div class="row">
+    <div class="col-sm-4 mb-3">
+        <label asp-for="DurationHours" class="form-label"></label>
+        <input asp-for="DurationHours" type="number" step="0.5"
+               data-msg-step="Csak egész vagy fél óra adható meg." class="form-control" />
+        <span asp-validation-for="DurationHours" class="text-danger"></span>
+    </div>
+    <div class="col-sm-4 mb-3">
+        <label asp-for="Capacity" class="form-label"></label>
+        <input asp-for="Capacity" class="form-control" />
+        <span asp-validation-for="Capacity" class="text-danger"></span>
+    </div>
+    <div class="col-sm-4 mb-3">
+        <label asp-for="Price" class="form-label"></label>
+        <input asp-for="Price" class="form-control" />
+        <span asp-validation-for="Price" class="text-danger"></span>
+    </div>
+</div>
+<div class="form-check mb-3">
+    <input asp-for="IsForBeginners" class="form-check-input" />
+    <label asp-for="IsForBeginners" class="form-check-label"></label>
+</div>

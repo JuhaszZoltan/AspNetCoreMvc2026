@@ -1,0 +1,43 @@
+@* 1.4: az adatlap. *@
+@model WorkshopDetailsViewModel
+@{
+    Workshop workshop = Model.Workshop;
+    ViewData["Title"] = workshop.Title;
+}
+
+<h1>@workshop.Title</h1>
+<p class="lead">@workshop.Description</p>
+
+<dl class="row">
+    <dt class="col-sm-3">Kategória</dt>
+    <dd class="col-sm-9">@workshop.Category.Name</dd>
+    <dt class="col-sm-3">Kezdés</dt>
+    <dd class="col-sm-9">@workshop.StartsAt.ToString("yyyy. MM. dd. HH:mm")</dd>
+    <dt class="col-sm-3">Vége</dt>
+    <dd class="col-sm-9">@workshop.StartsAt.AddHours((double)workshop.DurationHours).ToString("HH:mm")</dd>
+    <dt class="col-sm-3">Férőhely</dt>
+    <dd class="col-sm-9">@workshop.Capacity fő, ebből szabad: @Model.FreeSeats</dd>
+    <dt class="col-sm-3">Ár</dt>
+    <dd class="col-sm-9">@workshop.Price.ToString("N0") Ft</dd>
+</dl>
+
+<partial name="_Booking" />
+
+@if (User.IsInRole(RoleNames.Staff))
+{
+    <form asp-action="Repeat" asp-route-id="@workshop.Id" method="post" class="mb-3">
+        <a asp-action="Edit" asp-route-id="@workshop.Id" class="btn btn-primary">Módosítás</a>
+        <button type="submit" class="btn btn-secondary">Ismétlés egy hét múlva</button>
+        <a asp-action="Delete" asp-route-id="@workshop.Id" class="btn btn-outline-danger">Törlés</a>
+    </form>
+    <h2>Jelentkezők</h2>
+    <ul>
+        @foreach (Booking booking in Model.Bookings)
+        {
+            <li>@booking.User.FullName (@booking.User.Email), @booking.Seats fő</li>
+        }
+    </ul>
+}
+
+@* 1.4: a címet az útvonalakból számolja ki, ezért útvonalváltáskor sem romlik el. *@
+<a asp-action="Index">Vissza a foglalkozásokhoz</a>

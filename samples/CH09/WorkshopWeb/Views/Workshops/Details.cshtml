@@ -1,0 +1,32 @@
+@* 1.4: az adatlap. *@
+@model Workshop
+@{
+    ViewData["Title"] = Model.Title;
+}
+
+<h1>@Model.Title</h1>
+<p class="lead">@Model.Description</p>
+
+<dl class="row">
+    <dt class="col-sm-3">Kategória</dt>
+    <dd class="col-sm-9">@Model.Category.Name</dd>
+    <dt class="col-sm-3">Kezdés</dt>
+    <dd class="col-sm-9">@Model.StartsAt.ToString("yyyy. MM. dd. HH:mm")</dd>
+    <dt class="col-sm-3">Vége</dt>
+    <dd class="col-sm-9">@Model.StartsAt.AddHours((double)Model.DurationHours).ToString("HH:mm")</dd>
+    <dt class="col-sm-3">Férőhely</dt>
+    <dd class="col-sm-9">@Model.Capacity fő</dd>
+    <dt class="col-sm-3">Ár</dt>
+    <dd class="col-sm-9">@Model.Price.ToString("N0") Ft</dd>
+</dl>
+
+@if (User.IsInRole(RoleNames.Staff))
+{
+    <p>
+        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary">Módosítás</a>
+        <a asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-outline-danger">Törlés</a>
+    </p>
+}
+
+@* 1.4: a címet az útvonalakból számolja ki, ezért útvonalváltáskor sem romlik el. *@
+<a asp-action="Index">Vissza a foglalkozásokhoz</a>

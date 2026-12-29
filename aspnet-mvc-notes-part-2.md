@@ -31,6 +31,8 @@ Licenc: [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 
 **Hogyan épül fel?** Ugyanúgy, mint az I. rész, és ugyanazon az alkalmazáson, a **Korong Kézművesházon**. Az alap a 12. fejezet végi állapot. A 13–18. fejezetet érdemes sorban végigvenni, a többit tetszőleges sorrendben is lehet. A 25–28. fejezet egyetlen webáruház négy lépésben: ezt akkor is elkezdheted, ha csak az I. résszel végeztél, a fejezetek eleje megmondja, mit kell hozzá átvenned. A 29–30. fejezet az irodai munkát támogatja (rendelés, jóváhagyás, import, kimutatás), a 31. pedig azoknak szól, akik a keresőből érkeznek.
 
+**Elakadtál?** A fejezetek végállapota, magyarázó megjegyzésekkel, a [`samples`](samples) mappában van. Bármelyik fejezetet elkezdheted az előző mappájából; az indítás menetét és a szükséges titkokat a [README.md](samples/README.md) írja le.
+
 **Új jelölések.** Az **Elmélet** doboz a fogalmak és a döntések hátterét adja. A fejezetek végén a *Vizsgaszemmel* helyett **Interjún** doboz áll. Az, hogy melyik téma milyen szinten várható el, szakmai becslés, nem felmérés eredménye.
 
 <!-- pdf-page-break -->
@@ -75,6 +77,7 @@ Licenc: [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 | **Előfeltétel** | 08. és 11. fejezet |
 | **Emlékeztető** | szolgáltatásréteg, `AddScoped`: 8.1; változáskövetés: 4.3; ütköző mentések: 8.4 |
 | **Becsült idő** | 1,5 hét (kb. 6 óra) |
+| **Mintakód** | [`samples/CH13`](samples/CH13): a fejezet végi állapot; innen indulsz: [`CH12`](samples/CH12) |
 
 A 8. fejezetben a controllerből kikerült az adatbázis, és a szolgáltatásba költözött. Most onnan is továbbköltözik: a szolgáltatás csak annyit tud, hogy van egy hely, ahonnan foglalkozást kérhet, és ahová újat tehet. Azt, hogy a túloldalon EF Core és SQL Server van, egyetlen mappa tudja. Ezt a szerkezetet sok munkahelyi projektben megtalálod, ezért akkor is érdemes ismerni, ha a sajátodban végül nem ezt választod.
 
@@ -688,6 +691,7 @@ await unitOfWork.SaveAsync();
 | **Előfeltétel** | 07., 09. és 13. fejezet |
 | **Emlékeztető** | REST, állapotkódok, DTO részletesen: [Web API-jegyzet](https://github.com/JuhaszZoltan/AspNetCoreWebApi2026), 1–4. fejezet; TypeScript C#-osoknak: E függelék |
 | **Becsült idő** | 2 hét (kb. 9 óra) |
+| **Mintakód** | [`samples/CH14`](samples/CH14): a fejezet végi állapot; innen indulsz: [`CH13`](samples/CH13) |
 
 Eddig a szerver kész HTML-t küldött. A fejezetben egy másik munkamegosztást építünk fel: a Razor-nézet csak a keretet adja, a sorokat, az űrlap adatait és a mentést egy REST API szolgálja ki, a kettőt TypeScript köti össze. A munkatársak karbantartó oldala így egyetlen betöltéssel tud listázni, felvenni, módosítani és törölni.
 
@@ -1466,6 +1470,7 @@ const workshop = await (await fetch(`/api/workshops/${id}`)).json() as WorkshopD
 | **Előfeltétel** | 08., 09. és 14. fejezet |
 | **Emlékeztető** | `Program.cs` és a kérés útja: 1.2; hibaoldalak: 8.2 |
 | **Becsült idő** | 1,5 hét (kb. 7 óra) |
+| **Mintakód** | [`samples/CH16`](samples/CH16): a 15. és a 16. fejezet közös végállapota; innen indulsz: [`CH14`](samples/CH14) |
 
 Az 1. fejezetben annyi elég volt, hogy a kérés eljut a controllerig. Közben viszont tucatnyi kódon megy át: valami belépteti a felhasználót, valami kiszolgálja a képet, valami elkapja a kivételt. Ebben a fejezetben mi is beállunk a sorba, és kiderül, melyik feladatnak melyik ponton van a helye.
 
@@ -1999,6 +2004,7 @@ public class MaintenanceMiddleware(RequestDelegate next, IOptions<SiteOptions> o
 | **Előfeltétel** | 11., 13. és 15. fejezet |
 | **Emlékeztető** | ágak, pull request, Visual Studio és GitHub: [GitHub-útmutató](https://github.com/JuhaszZoltan/GitHubGuide2026) |
 | **Becsült idő** | 1 hét (kb. 5 óra) |
+| **Mintakód** | [`samples/CH16`](samples/CH16): a 15. és a 16. fejezet közös végállapota |
 
 Eddig egyedül dolgoztál: ami nálad lefordult, az kész volt. Egy munkahelyen ugyanazt a kódot tízen írják, és a te változtatásodat más olvassa el, mielőtt bekerül. Ebben a fejezetben a Korong repóját tesszük alkalmassá erre: a gép elvégzi, amit gép is ellenőrizhet, az embernek pedig az marad, amihez gondolkodni kell.
 
@@ -2462,6 +2468,7 @@ string name = user.FullName.Trim();
 | **Előfeltétel** | 12. és 13. fejezet |
 | **Emlékeztető** | lekérdezés-tanácsok: 12.1; zárolás és tranzakció: 10.5; egyidejű szerkesztés: 8.4 |
 | **Becsült idő** | 1,5 hét (kb. 8 óra) |
+| **Mintakód** | [`samples/CH18`](samples/CH18): a 17. és a 18. fejezet közös végállapota; innen indulsz: [`CH16`](samples/CH16) |
 
 Tizennégy foglalkozással minden lekérdezés gyors. A hibák egy része ezért fejlesztés közben láthatatlan, és csak évekkel később, az éles adatokon jelentkezik. Ebben a fejezetben előre megcsináljuk azt az öt évet.
 
@@ -2483,7 +2490,7 @@ Tizennégy foglalkozással minden lekérdezés gyors. A hibák egy része ezért
    Update-Database -Connection "Server=(localdb)\MSSQLLocalDB;Database=WorkshopLarge;Trusted_Connection=True"
    ```
 
-2. A `data/large-data.sql` fájlt nyisd meg az SSMS-ben vagy a Visual Studióban (*SQL Server Object Explorer → WorkshopLarge → New Query*), és futtasd. Néhány másodperc alatt 20 000 felhasználót, 5000 foglalkozást és 200 000 jelentkezést készít.
+2. A [`data/large-data.sql`](data/large-data.sql) fájlt nyisd meg az SSMS-ben vagy a Visual Studióban (*SQL Server Object Explorer → WorkshopLarge → New Query*), és futtasd. Néhány másodperc alatt 20 000 felhasználót, 5000 foglalkozást és 200 000 jelentkezést készít.
 
 > **Elmélet: mi az index?**
 >
@@ -2920,6 +2927,7 @@ query.Where(b => b.CreatedAt < before).OrderByDescending(b => b.CreatedAt)
 | **Előfeltétel** | 15. és 17. fejezet |
 | **Emlékeztető** | űrlap és validáció: 4–5. fejezet; statikus fájlok: 1.5 |
 | **Becsült idő** | 1 hét (kb. 5 óra) |
+| **Mintakód** | [`samples/CH18`](samples/CH18): a 17. és a 18. fejezet közös végállapota |
 
 A Korong foglalkozásaihoz képek kellenek, a könyvelő pedig Excelben kéri a jelentkezéseket. Mindkettő egyszerűnek látszik: két sor kód, és működik. A fejezet nagyobb része arról szól, mi történik a két sor után.
 
@@ -3251,6 +3259,7 @@ public IAsyncEnumerable<BookingRow> StreamYear(int year)
 | **Előfeltétel** | 9., 14. és 15. fejezet |
 | **Emlékeztető** | szerepkörök: 9.3; antiforgery: 4. fejezet; saját middleware: 15.1 |
 | **Becsült idő** | 1,5 hét (kb. 7 óra) |
+| **Mintakód** | [`samples/CH20`](samples/CH20): a 19. és a 20. fejezet közös végállapota; innen indulsz: [`CH18`](samples/CH18) |
 
 A Korongban eddig két szint volt: aki belépett, és aki munkatárs. A valóságban az oktató a **saját** foglalkozását átírhatná, a másét nem, és ezt egyik szerepkör sem fejezi ki. A fejezet innen indul, aztán végigmegy azon, amit egy átvilágításnál elsőként kérnek számon.
 
@@ -3842,6 +3851,7 @@ if (user is not null)
 | **Előfeltétel** | 10., 15. és 19. fejezet |
 | **Emlékeztető** | tranzakció és `UPDLOCK`: 10.5; beállítások típussal: 15.2; szolgáltatások élettartama: 8. fejezet |
 | **Becsült idő** | 1,5 hét (kb. 7 óra) |
+| **Mintakód** | [`samples/CH20`](samples/CH20): a 19. és a 20. fejezet közös végállapota |
 
 A jelentkező visszaigazolást vár, a foglalkozás előtti napon emlékeztetőt, és néha elfelejti a jelszavát. Mindhárom egy levél. A levél elküldése tíz sor, a nehéz rész a többi: mi történik, ha a levelezőszerver áll, ha közben újraindul a gép, vagy ha két szerver ugyanazt a levelet veszi elő.
 
@@ -4332,6 +4342,7 @@ await context.SaveChangesAsync();
 | **Előfeltétel** | 15., 17. és 20. fejezet |
 | **Emlékeztető** | `<cache>`: 12.2; `HttpClient`: a [Web API-jegyzet](https://github.com/JuhaszZoltan/AspNetCoreWebApi2026) kliensoldala; idempotencia: 20.3 |
 | **Becsült idő** | 1,5 hét (kb. 7 óra) |
+| **Mintakód** | [`samples/CH21`](samples/CH21): a fejezet végi állapot; innen indulsz: [`CH20`](samples/CH20) |
 
 Ritka az olyan céges alkalmazás, amely senkivel sem beszél. Árfolyam, térkép, fizetés, számlázó, futárszolgálat: mind egy másik cég szervere, amely néha lassú, néha hibázik, és ha megáll, nem kérdez meg előtte. A kérdés nem az, hogyan hívod meg, hanem hogy **mi lesz az oldaladdal, amikor nem válaszol**.
 
@@ -4817,6 +4828,7 @@ public async Task<IActionResult> Success(int bookingId)
 | **Előfeltétel** | 14., 19. és 21. fejezet |
 | **Emlékeztető** | `find`, `textContent`, `<template>`: 14.3; policy, szerepkör: 19.1; a véglegesítés utáni lépések: 21.4 |
 | **Becsült idő** | 1 hét (kb. 5 óra) |
+| **Mintakód** | [`samples/CH22`](samples/CH22): a fejezet végi állapot; innen indulsz: [`CH21`](samples/CH21) |
 
 A látogató megnyitja a foglalkozást, látja, hogy van még két hely, és elmegy megkérdezni a barátját. Mire visszaér, a kettőből nulla lett, de az oldal ezt nem tudja. Eddig minden alkalommal a böngésző kérdezett, és a szerver válaszolt. Ebben a fejezetben a szerver szólal meg először.
 
@@ -5258,6 +5270,7 @@ public class AttendeesHub : Hub
 | **Előfeltétel** | 12., 16. és 19–22. fejezet |
 | **Emlékeztető** | beállítások környezeti változóból: 12.3; GitHub Actions: 16.2; sebességkorlát: 19.2; élő kapcsolat: 22. |
 | **Becsült idő** | 2 hét (kb. 9 óra) |
+| **Mintakód** | [`samples/CH23`](samples/CH23): a fejezet végi állapot; innen indulsz: [`CH22`](samples/CH22) |
 
 A 12. fejezetben mappát másoltál a szerverre, ahol már ott volt a futtatókörnyezet, az adatbázis és minden beállítás. Mire a harmadik szervert telepíted így, a három nem lesz egyforma. Ebben a fejezetben az egész rendszer leírása a repóba kerül, és egy paranccsal elindul bármelyik gépen.
 
@@ -5755,6 +5768,7 @@ RUN ./setup.sh && rm .env
 | **Előfeltétel** | 15. és 20–23. fejezet |
 | **Emlékeztető** | naplózás: 8.3; saját middleware: 15.1; kimenő postaláda: 20.2; újrapróbálás: 21.2; compose: 23.2 |
 | **Becsült idő** | 1,5 hét (kb. 7 óra) |
+| **Mintakód** | [`samples/CH24`](samples/CH24): a fejezet végi állapot; innen indulsz: [`CH23`](samples/CH23) |
 
 Az alkalmazás fut a szerveren, te pedig hazamentél. Este kilenckor betelik a lemez, elakadnak a levelek, vagy a lista tíz másodperc alatt jön be. Ki szól neked: a rendszered, vagy másnap egy dühös ügyfél? Ebben a fejezetben az alkalmazás megtanul magáról beszélni.
 
@@ -6157,6 +6171,7 @@ logger.LogWarning("Sikertelen belépés: {Email}, {Password}", form.Email, form.
 | **Előfeltétel** | 9. és 10. fejezet; a teljes változathoz a 20. és a 21. |
 | **Emlékeztető** | `UPDLOCK`, ketten egyszerre: 10.5; `InTransactionAsync`: 21.6; `Outbox`: 20.2; süti és `HttpOnly`: 9. fejezet |
 | **Becsült idő** | 1 hét (kb. 6 óra) |
+| **Mintakód** | [`samples/CH25`](samples/CH25): a fejezet végi állapot; innen indulsz: [`CH24`](samples/CH24) |
 
 A kézművesház boltot nyit: agyag, fonal, szerszám. A vizsgaremekek közt is a webáruház a leggyakoribb, ezért ez a négy fejezet (25–28.) egymásra épül, és egy teljes vásárlást végigvisz: kosár, rendelés, fizetés, visszaigazolás PDF-ben, végül az, hogy mi lesz a régi adatokkal.
 
@@ -6612,6 +6627,7 @@ int income = await context.OrderItems.SumAsync(i => i.Quantity * i.Product.Price
 | **Előfeltétel** | 25. fejezet |
 | **Emlékeztető** | `HttpClient` és időtúllépés: 21.1; webhook: 21.5; háttérmunkás: 20.3; `Content-Security-Policy`: 19.5 |
 | **Becsült idő** | 1 hét (kb. 5 óra) |
+| **Mintakód** | [`samples/CH26`](samples/CH26): a fejezet végi állapot; innen indulsz: [`CH25`](samples/CH25) |
 
 A rendelésünk megvan, csak épp senki nem fizetett érte. Valódi fizetéshez szerződés, cég és bankszámla kell, a **menete** viszont ezek nélkül is felépíthető. Írunk egy saját próbaszolgáltatót: külön program, külön porton, saját fizetőoldallal. A bolt pontosan úgy beszél vele, ahogy a PayPallal vagy a Barionnal beszélne, a végén a csere egyetlen osztály.
 
@@ -6651,7 +6667,7 @@ A rendelésünk megvan, csak épp senki nem fizetett érte. Valódi fizetéshez 
 
 **Működés:**
 
-1. A kész fájl a [data/test-pay.cs](data/test-pay.cs), tedd a megoldás gyökerében egy `tools` mappába. A 21.5-ben már futtattunk projekt nélküli `.cs` fájlt, ez most egy egész webszerver:
+1. A kész fájl a [`data/test-pay.cs`](data/test-pay.cs), tedd a megoldás gyökerében egy `tools` mappába. A 21.5-ben már futtattunk projekt nélküli `.cs` fájlt, ez most egy egész webszerver:
 
    ```csharp
    #:sdk Microsoft.NET.Sdk.Web
@@ -7118,6 +7134,7 @@ public async Task<IActionResult> Callback(string paymentId)
 | **Előfeltétel** | 25. fejezet; a térképhez a 14. |
 | **Emlékeztető** | fájl letöltése (`File`): 18. fejezet; `find` és a modulok: 14.; típusleírás idegen könyvtárhoz: 22.2; `IValidatableObject`: 5.3; CSP: 19.5 |
 | **Becsült idő** | 3–4 nap (kb. 4 óra) |
+| **Mintakód** | [`samples/CH27`](samples/CH27): a fejezet végi állapot; innen indulsz: [`CH26`](samples/CH26) |
 
 Két olyan dolog jön, amely sok vizsgaremekben ott van, és jól mutat, ha rendesen kész: egy letölthető dokumentum és egy térkép. Mindkettőhöz idegen könyvtár kell. A fejezet közben ezért azt is figyeld, **mit vállalsz** azzal, hogy behozod: licencet, kulcsot, idegen kiszolgálót, a látogatók adatait.
 
@@ -7405,6 +7422,7 @@ const point: L.Point = [Number(radio.dataset.lng), Number(radio.dataset.lat)];
 | **Előfeltétel** | 25. fejezet; 17.3 és 17.4 |
 | **Emlékeztető** | törlés megjelöléssel, interceptor: 17.3; módosítási napló: 17.4; háttérmunkás: 20.3; mentés: 24.5 |
 | **Becsült idő** | 1 hét (kb. 5 óra) |
+| **Mintakód** | [`samples/CH28`](samples/CH28): a fejezet végi állapot; innen indulsz: [`CH27`](samples/CH27) |
 
 „És mi történik, ha véletlenül kitöröltem?” Ez a kérdés a vizsgán is, az első munkahelyen is elhangzik. A 17. fejezetben a foglalkozásokra már volt egy válaszunk. Most a boltban végigvisszük az egész életutat: törölt termék, régi rendelés, archívum, és mindegyikhez a **visszaút** is.
 
@@ -7792,6 +7810,7 @@ modelBuilder.Entity<Product>().HasIndex(p => p.Name).IsUnique();
 | **Előfeltétel** | 14. fejezet (TypeScript); a 29.3-hoz a 25., a 29.4-hez a 20. fejezet |
 | **Emlékeztető** | űrlap, `asp-for`: 4. fejezet; `FormError` és `CheckAsync`: 8.1; változatszám: 8.4; szűrt egyedi index: 26.2 |
 | **Becsült idő** | 1 hét (kb. 6 óra) |
+| **Mintakód** | [`samples/CH29`](samples/CH29): a fejezet végi állapot; innen indulsz: [`CH28`](samples/CH28) |
 
 Az eddigi űrlapjaink egyetlen sort írtak egyetlen táblába. Egy cég belső rendszerében ez a ritkább: a számla, a munkalap, a szállítólevél, a rendelés mind egy **fej** és alatta tetszőleges számú **tétel**. Ez a fejezet négy olyan űrlapot mutat, amely szinte minden ügyviteli rendszerben előkerül. A Korong most nem elad, hanem vásárol: agyagot, mázat és fonalat rendel a beszállítóitól.
 
@@ -8240,6 +8259,7 @@ product.Tags = await context.Tags
 | **Előfeltétel** | 29. fejezet |
 | **Emlékeztető** | erőforrás-alapú jogosultság: 19.1; változatszám: 8.4; kimenő postaláda: 20.2; feltöltés: 18.1; CSP: 19.5 |
 | **Becsült idő** | 1 hét (kb. 6 óra) |
+| **Mintakód** | [`samples/CH30`](samples/CH30): a fejezet végi állapot; innen indulsz: [`CH29`](samples/CH29) |
 
 A 29. fejezetben bárki rendelhetett bármennyiért. Egy valódi cégnél az első kérdés az, hogy **ki hagyta jóvá**, a második az, hogy *száz rendelésnél is egyenként kell-e kattintani*, a harmadik az, hogy *a beszállító az árlistát Excelben küldi, ki gépeli be*, a negyediket pedig a tulajdonos teszi fel: *hogy állunk*. Ez a fejezet ezt a négyet építi meg.
 
@@ -8699,6 +8719,7 @@ material.Price = price;
 | **Előfeltétel** | 20. fejezet; a 31.1 és a 31.2 önmagában is elvégezhető a 15. fejezet után |
 | **Emlékeztető** | útvonalak: 2.3; átirányítás küldés után, `TempData`: 4.2; sebességkorlát: 19.2; kimenő postaláda: 20.2 |
 | **Becsült idő** | 4–5 óra |
+| **Mintakód** | [`samples/CH31`](samples/CH31): a fejezet végi állapot; innen indulsz: [`CH30`](samples/CH30) |
 
 Az előző két fejezet a munkatársaknak készült, ez azoknak, akik még nem ismerik a házat. Egy belső rendszernél mindegy, hogy a Google mit lát belőle. Egy nyilvános oldalnál ezen múlik, hogy jön-e valaki. A fejezet nem keresőoptimalizálási tanfolyam: azt a részt mutatja meg, amelyet csak a **fejlesztő** tud elvégezni.
 
@@ -9054,6 +9075,7 @@ message.To.Add(MailboxAddress.Parse("korong@example.com"));
 | **Előfeltétel** | 13., 17. és 20. fejezet |
 | **Emlékeztető** | a függőség megfordítása: 13.1; sorzár: 10.5; kimenő postaláda: 20.2; view component: 6.4 |
 | **Becsült idő** | 1 hét (kb. 5 óra) |
+| **Mintakód** | [`samples/CH32`](samples/CH32): a fejezet végi állapot; innen indulsz: [`CH31`](samples/CH31) |
 
 Az alkalmazásban harmincegy fejezet után több mint harminc mappa van, és minden új funkció nyolc helyen nyúl bele. Két ember még elboldogul vele. Ez a fejezet arról szól, mi történik ötnél, és mitől lehet egy funkciót két év múlva is **kivenni**. Közben elkészül a várólista: aki egy betelt foglalkozásról lemaradt, levelet kap, ha valaki lemondja.
 
@@ -9548,6 +9570,7 @@ public class AddPoints(WorkshopWeb.Features.Waitlist.JoinWaitlistHandler waitlis
 | **Előfeltétel** | 17., 20., 21. és 32. fejezet |
 | **Emlékeztető** | globális szűrő: 17.3; interceptor: 17.4; háttérmunkás: 20.3; `HybridCache`: 21.3; a várólista szelete: 32.3 |
 | **Becsült idő** | 4–5 óra |
+| **Mintakód** | [`samples/CH33`](samples/CH33): a fejezet végi állapot, benne a `HousesWeb` is; innen indulsz: [`CH32`](samples/CH32) |
 
 Két hírt kaptál egy napon. A megrendelő tavasszal csak a látogatók **egy részének** mutatná a várólistát, és ha nem válik be, azonnal kikapcsolná. A szomszéd megyéből pedig egy másik kézművesház kérte, hogy ők is használhassák az oldalt. Mindkettő ugyanaz a kérdés: hogyan viselkedjen **egy** futó alkalmazás másképp különböző embereknek?
 
@@ -9905,6 +9928,7 @@ bool isNew = Random.Shared.Next(2) == 0;
 | **Előfeltétel** | 11., 17., 19. és 32. fejezet |
 | **Emlékeztető** | régi és mai nevek: I. rész, A függelék; SQL-injekció: 17.5; CSP: 19.5; szelet: 32.3 |
 | **Becsült idő** | 1,5 hét (kb. 7 óra) |
+| **Mintakód** | [`samples/CH34`](samples/CH34): a fejezet végi állapot; innen indulsz: [`CH33`](samples/CH33) |
 
 Az első munkahelyeden jó eséllyel nem üres projekttel kezdesz. Kapsz egy tízéves alkalmazást, amelynek a szerzője már nem dolgozik ott, leírás nincs, teszt nincs, és minden nap pénzt keres. Ebben a fejezetben a Korong előkeresi a 2013-as utalványkezelőjét, és mi átvesszük: előbb megértjük, aztán elé állunk, végül oldalanként kiváltjuk. Közben egy percre sem áll le.
 
@@ -9926,7 +9950,7 @@ Az első munkahelyeden jó eséllyel nem üres projekttel kezdesz. Kapsz egy tí
 
 1. A Visual Studio Installerben az *ASP.NET and web development* csomagnál jelöld be a *.NET Framework project and item templates* elemet.
 2. Új projekt: *ASP.NET Web Application (.NET Framework)*, C#, neve `UtalvanyWeb`, *.NET Framework 4.8*, sablon: *MVC*.
-3. A jegyzet mellett, a `data/legacy-vouchers` mappában megvan a régi kód. Az `UtalvanyController.cs` a `Controllers`, a három `.cshtml` a `Views/Utalvany` mappába kerül. A *Solution Explorer*be húzd őket: a régi projektfájl egyenként sorolja fel a fájlokat, és amit csak az Intézőben másolsz be, az nem fordul le. Az `utalvany.sql` létrehozza a `KorongRegi` adatbázist 240 kitalált utalvánnyal.
+3. A jegyzet mellett, a [`data/legacy-vouchers`](data/legacy-vouchers) mappában megvan a régi kód. Az [`UtalvanyController.cs`](data/legacy-vouchers/UtalvanyController.cs) a `Controllers`, a három `.cshtml` a `Views/Utalvany` mappába kerül. A *Solution Explorer*be húzd őket: a régi projektfájl egyenként sorolja fel a fájlokat, és amit csak az Intézőben másolsz be, az nem fordul le. Az [`utalvany.sql`](data/legacy-vouchers/utalvany.sql) létrehozza a `KorongRegi` adatbázist 240 kitalált utalvánnyal.
 4. A `Web.config` `<configuration>` eleme alá:
 
    ```xml

@@ -1,0 +1,16 @@
+@* 20.5: az e-mail-cím megadása. *@
+@model ForgotPasswordViewModel
+@{
+    ViewData["Title"] = "Elfelejtett jelszó";
+}
+
+<h1>Elfelejtett jelszó</h1>
+
+<form asp-action="Forgot" class="col-lg-6">
+    <div class="mb-3">
+        <label asp-for="Email" class="form-label"></label>
+        <input asp-for="Email" autocomplete="email" class="form-control" />
+        <span asp-validation-for="Email" class="text-danger"></span>
+    </div>
+    <button type="submit" class="btn btn-primary">Kérem a levelet</button>
+</form>

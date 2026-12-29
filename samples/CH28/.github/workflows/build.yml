@@ -1,0 +1,55 @@
+name: Build és teszt
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    services:
+      sqlserver:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: "Y"
+          MSSQL_SA_PASSWORD: Csak-teszthez-2026
+        ports:
+          - 1433:1433
+        options: >-
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -C -U sa
+          -P Csak-teszthez-2026 -Q 'SELECT 1'"
+          --health-interval 10s
+          --health-retries 10
+
+    env:
+      TEST_DATABASE: >-
+        Server=localhost,1433;Database=WorkshopWebTests;User Id=sa;
+        Password=Csak-teszthez-2026;TrustServerCertificate=True
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Csomagok
+        run: dotnet restore
+
+      - name: Formázás
+        run: dotnet format whitespace --verify-no-changes --no-restore
+
+      - name: Fordítás
+        run: dotnet build --no-restore --configuration Release
+
+      - name: Böngésző a tesztekhez
+        run: pwsh WorkshopWeb.Tests/bin/Release/net10.0/playwright.ps1 install --with-deps chromium
+
+      - name: Tesztek
+        run: dotnet test --no-build --configuration Release
